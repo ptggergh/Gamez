@@ -2450,7 +2450,7 @@ function buildGhostCar() {
   const src = makeCar(true);
   scene.remove(src.group);
   const g = new THREE.Group();
-  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.22, depthWrite: false });
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false });
   mergeToMeshes(src.group, g, mat);          // the whole ghost is a single mesh
   g.children.forEach(function (m) { m.castShadow = false; m.receiveShadow = false; });
   scene.add(g);
@@ -2680,6 +2680,10 @@ let jumpStart = false, penalty = 0, reactionT = null, reactionPending = false;
 let state = 'menu', raceTime = 0, lightsT = 0, lightsOut = 0, lap = 0, LAPS = 3, sector = -1, lapStart = 0;
 let secTimes = [null, null, null], secMark = 0, lapValid = true, laps = [], msgT = 0, deltaT = 0, muted = false, camMode = 0;
 let rec = [], recT = 0, record = null;
+let ghostStart = null, ghostRun = [], ghostNext = 0, activeGhost = null;
+function ghostSample() { return [Math.round(car.pos.x*100)/100, Math.round(car.pos.y*100)/100, Math.round(car.pos.z*100)/100, Math.round(car.yaw*1000)/1000]; }
+function beginGhostLap() { ghostStart = raceTime; ghostRun = ghostSample(); ghostNext = 0.05; activeGhost = record && record.replay && record.replay.samples.length >= 8 ? record.replay : null; }
+function sampleGhostLap() { if (ghostStart === null) return; while (ghostNext <= raceTime - ghostStart) { ghostRun.push(...ghostSample()); ghostNext += 0.05; } }
 // official Grand Prix lap counts (the smallest number of laps that covers 305 km; Monaco 78), in calendar order
 const RACE_LAPS = [58, 56, 53, 57, 70, 78, 66, 71, 52, 44, 70, 72, 53, 57, 51, 56, 62, 56, 71, 71, 50, 57, 58];
 const MAX_LAPS = Math.max.apply(null, RACE_LAPS);
@@ -2742,7 +2746,7 @@ function restart() {
   gridPos = mode === 'comp' ? (startPos || 1 + Math.floor(Math.random() * Math.min(22, gridSlots.length))) : 1;
   gridPos = Math.max(1, Math.min(gridSlots.length, gridPos));
   placeAt(gridSlots[gridPos - 1].idx, gridSlots[gridPos - 1].lat);
-  rec = []; recT = 0; msgT = 0; $('delta').textContent = '';
+  rec = []; recT = 0; ghostStart = null; ghostRun = []; activeGhost = null; ghostView.group.visible = false; msgT = 0; $('delta').textContent = '';
   showMsg('Hands off the throttle — go when the lights go out', 3.5);
   $('lights').classList.remove('hidden');
   startLights.forEach(function (m) { m.emissive.set(0x000000); m.color.set(0x330000); });
@@ -2825,8 +2829,8 @@ function checkProgress(prevIdx) {
   else if (crossFwd(prevIdx, idx, S2) && sector === 1) { sectorDone(1, raceTime - secMark); secMark = raceTime; sector = 2; }
   if (prevIdx > N - 40 && idx < 40) {
     if (sector === 2) completeLap();
-    else if (sector === -1) { sector = 0; renderTiming(); }   // crossed the line from the grid: lap 1 continues
-    else { sector = 0; lapValid = false; }
+    else if (sector === -1) { sector = 0; beginGhostLap(); renderTiming(); }   // crossed the line from the grid: lap 1 continues
+    else { sector = 0; lapValid = false; beginGhostLap(); }
   }
   if (prevIdx < 40 && idx > N - 40 && sector >= 0) { sector = -1; lapValid = false; }   // went backwards over the line
 }
@@ -2842,7 +2846,7 @@ function completeLap() {
     const old = record;
     if (!old || lt < old.best) {
       pb = true;
-      record = { best: lt, split: [l.sec[0], l.sec[0] + l.sec[1]], sec: old && old.sec ? old.sec.slice() : [null, null, null], mini: old && old.mini ? old.mini.slice() : [], ghost: rec.slice() };
+      record = { best: lt, split: [l.sec[0], l.sec[0] + l.sec[1]], sec: old && old.sec ? old.sec.slice() : [null, null, null], mini: old && old.mini ? old.mini.slice() : [], ghost: rec.slice(), replay: old && old.replay ? old.replay : null };
     }
     if (!record.sec) record.sec = [null, null, null];
     if (!record.mini) record.mini = [];
@@ -2855,10 +2859,11 @@ function completeLap() {
       if (record.mini[j] == null || miniTimes[j] < record.mini[j]) record.mini[j] = miniTimes[j];
       if (sessMini[j] == null || miniTimes[j] < sessMini[j]) sessMini[j] = miniTimes[j];
     }
+    if (ghostStart !== null && ghostRun.length >= 8) { const time = raceTime - ghostStart; if (!record.replay || time < record.replay.time) record.replay = { time: time, samples: ghostRun.slice() }; }
     try { localStorage.setItem(recKey(trackId), JSON.stringify(record)); } catch (e) {}
   }
   showMsg(pb ? 'PERSONAL BEST  ' + fmt(lt) : (l.valid ? 'Lap ' + lap + '  ' + fmt(lt) : (l.standing && jumpStart ? 'Lap deleted (jump start)' : 'Lap deleted (track limits)')), 2.2);
-  lapStart = raceTime; secMark = raceTime; miniMark = raceTime; sector = 0; lapValid = true; rec = []; recT = 0;
+  lapStart = raceTime; secMark = raceTime; miniMark = raceTime; sector = 0; lapValid = true; rec = []; recT = 0; beginGhostLap();
   // keep the finished lap's colours on screen for a moment while the new lap's timing starts fresh
   hold = { until: raceTime + 2.5, secCls: secCls.slice(), secTimes: secTimes.slice(), miniCls: miniCls.slice() };
   secTimes = [null, null, null]; secCls = ['', '', '']; miniCls = []; miniTimes = []; miniNext = 0;
@@ -3916,8 +3921,9 @@ function update(dt) {
     physicsStep(h, state === 'racing');
     if (state === 'racing') {
       raceTime += h;
-      checkProgress(prevIdx);
       if (car.offT > 0.15 && lapValid && sector !== -1) { lapValid = false; showMsg('TRACK LIMITS · lap deleted', 1.8); }
+      sampleGhostLap();
+      checkProgress(prevIdx);
     }
   }
 
@@ -3949,9 +3955,9 @@ function update(dt) {
 
   // ghost
   let gv = false;
-  const gh = record && record.ghost;
-  if (gh && mode !== 'comp' && state === 'racing' && lap > 0) {
-    const f = (raceTime - lapStart) / 0.05, i = Math.floor(f), a = f - i;
+  const gh = activeGhost && activeGhost.samples;
+  if (gh && ghostStart !== null && state === 'racing' && sector >= 0 && raceTime - ghostStart <= activeGhost.time) {
+    const f = Math.min((raceTime - ghostStart) / 0.05, gh.length / 4 - 1.000001), i = Math.floor(f), a = f - i;
     if ((i + 1) * 4 + 3 < gh.length) {
       const o = i * 4, qq = o + 4;
       ghostView.group.position.set(gh[o] + (gh[qq] - gh[o]) * a, gh[o + 1] + (gh[qq + 1] - gh[o + 1]) * a, gh[o + 2] + (gh[qq + 2] - gh[o + 2]) * a);
