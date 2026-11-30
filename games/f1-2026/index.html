@@ -3162,15 +3162,15 @@ function drawMap() {
   mapG.clearRect(0, 0, 190, 190);
   mapG.drawImage(mapBase, 0, 0);
   mapG.drawImage(mapMini, 0, 0);
-  if (ghostView.group.visible) {
-    mapG.fillStyle = 'rgba(255,255,255,.8)'; mapG.beginPath();
-    mapG.arc(ghostView.group.position.x * mapTf.s + mapTf.ox, ghostView.group.position.z * mapTf.s + mapTf.oz, 3.5, 0, 7); mapG.fill();
-  }
   if (mode === 'comp' && playerEntry) ais.forEach(function (a) {
     if (!a.pos) return;
     mapG.fillStyle = a.team.c1; mapG.strokeStyle = 'rgba(0,0,0,.7)'; mapG.lineWidth = 1;
     mapG.beginPath(); mapG.arc(a.pos.x * mapTf.s + mapTf.ox, a.pos.z * mapTf.s + mapTf.oz, 3, 0, 7); mapG.fill(); mapG.stroke();
   });
+  if (ghostView.group.visible) {
+    mapG.fillStyle = '#42e8ff'; mapG.strokeStyle = '#10252d'; mapG.lineWidth = 1.5;
+    mapG.beginPath(); mapG.arc(ghostView.group.position.x * mapTf.s + mapTf.ox, ghostView.group.position.z * mapTf.s + mapTf.oz, 4, 0, Math.PI * 2); mapG.fill(); mapG.stroke();
+  }
   mapG.fillStyle = teamColor();
   mapG.strokeStyle = '#fff'; mapG.lineWidth = 1.5;
   mapG.beginPath(); mapG.arc(car.pos.x * mapTf.s + mapTf.ox, car.pos.z * mapTf.s + mapTf.oz, 5, 0, 7); mapG.fill(); mapG.stroke();
