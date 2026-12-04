@@ -187,6 +187,7 @@
       <div class="grp">Graphics: <span id="gfxOpts" style="display:flex;gap:6px"></span><span id="gfxNow" style="font-size:12px;font-weight:600;color:#707890"></span></div>
       <div class="grp">Time: <span id="todOpts" style="display:flex;gap:6px"></span></div>
       <div class="grp">Weather: <span id="wxOpts" style="display:flex;gap:6px"></span></div>
+      <div class="grp">Ghost car: <button class="pill on" id="ghostToggle" aria-pressed="true">On</button></div>
       <div class="grp">Steering wheel: <span id="wheelOpts" style="display:flex;gap:6px"></span></div>
       <div class="grp">Team: <span id="teamTxt"></span> <button class="pill on" id="garageBtn">Garage (G)</button></div>
     </div>
@@ -2958,7 +2959,7 @@ function buildPlayerCar() {
 // the ghost: the same RB16B, see-through, one material, no moving parts
 function buildGhostCar() {
   const parts = rbDecode(), g = new THREE.Group();
-  const mat = new THREE.MeshBasicMaterial({ color: 0xe8f0ff, transparent: true, opacity: 0.22, depthWrite: false });
+  const mat = new THREE.MeshBasicMaterial({ color: 0xe8f0ff, transparent: true, opacity: 0.36, depthWrite: false });
   [0, 5, 6].forEach(function (k) {
     const m = new THREE.Mesh(parts.geos[k], mat); g.add(m);
     if (k === 5) m.position.copy(parts.hinge);
@@ -3428,6 +3429,7 @@ function renderMenu() {
   renderOpts();
 }
 function renderOpts() {
+  const gt = $('ghostToggle'); gt.textContent = ghostOn ? 'On' : 'Off'; gt.classList.toggle('on', ghostOn); gt.setAttribute('aria-pressed', String(ghostOn));
   const wo = $('wheelOpts'); wo.innerHTML = '';
   [[true, 'On'], [false, 'Off']].forEach(function (o) {
     const b = document.createElement('button'); b.className = 'pill' + (wheelOn === o[0] ? ' on' : ''); b.textContent = o[1];
@@ -3579,6 +3581,9 @@ function updateWeatherFx(dt) {
 // =====================================================================
 let ers = 1, wheelT = 0, wheelCarbon = null, wheelOn = true;
 try { if (localStorage.getItem('polyracerF1_2026_wheel') === 'off') wheelOn = false; } catch (e) {}
+let ghostOn = true;
+try { if (localStorage.getItem(STORE + 'ghostEnabled') === 'off') ghostOn = false; } catch (e) {}
+$('ghostToggle').addEventListener('click', function () { ghostOn = !ghostOn; if (!ghostOn) ghostView.group.visible = false; try { localStorage.setItem(STORE + 'ghostEnabled', ghostOn ? 'on' : 'off'); } catch (e) {} renderOpts(); });
 const WHL = $('wheelhud'), WG = WHL.getContext('2d');
 function wheelPath(g) {
   g.beginPath();
@@ -3841,8 +3846,8 @@ function drawMap() {
   mapG.drawImage(mapBase, 0, 0);
   mapG.drawImage(mapMini, 0, 0);
   if (ghostView.group.visible) {
-    mapG.fillStyle = 'rgba(255,255,255,.8)'; mapG.beginPath();
-    mapG.arc(ghostView.group.position.x * mapTf.s + mapTf.ox, ghostView.group.position.z * mapTf.s + mapTf.oz, 3.5, 0, 7); mapG.fill();
+    mapG.fillStyle = 'rgba(255,255,255,.95)'; mapG.beginPath();
+    mapG.arc(ghostView.group.position.x * mapTf.s + mapTf.ox, ghostView.group.position.z * mapTf.s + mapTf.oz, 4, 0, 7); mapG.fill();
   }
   mapG.fillStyle = teamColor();
   mapG.strokeStyle = '#fff'; mapG.lineWidth = 1.5;
@@ -4046,7 +4051,7 @@ function update(dt) {
   // ghost
   let gv = false;
   const gh = record && record.ghost;
-  if (gh && state === 'racing' && lap > 0) {
+  if (ghostOn && gh && state === 'racing' && lap > 0) {
     const f = (raceTime - lapStart) / 0.05, i = Math.floor(f), a = f - i;
     if ((i + 1) * 4 + 3 < gh.length) {
       const o = i * 4, qq = o + 4;
