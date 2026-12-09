@@ -8,3 +8,15 @@
 .product-placeholder{background:linear-gradient(145deg,#e8eee6,#cdd9ce);color:#526b5c}
 .product-placeholder .photo-note{display:block;max-width:calc(100% - 12px);white-space:normal;text-align:left}
 .phone-listing .product-placeholder .photo-note,.itemrow .product-placeholder .photo-note,.hub-item .product-placeholder .photo-note{display:none}
+
+/* Real, product-specific photo layer. Old reviewed illustrations are only offline fallbacks. */
+.photo.real-photo{background-color:#f0f3ee;isolation:isolate}
+.photo.real-photo:not(.real-failed){background-image:none!important;background-size:cover}
+.photo.real-photo .product-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;z-index:1;background:#f7f8f6}
+.photo.real-photo .product-image[hidden]{display:none}
+.photo.real-photo:not(.real-loaded) .product-image{opacity:0}
+.photo.real-photo .photo-status{font-size:11px;color:#718279;text-align:center;position:absolute;inset:0;display:grid;place-items:center;padding:6px}
+.photo.real-photo.real-loaded .photo-status,.photo.real-photo.real-failed.has-image .photo-status{display:none}
+.photo.real-photo .photo-note{bottom:6px;left:6px;z-index:3}
+.photo-credit a{color:#176a51;text-decoration:underline;text-underline-offset:2px}
+.phone-listing .real-photo .photo-status,.hub-item .real-photo .photo-status,.itemrow .real-photo .photo-status{font-size:8px;line-height:1.2}
