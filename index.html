@@ -71,6 +71,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 'use strict';
 // Update paths here if you move the game folders in GitHub.
 const GAMES=[
+ {id:'flipmarket',name:'FLIPMARKET',category:'strategy',tag:'MARKETPLACE · FLIPPING · BUSINESS',desc:'Start with $5,000, browse realistic listings, negotiate prices, promote your products and build a resale empire.',url:'games/flipmarket/'},
  {id:'deepstrike',name:'DEEPSTRIKE',category:'simulation',tag:'3D · FIRST PERSON · MINING · PETS',desc:'Mine ores in first person, upgrade pickaxes, unlock rich mines, and hatch powerful companions.',url:'games/deepstrike/'},
  {id:'tiny-fishing',name:'TINY FISHING',category:'simulation',tag:'FISHING · UPGRADES · AQUARIUM',desc:'Cast into the deep, catch new fish, upgrade your rod, and build an aquarium.',url:'games/tiny-fishing/'},
  {id:'donut-clicker',name:'DONUT CLICKER',category:'simulation',tag:'CLICKER · BAKERY · UPGRADES',desc:'Bake donuts, grow your bakery, unlock chefs, and collect new skins.',url:'games/donut-clicker/'},
@@ -191,6 +192,7 @@ function drawArt(canvas,type){const ctx=canvas.getContext('2d'),w=canvas.width,h
 function premiumArt(canvas,type){
 const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
 const themes={
+'flipmarket':['#14382f','#c5fa97','↗','RESALE EMPIRE'],
 'neon-royale':['#102c24','#e9c675','♠','GRAND CLUB'],
 'starforge':['#211044','#b789ff','✦','COSMIC FORGE'],'blackmarket':['#061b27','#39f0cb','▥','MARKET TERMINAL'],'outbreak':['#11251e','#a5d77e','☣','QUARANTINE'],'streetline':['#201329','#ff668d','🏎','NIGHT RACING'],'abyss':['#052237','#41c8f5','🐟','DEEP OCEAN'],'blockworld':['#203a28','#a4e783','▣','CRAFT & BUILD'],'hollowwood':['#091e1b','#80b9a4','♠','HAUNTED FOREST'],'summit':['#19334a','#c5e8ff','▲','SUMMIT ASCENT'],'bench':['#13373a','#7ff3da','▤','REPAIR STATION'],'frontline':['#14232b','#e2bf91','⌖','TACTICAL RANGE'],'tiny-fishing':['#063657','#54dfff','🐟','DEEP WATER'],'donut-clicker':['#542642','#ffb5cc','🍩','THE BAKERY'],'egg-clicker':['#343349','#ffe19c','🥚','THE HATCHERY'],'highway-nights':['#0b243a','#67ddff','🏎','FREEWAY RUN'],'horizon-drive':['#1a3850','#ffa36a','🏎','OPEN ROAD'],'bonvo-ride':['#164769','#e7f5ff','▲','ALPINE SLOPES'],'garage-kings':['#29303a','#f9b476','🔧','CUSTOM GARAGE'],'yolk-brawl':['#483079','#ffdc8e','🥚','ARENA BRAWL'],'nitro-quarry':['#2d3740','#ffb165','🏍','STUNT TRACK'],'blockhaven':['#264a35','#c6ec91','▦','VOXEL WORLD'],'bidbound':['#252046','#bfa5ff','◆','AUCTION HOUSE'],'deep-earth':['#29271d','#e3c280','▤','BUNKER 047'],'f1-2026':['#321c29','#ff5c78','🏎','GRAND PRIX'],'deepstrike':['#292c40','#ffcf78','⛏','MINING EMPIRE']};
 const [base,accent,symbol,subtitle]=themes[type]||['#171c35','#b4a3ff','✦','ARCADE'];
@@ -210,6 +212,7 @@ const wheel=(xx,yy,rr)=>{circ(xx,yy,rr,'#0b1020');circ(xx,yy,rr*.63,'#b4c5d4');c
 const vehicle=(xx,yy,col,kind)=>{c.save();c.translate(xx,yy);if(kind==='bike'){wheel(-120,75,48);wheel(110,75,48);line([[-120,75],[-45,-10],[10,75],[110,75],[-5,-55],[-45,-10]],col,12);line([[-10,-55],[75,-72]],'#e8e9ec',10);line([[-45,-10],[-55,-75]],'#fff',9)}else{shape([[-185,42],[-167,-10],[-85,-28],[-40,-83],[66,-83],[124,-22],[178,5],[192,42]],col);rect(-31,-75,94,37,'#192d40');wheel(-120,43,38);wheel(132,43,38);rect(143,8,28,12,'#fff5c5')}c.restore()};
 const special=()=>{
 switch(type){
+case 'flipmarket':for(let i=0;i<3;i++){const xx=445+i*145;rect(xx,130,125,210,'#e5f1df');rect(xx+9,139,107,105,['#aac4b2','#d5bfa0','#8da8a0'][i]);rect(xx+10,260,75,13,'#167960');rect(xx+10,287,95,8,'#8eaaa0')}line([[450,440],[570,390],[650,410],[815,310]],'#c5fa97',15);return true;
 case 'deepstrike':
 rect(0,h*.66,w,h*.34,'#292e3d');for(let i=0;i<7;i++){const xx=130+i*115,yy=340+(i%3)*32;shape([[xx,yy-90],[xx+50,yy-45],[xx+38,yy+22],[xx-28,yy+38],[xx-46,yy-30]],['#59d4e5','#eeb96d','#ab84ed'][i%3])}line([[w*.32,490],[w*.65,220]],'#a97442',27);line([[w*.49,265],[w*.82,175]],'#c7d8e0',27);return true;
 case 'garage-kings':vehicle(710,355,'#f19c5d');rect(60,420,310,24,'#394b60');rect(70,295,85,125,'#677e8b');rect(240,310,85,110,'#677e8b');return true;
