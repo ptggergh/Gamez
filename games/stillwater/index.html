@@ -734,13 +734,13 @@ function wake(index){let r=rings[index];return r?[r[0],r[1],clock-r[2]]:[0,0,100
 function startLeap(local){
  let choice=null,best=0;
  for(let a of local){
-  if(!a.fish||a.id>=72||a.school||a.y< -3.7||a.leap||a.hiddenUntil>clock)continue;
+  if(!a.fish||(a.id>=72&&![76,77,82].includes(a.id))||a.school||a.y< -3.7||a.leap||a.hiddenUntil>clock)continue;
   let dx=a.x-body[0],dz=a.z-body[2],d=hypot(dx,dz);
   if(d>40||d<1)continue;
   let score=(1+clamp((dx*forward[0]+dz*forward[2])/d)*2.6)*dice(.6,1.2)/(4+d);
   if(score<best)continue;
   let u=cos(a.angle),w=sin(a.angle),ok=true;
-  for(let r=.4;r<5;r+=.45)if(terrain(a.x+r*u,a.z+r*w)>-.85){ok=false;break}
+  for(let r=.4;r<5;r+=.45)if(!belongs(a.id,a.x+r*u,a.z+r*w)){ok=false;break}
   if(ok){choice=a;best=score}
  }
  if(!choice)return false;
@@ -767,7 +767,7 @@ function jumpFish(a,dt){
   }
  }
  let x=a.x+dt*speed*cos(a.angle),z=a.z+dt*speed*sin(a.angle);
- if(terrain(x,z)<-.76){a.x=x;a.z=z}
+ if(belongs(a.id,x,z)){a.x=x;a.z=z}
  a.y=max(a.y,terrain(a.x,a.z)+.19);
  a.tilt=a.leap?Math.atan2(v,speed)*.91:0
 }
@@ -1266,10 +1266,18 @@ function bush(x,z,s){
 }
 function flowers(x,z,color){
   let y=terrain(x,z),m=cell(x,z,3),h=R(.21,.48),p=[x+R(-.084,.084),y+h,z+R(-.06,.06)];
+  bloom(p);
   wood(m,[x,y-.02,z],p,.006,.003,3,[.6,.95,.42]);
   for(let j=0;j<6;j++){
     let a=j*TAU/6,k=m.n,tip=add(p,[.043*cos(a),R(.006,.029),.043*sin(a)]),w=[.016*sin(a),0,-.016*cos(a)];
-    m.vertex(p,up,0,0,8,[1,.68,.08]);m.vertex(add(tip,w),up,0,0,8,color);m.vertex(sub(tip,w),up,0,0,8,color);m.tri(k,k+1,k+2)
+    if(hypot(x,z)<122){
+      for(let i=0;i<=4;i++){
+        let f=i*.25,mid=add(p,mul(sub(tip,p),f)),wide=mul(w,.18+.72*sin(PI*f*.93));
+        mid[1]+=.005*sin(PI*f);let v=m.n;
+        for(let s of [-1,1])m.vertex(add(mid,mul(wide,s)),up,0,0,8,i?[color[0],color[1],color[2]]:[.84,.48,.042]);
+        if(i)m.quad(v-2,v-1,v,v+1)
+      }
+    }else{m.vertex(p,up,0,0,8,[1,.68,.08]);m.vertex(add(tip,w),up,0,0,8,color);m.vertex(sub(tip,w),up,0,0,8,color);m.tri(k,k+1,k+2)}
   }
 }
 function forest(){
@@ -2250,26 +2258,26 @@ async function init(){
 function wildlife(){
  waterPatches();
  let m=animals;m.n=m.k=0;
- for(let i=0;i<14;i++){
-   let a=t*(.288+i*.006)+i*.155+sin(t*.43+i)*.092+(i>4?3.14:0)-.42;
-   let x=4+(11+i*.72)*sin(a),z=-10+(7+i*.39)*cos(a),y=5.8+sin(i*5.2)*1.75+1.21*sin(i+t*.54)+(i>4?4:0);
-   if(i>=8){z-=86;x-=2;y-=3.5}
-   let p=[x,y,z],f=unit([cos(a),.09*cos(t*.54+i),-.67*sin(a)]),side=unit(cross(f,up)),dark=[.093,.103,.095];
-   ellipsoid(m,p,[.19,.072,.081],dark,8,6,Math.atan2(f[2],f[0]));
-   let wave=sin(t*(13+i*.4)+i),flap=.83*wave*smooth(-.65,.35,sin(t*1.72+i*3))+.16;
-   let at=(u,v,w)=>add(p,add(mul(f,u),add(mul(side,v),[0,w,0])));
-   for(let s of [-1,1]){
-     let k=m.n,h=flap*.29+s*.043,bend=flap*.46+cos(t*(13+i*.4)+i)*.077+s*.064;
-     for(let pt of [at(.105,0,0),at(-.118,0,0),at(.125,.245*s,h),at(-.066,.22*s,h*.86),at(-.128,(.55-.115*abs(flap))*s,bend),at(-.19,.39*s,bend-.018)]){
-       m.vertex(pt,up,0,0,8,dark)
-     }
-     m.quad(k,k+1,k+2,k+3);m.quad(k+2,k+3,k+4,k+5);
-     for(let pt of [at(-.095,0,0),at(-.32,s*.116,.021),at(-.264,0,.014)])m.vertex(pt,up,0,0,8,dark);
-     m.tri(k+6,k+7,k+8)
-   }
- }
- // The flock can also be photographed as common ravens.
- for(let j=0;j<m.n;j++)m.v[j*12+8]=12;
+ midges(m);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  extras(m);assembleWildlife();
  drawParticles(m);
  airPearls(m);
@@ -2614,6 +2622,7 @@ let ringAt=-10,skipAt=-10,skipFrom,skipDir,skipCount=0,resting=false;
 function prepareReserve(){
  let randBefore=random;random=rand(71820);
  for(let a of guide){
+   if(a.id>=76)continue;
    a.base=0;
    if(a.float||a.fish)continue;
    let x=a.x,z=a.z;
@@ -2666,6 +2675,7 @@ function prepareReserve(){
 }
 function reserved(x,z){
  for(let a of guide){
+   if(a.id>=76)continue;
    if(abs(a.x-x)>1.6||a.float||a.fish||a.bug)continue;
    if((a.x-x)**2+(a.z-z)**2<clamp(a.w*.67+.49,.66,1.54)**2)return true
  }
@@ -2700,12 +2710,432 @@ for(let [name,tier,x,z,h,clue] of [
  ['Painted turtle',1,-2,-2,.305,'Look among the lily pads. Wait for it to paddle up for air.'],
  ['Freshwater crayfish',1,2,.9,.143,'Search the gravel at the foot of the slope below the trailhead.']
 ])guide.push({id:guide.length,name,tier,x,z,h,region:8,group:6,fish:true,clue,w:h*1.5});
+// Each species has an anatomical model, size, coat, head/fin and chest/wing palette.
+chapters.push('Wings & waterfowl','Fur & tracks','Pollinators');
+guide[46].name='Western pond turtle';
+const fieldSpecies=[
+ ['Largemouth bass',72,.388,1,'687842 374831 cdb75b','Patrols weed beds in the warm southern lakes.'],
+ ['Smallmouth bass',72,.33,1,'977343 5c5030 b8a276','Look along rocky drop-offs in clear water.'],
+ ['Bluegill',72,.155,0,'69864c 2a4856 e7a135','Small groups feed among shallow plants.'],
+ ['Pumpkinseed',72,.148,1,'639479 184551 f78f22','Search sunny shallow coves for an orange belly.'],
+ ['Black crappie',72,.208,1,'afb691 344139 bdb690','Shelters in quiet lakes near sunken timber.'],
+ ['Walleye',72,.461,2,'968652 454629 d5be72','Look beneath shoals near the deeper lake floor.'],
+ ['Brown trout',56,.357,1,'9c7846 452e1e b99842','Holds in pools of the winding river.'],
+ ['Lake trout',56,.534,2,'66766b d2caa6 b1a988','Search the deep, cold northern basins.'],
+ ['Green-winged teal',38,.342,1,'796657 914729 998065','A small duck close to sheltered banks.'],
+ ['Redhead',38,.452,1,'868581 a44e2b 242321','Look for a copper head over quiet lake water.'],
+ ['Northern pintail',38,.509,2,'918e7c 5f392b e7dcc4','Slender ducks with a needle-like tail in open shallows.'],
+ ['Bufflehead',39,.334,2,'23282f 242432 ebece6','A white cheek patch flashes on wooded lakes.'],
+ ['Dark-eyed junco',25,.207,0,'675740 474951 e8e3cf','Small groups hop below the conifers.'],
+ ['Western tanager',24,.246,1,'3c3734 dd5d27 f6ce37','Listen along the edges of evergreen forest.'],
+ ['Red-breasted nuthatch',25,.184,1,'627182 252837 c57e50','Look for a black cap near fir trunks.'],
+ ['Black-billed magpie',28,.49,1,'17202e 182125 ebece6','A long iridescent tail around open woodland.'],
+ ['Cedar waxwing',24,.232,1,'847866 b2926f cab47d','Small flocks sweep past the forest edge.'],
+ ['Red-winged blackbird',24,.285,0,'242226 19191f 242327','Watch for a red shoulder flash among marsh plants.'],
+ ['Tree swallow',26,.213,0,'27526a 173445 e8eee6','Skims the water, banking after swarms of insects.'],
+ ['Western meadowlark',26,.302,1,'856646 927450 edc832','Watch and listen in open prairie grass.'],
+ ['Brush rabbit',12,.342,0,'806754 685543 d9c7a9','Stays near dense shrubs in the western lowlands.'],
+ ['White-tailed jackrabbit',66,.621,1,'ac9672 5c5347 f3eedb','Bounds across open prairie. Watch the pale tail.'],
+ ['Mountain cottontail',12,.402,1,'968474 6a5946 e1d7c6','Grazes along brushy upland edges.'],
+ ['Douglas squirrel',65,.354,0,'735338 523e31 d18942','Look for a russet belly among western firs.'],
+ ['Golden-mantled ground squirrel',13,.298,0,'9c7843 563820 d8c396','Search sunny rocky slopes below the peaks.'],
+ ['Yellow-bellied marmot',15,.574,1,'885c35 754f30 c9994d','Basks on high rocks beside alpine grass.'],
+ ['Least chipmunk',13,.203,0,'956039 51311e dac799','Darts between fallen branches and brush.'],
+ ['White-tailed deer',1,1.72,1,'976135 6f452f fdf6da','Browses where the woods meet the low meadows.'],
+ ['Black-tailed deer',1,1.62,1,'725849 33291e cbad8c','Watch the sheltered western forest edges.'],
+ ['Swift fox',11,.739,2,'b78d59 63482e e6d4af','A small fox prowling open shortgrass country.'],
+ ['Muskrat',37,.416,1,'765339 473122 926744','Search low banks and reed beds at the waterline.'],
+ ['American mink',20,.49,2,'42291e 37241d e9d199','Slips between shoreline cover and rocks.'],
+ ['Painted lady',51,.095,0,'df8847 291e20 fff0c8','Visits flowers on warm open trails.'],
+ ['Mourning cloak',51,.119,1,'47202a eed38b 7897c6','Flutters through sunny breaks in the trees.'],
+ ['Common buckeye',51,.092,1,'93684c 472922 f2ae56','Look for eyespots near low flowering plants.'],
+ ['Orange sulphur',50,.082,0,'ffb52b 383220 ffd761','Low over open grass and flowering meadows.'],
+ ['Cabbage white',50,.076,0,'f3edcc 414137 b3b183','Pale wings near flowers in sunny clearings.'],
+ ['Western tailed-blue',50,.054,1,'7198d2 3c4053 e9e4d8','A tiny blue butterfly beside moist meadow edges.'],
+ ['Great spangled fritillary',51,.115,1,'d3781d 412518 ebddad','Look for dark speckles in flower-rich gaps.'],
+ ['Anise swallowtail',49,.127,2,'f4d565 201e20 3572ac','Yellow and black wings along open ridges.'],
+ ['Common green darner',52,.145,0,'498d4d 309dc5 a1b8b2','Hunts smaller insects over marshes and still water.'],
+ ['Flame skimmer',52,.112,1,'cd5025 9f3017 ec823a','Watch warm western ponds for an orange dragonfly.'],
+ ['Western honey bee',54,.046,0,'bb7925 322719 c89958','Moves between nearby blossoms, stopping to feed.'],
+ ['Hummingbird clearwing',54,.081,2,'8b3830 62672b e7c455','Hovers in front of flowers at woodland edges.']
+];
+for(let [name,rig,h,tier,palette,clue] of fieldSpecies){
+ let id=guide.length,group=floor(id/12),fish=id<84,bug=id>=108,perch=id>=88&&id<96;
+ guide.push({name,rig,h,tier,id,group,fish,bug,perch,float:id>=84&&id<88,clue,palette:palette.split(' '),x:0,z:0,w:1.3*h,region:fish?8:perch?3:9})
+}
+const shape=a=>a.rig??a.id;
+const prairieAt=(x,z)=>hypot(x+407,z-62)<176||hypot(x-105,z-587)<102;
+function habitat(x,z,y=terrain(x,z)){
+ const d=waterEdge(x,z),prairie=prairieAt(x,z),center=hypot(x,z)<145;
+ const cliff=hypot(x-31,z+25)<14||hypot(x-96,z+4)<14;
+ const alpine=y>68||cliff,canopy=!alpine&&!prairie&&(center?hypot(x+96,z-4)>16:fb(x*.014,z*.014)>.39);
+ const edge=trail(x,z)<4.8||!canopy||hypot(x,z)<18;
+ return {x,z,y,d,prairie,alpine,canopy,edge,shore:d<8&&y<5,open:!alpine&&(edge||prairie),west:x<0,cold:z< -60||abs(x-riverX(z))<14||x< -600}
+}
+function fits(id,h){
+ let {x,z,y,d,prairie,alpine,canopy,edge,shore,open,west,cold}=h;
+ if(x*x+z*z>1016**2)return false;
+ if(guide[id].fish){
+   if(y>-.88)return false;
+   if(id===74)return y> -6.8&&z> -300;
+   if(id===75)return y> -10;
+   if(id===83)return cold&&y< -7;
+   if(id===82)return abs(x-riverX(z))<14;
+   if(id===57||id===58)return hypot(x,z)<55||abs(x-riverX(z))<16||z< -505;
+   if(id===59||id===71)return cold||hypot(x,z)<58;
+   if(id===76||id===78||id===79||id===80)return !cold&&y> -7.8;
+   if(id===81)return y< -3.8;
+   return true
+ }
+ if(guide[id].float)return y<-.53&&(![39,84,86].includes(id)||y> -6);
+ if(y<.085)return false;
+ if([4,5,15,22,67,69,101].includes(id))return alpine;
+ if(id===62)return z< -280&&y>35;
+ if([60,61,66,95,97,105].includes(id))return prairie;
+ if([36,37,40,41,45,46,47,52,93,106,107,116,117].includes(id))return shore&&(id!==117||west&&z> -300);
+ if([35,68,94,3].includes(id))return d<26&&y<25;
+ if(id===33)return !canopy&&z< -380;
+ if(id===96)return west&&!alpine&&!prairie&&y<49;
+ if(id===98||id===100)return y>25&&y<83&&!prairie;
+ if(id===99||id===104)return west&&canopy;
+ if(id===23||id===10)return canopy&&(z< -50||y>18);
+ if([14,18,20,25,29,31,32,34,51,53,65,88,89,90,109,119].includes(id))return canopy;
+ if([12,17,19,26,27,48,49,50,54,55,91,92,108,110,111,112,113,114,115,118].includes(id))return open&&y<70;
+ if(id===6||id===7||id===8||id===9||id===64)return !prairie&&y<78;
+ return !alpine
+}
+
+const flowersByCell=new Map(),wildCells=new Map(),residents=Array.from({length:120},()=>[]);
+const keyAt=(x,z,size=32)=>(floor(x/size)+512)*1024+floor(z/size)+512;
+const belongs=(id,x,z,y)=>fits(id,habitat(x,z,y));
+function bloom(p){
+ let key=keyAt(p[0],p[2],8);
+ if(!flowersByCell.has(key))flowersByCell.set(key,[]);
+ let arr=flowersByCell.get(key);
+ if(arr.length<48)arr.push(p)
+}
+function nectar(a){
+ let nearest=Infinity,choice=null;
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+   let arr=flowersByCell.get(keyAt(a.x+i*8,a.z+j*8,8));if(!arr)continue;
+   for(let p of arr){
+    let d=hypot(p[0]-a.x,p[2]-a.z);
+    if(p.claim>clock||d<.24||d>6||d>nearest||hypot(p[0]-a.home[0],p[2]-a.home[1])>7)continue;
+    if(!belongs(a.id,p[0],p[2]))continue;
+    nearest=d;choice=p
+   }
+ }
+ return choice
+}
+function flightPath(a,dt,d){
+ let i=shape(a),dart=i===52,panic=d<.76&&hypot(vel[0],vel[2])>.46;
+ if(!a.target||clock>a.next||panic&&a.action==='feed'){
+  let dest=!dart&&!panic&&dice()<.72?nectar(a):null;
+  a.landing=!!dest;if(dest)dest.claim=clock+11;
+  if(!dest)for(let j=0;j<7;j++){
+   let heading=panic?Math.atan2(a.z-eye[2],a.x-eye[0]):dice(0,TAU),r=dice(.42,dart?5:3.1);
+   let x=a.home[0]+cos(heading)*r,z=a.home[1]+sin(heading)*r;
+   if(belongs(a.id,x,z)){dest=[x,terrain(x,z)+dice(.31,1.55),z];break}
+  }
+  a.target=dest||[a.home[0],terrain(...a.home)+.82,a.home[1]];
+  a.action='fly';a.next=clock+(a.landing?8:dart?1.3:3.1)
+ }
+ let [x,y,z]=a.target,dx=x-a.x,dz=z-a.z,l=hypot(dx,dz),s=clock+a.seed;
+ let speed=panic?2.8:dart?2.6:1.19+.43*sin(s*3.57);
+ let q=min(1,dt*speed/max(.055,l)),wiggle=dt*sin(s*6.83)*min(.67,l*1.4);
+ let X=a.x+q*dx-wiggle*dz/(l+.001),Z=a.z+q*dz+wiggle*dx/(l+.001);
+ if(belongs(a.id,X,Z)){a.x=X;a.z=Z}else a.next=0;
+ if(l>.064)a.angle+=clamp(wrapAngle(Math.atan2(dz,dx)-a.angle),-dt*6,dt*6);
+ let goal=max(terrain(a.x,a.z)+.085,y+(a.id===119?.067:.012)+min(1,l)*(.11*sin(6.84*s)+.04*cos(14*s)));
+ a.y=lerp(a.y,goal,1-exp(-dt*6));
+ if(a.landing&&l<.048&&a.action!=='feed'){a.action='feed';a.next=clock+dice(1,3.6)}
+ a.lower=lerp(a.lower,+(a.action==='feed'),1-exp(-dt*7))
+}
+function findHome(a,rng){
+ let [X,Z]=a.id<76?[a.x,a.z]:a.id<82?[305,225]:a.id===82?[riverX(53),53]:a.id===83?[54,-627]:a.float?[5,-7]:a.id===95||a.id===97||a.id===105?[-407,62]:a.id===98||a.id===100||a.id===101?[96,-4]:[-10,16];
+ const start=[
+   [295,176],[2,-5],[-4,-3],[320,172],[107,666],[6,-11],[riverX(53),53],[54,-627],
+   [-5,-6],[305,226],[105,636],[5,-101],
+   [21,39],[-34,11],[26,26],[-60,31],[-12,39],[-17,-11],[17,4],[-401,61],
+   [-14,21],[-368,43],[96,-4],[-72,4],[82,-13],[515,-552],[-9,37],[27,32],[-57,3],[-395,16],[19,0],[-24,-9],
+   [-4,17],[-18,15],[7,22],[-94,2],[-390,36],[-21,-23],[17,19],[88,11],[-4,6],[-18,-12],[-96,-5],[-24,-28]
+ ];
+ if(a.id>=76)[X,Z]=start[a.id-76];
+ let chosen;
+ for(let j=0;j<2000;j++){
+   let r=j<390?.19*j:1004*sqrt(rng()),q=j*2.4;
+   let x=(j<390?X:0)+r*cos(q),z=(j<390?Z:0)+r*sin(q);
+   if(j===0&&a.id>=76){x+=rng()*4;z+=rng()*4}
+   if(belongs(a.id,x,z)){chosen=[x,z];break}
+ }
+ if(!chosen)throw Error('No suitable habitat for '+a.name);
+ if(a.id>=76)a.region=regions.push(nearestHabitat(...chosen))-1;
+ if(hypot(chosen[0]-a.x,chosen[1]-a.z)>9&&a.id<76){
+  a.region=regions.push(nearestHabitat(...chosen))-1;
+  a.clue=(a.id===33?'Watch open northern ground. ':a.id===22?'Look between high rocks. ':a.id===23?'Search for cover under spruce. ':'')+'Use the tracker to locate a nearby '+a.name.toLowerCase()+'.'
+ }
+ ;[a.x,a.z]=chosen
+}
+function nearestHabitat(x,z){
+ let h=habitat(x,z);return h.y<0?'Open water':h.shore?'Shoreline':h.alpine?'Rocky heights':h.prairie?'Grassland':h.edge?'Meadow edge':h.canopy?'Forest':'Meadow edge'
+}
+function localize(){
+ let rng=rand(712901);
+ for(let a of guide)findHome(a,rng);
+ for(let i=visitors.length-1;i>=0;i--){let a=visitors[i];if(!belongs(a.id,a.x,a.z))visitors.splice(i,1)}
+}
+function settleReserve(){
+ const rng=rand(911203),r=(a,b)=>lerp(a,b,rng()),pick=arr=>arr[floor(rng()*arr.length)];
+ function addOne(id,x,z,flight=null){
+  const spec=guide[id],y=terrain(x,z);
+  if(!belongs(id,x,z,y))return;
+  if(spec.perch&&!flight)return; if(!spec.fish&&!spec.float&&!spec.bug&&!flight){
+   if(normal(x,z)[1]<.69)return;
+   if(hypot(x,z-14)<6)return
+  }
+  let ang=r(0,TAU),H=spec.h*r(.82,1.1),floorY=spec.fish?max(y+.19,y*r(.19,.86)):spec.float?-.032:spec.bug?y+r(.44,1.6):y;
+  let a={...spec,x,z,y:floorY,h:H,den:floorY,base:0,home:[x,z],seed:r(0,2000),angle:ang,goal:ang,phase:r(0,TAU),action:'rest',pace:0,lower:0,next:r(.1,4),start:0,until:0,fly:0,cool:0,flight};
+  if(spec.fish)a.depth=a.y/y;
+  if(flight){a.fly=1;a.action='fly';a.angle=flight.heading;a.y=max(y+1.48,flight.alt+r(-.72,.72));flight.members.push(a)}
+  beasts.push(a);return a
+ }
+ function group(ids,x,z,count,span){
+  let id=pick(ids),school=guide[id].fish?{members:[],angle:x+z,seed:z}:null;
+  for(let j=0;j<count;j++){let a=addOne(id,x+r(-span,span),z+r(-span,span));if(school&&a){a.school=school;school.members.push(a);a.angle=school.angle}}
+ }
+ function flock(x,z,id,n){
+  let g={members:[],x,z,heading:r(0,TAU),alt:terrain(x,z)+(id===94?r(1.85,4.3):r(6,13)),seed:r(0,TAU),start:clock};
+  for(let k=0;k<n;k++)addOne(id,x+r(-3.8,3.8),z+r(-3.8,3.8),g)
+ }
+ // Small home ranges carry the density. Predators remain dispersed.
+ function patch(x,z,h){
+   let open=h.open,grass=h.prairie;
+   if(h.y<-.92){
+    let warm=!h.cold;
+    group(warm?[78,79,80,72]:[71,59,56,72],x,z,6,2.6);
+    for(let k of [76,77,81,82,83])if(rng()<.5)addOne(k,x+r(-3,3),z+r(-3,3));
+    if(h.d> -25&&rng()<.45)group([38,39,42,84,85,86,87],x,z,3,3.5);
+    return
+   }
+   if(h.y<=.12)return;
+   if(h.shore){
+     group([36,37,40,41,46,47,106,107],x,z,1,1);
+     for(let i=0;i<5;i++)addOne(pick([52,116,117,116]),x+r(-5,5),z+r(-5,5));
+   }
+   if(h.alpine){
+     group([15,22,100,101],x,z,2,4);
+     if(rng()<.11)group([4,5],x,z,3,9);
+     return
+   }
+   let small=grass?[97,66,12,19,102]:h.canopy?[13,14,65,23,99,102,96]:[12,66,98,102,12,17];
+   for(let k=0;k<2;k++)addOne(pick(small),x+r(-5,5),z+r(-5,5));
+   if(open||h.canopy){
+    let bugs=open?[48,49,50,54,108,110,111,112,113,114,115,118]:[51,53,109,119];
+    for(let j=0;j<(open?5:2);j++)addOne(pick(bugs),x+r(-7,7),z+r(-7,7))
+   }
+   if(rng()<.102)group(grass?[60,61]:[1,2,103,104],x,z,2+floor(rng()*3),6);
+   if(rng()<.024)addOne(pick(grass?[105,63]:[6,8,10,11,64]),x,z);
+ }
+ for(let i=-35;i<=35;i++)for(let j=-35;j<=35;j++){
+  let x=29*i+r(-12,12),z=29*j+r(-12,12);if(hypot(x,z)>1011)continue;
+  let h=habitat(x,z);patch(x,z,h);
+  if(h.y>=0&&rng()<.21){
+   let id=pick(h.shore?[94,93,94]:h.prairie?[95,27]:h.canopy?[88,90,25,89,28]:[91,92,26,27]);
+   flock(x,z,id,3+floor(rng()*6))
+  }
+ }
+ for(let [name,X,Z] of outposts)for(let k=0;k<6;k++){
+   let x=X+cos(k*2.4)*r(7,22),z=Z+sin(k*2.4)*r(7,22);
+   patch(x,z,habitat(x,z))
+ }
+ for(let [x,z] of [[0,17],[12,10],[-15,5],[-6,27],[0,-72],[8,-34],[-96,2],[-399,70],[109,584],[-181,-391]]){
+  for(let k=0;k<3;k++){addOne(pick([12,96,23,102]),x+r(-4,4),z+r(-4,4));addOne(pick([108,110,48,51,112,114,118]),x+r(-5,5),z+r(-5,5))}
+ }
+ for(let [x,z,w,h] of [[5,-10,23,17],[2,-96,28,19],...basins]){
+  for(let i=0;i<16;i++){
+    let ang=i*TAU/16,X=x+w*cos(ang),Z=z+h*sin(ang);
+    for(let j=0;j<7;j++)addOne(pick([52,116,117,47,46,106,93,107]),X+r(-6,6),Z+r(-6,6),null);
+    for(let j=0;j<5;j++)addOne(pick([76,77,78,79,80,81,83,74]),x+w*.68*cos(ang)+r(-4,4),z+h*.68*sin(ang)+r(-4,4));
+    if(i%4===0)flock(X,Z,94,7)
+  }
+ }
+ for(let z=-608;z<670;z+=8)addOne(82,riverX(z)+r(-3,3),z);
+ // Locate less common animals in suitable country away from the central trailhead.
+ for(let n=0;n<1800;n++){
+   let dist=r(159,988),angle=r(0,TAU),x=dist*cos(angle),z=dist*sin(angle),h=habitat(x,z);
+   if(h.y<=0||h.prairie||h.alpine)continue;
+   let id=pick([3,13,16,18,20,21,55,102,63,64]);
+   if(rng()<.29)addOne(id,x,z);
+ }
+ for(let i=0;i<beasts.length;i++){
+  let a=beasts[i],id=a.id;
+  a.serial=i+1;a.hue=r(-1,1);a.build=r(.934,1.076);a.timid=r(.72,1.34);a.female=rng()<.52&&a!==guide[id];
+  a.marking=r(0,3.14);residents[id].push(a);
+  indexAnimal(a);
+ }
+}
+function indexAnimal(a){
+ let key=keyAt(a.x,a.z);
+ if(key===a.bin)return;
+ if(a.bin!==undefined)wildCells.get(a.bin).delete(a);
+ if(!wildCells.has(key))wildCells.set(key,new Set());
+ wildCells.get(key).add(a);a.bin=key
+}
+function vicinity(){
+ let list=[],center=keyAt(body[0],body[2]);
+ for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+   let bin=wildCells.get(center+1024*i+j);if(!bin)continue;
+   for(let a of bin){
+     let range=a.fish?42:a.bug?36:90;
+     if(abs(a.x-body[0])<range&&abs(a.z-body[2])<range)list.push(a)
+   }
+ }
+ return list
+}
+
+
+
+
+// A flock follows a shared course. Each bird still steers, banks, glides and avoids its neighbors.
+function flyWithGroup(a,dt,d){
+ let g=a.flight,s=g.seed+clock,swoop=a.id===94,dx=0,dz=0,h=0;
+ if(g.last!==clock){
+   g.last=clock;let x=0,z=0;
+   for(let q of g.members){x+=q.x;z+=q.z}
+   g.cx=x/g.members.length;g.cz=z/g.members.length;
+   let goal=g.heading+sin(s*.46)*.42;
+   if(hypot(g.cx-g.x,g.cz-g.z)>(swoop?16:34))goal=Math.atan2(g.z-g.cz,g.x-g.cx);
+   if(swoop&&waterEdge(g.cx,g.cz)>2)goal=Math.atan2(g.z-g.cz,g.x-g.cx);
+   g.heading+=clamp(wrapAngle(goal-g.heading),-dt*1.2,dt*1.2)
+ }
+ for(let q of g.members)if(q!==a){
+  let u=a.x-q.x,w=a.z-q.z,t=a.y-q.y,k=u*u+w*w+t*t;
+  if(k<2.8){let factor=.45/(.12+k);dx+=u*factor;dz+=w*factor;h+=t*factor}
+ }
+ let close=d<5||shock&&clock<shock.until&&hypot(a.x-shock.x,a.z-shock.z)<19;
+ let aim=g.heading+.14*sin(s*1.2+a.seed);
+ dx+=cos(aim)+(g.cx-a.x)*.143;dz+=sin(aim)+(g.cz-a.z)*.143;
+ for(let [tx,tz,r,top] of nearby(solids,a.x+cos(aim)*1.7,a.z+sin(aim)*1.7)){if(top<a.y)continue;let u=a.x+cos(aim)*1.7-tx,v=a.z+sin(aim)*1.7-tz,dist=hypot(u,v);if(dist<r+1.2){dx+=1.6*u;dz+=1.6*v;h+=1}}
+ if(d<4){dx+=(a.x-eye[0])*.82;dz+=(a.z-eye[2])*.82}
+ let bend=clamp(wrapAngle(Math.atan2(dz,dx)-a.angle),-1.72,1.72);
+ a.angle+=bend*dt*1.82;a.bank=lerp(a.bank||0,-.49*bend,1-exp(-dt*5));
+ let v=(swoop?6.84:5.1)+.71*sin(s+a.seed)+(close?1.81:0);
+ let X=a.x+cos(a.angle)*dt*v,Z=a.z+sin(a.angle)*dt*v;
+ if(hypot(X,Z)>1017){g.heading=Math.atan2(-Z,-X);a.angle=g.heading;return}
+ let floorY=max(0,terrain(X,Z)),over=max(floorY,terrain(X+cos(a.angle)*3,Z+sin(a.angle)*3));
+ let high=(swoop?1.7+1.04*sin(s*1.6):9.1+3.56*sin(s*.38))+sin(a.seed)*.79+sin(s+a.seed)*.42;
+ a.y=max(floorY+.49,a.y+clamp(over+high+h+(close?4:0)-a.y,-dt*3.8,dt*6.3));
+ a.x=X;a.z=Z;a.fly=1;a.action=swoop&&a.y<2?'chase':'fly';a.pace=v
+}
+function midges(m){
+ if(under)return;
+ const x=body[0],z=body[2],i=floor(x/12),j=floor(z/12);
+ for(let u=i-1;u<=i+1;u++)for(let w=j-1;w<=j+1;w++){
+  let rng=rand(Math.imul(u,658381)^Math.imul(w,779489)^341);
+  let X=u*12+12*rng(),Z=w*12+12*rng(),d=hypot(X-x,Z-z);
+  if(d>12||terrain(X,Z)>54||waterEdge(X,Z)>6&&rng()<.78)continue;
+  let Y=max(0,terrain(X,Z))+.85+rng()*1.1;
+  for(let k=0;k<31;k++){
+    let s=t*(3.7+1.74*rng())+k*71,spread=.18+.39*rng();
+    let p=[X+.39*sin(t*.78)+spread*sin(s*.92),Y+.55*cos(s*.67)+.063*sin(s*3.),Z+spread*cos(s*.9)];
+    let delta=sub(p,eye);p=add(p,mul(delta,.57*(1-smooth(.06,1.2,hypot(...delta)))));
+    let r=.003+.0045*rng(),base=m.n,c=k%4?[.18,.137,.081]:[.91,.84,.6];
+    for(let a of [mul(vert,r),mul(right,-r),mul(right,r),mul(vert,-r)])m.vertex(add(p,a),up,0,0,8,c);
+    m.quad(base,base+1,base+2,base+3)
+  }
+ }
+}
+function observe(){
+  let dt=clamp(clock-previousLife,0,.12);previousLife=clock;
+  let local=vicinity(),land=[],water=[];
+  for(let a of local)if(!(a.hiddenUntil>clock)){
+    if(a.fish)water.push(a);else if(!a.bug&&!a.perch)land.push(a)
+  }
+  if(dt&&clock>=nextLeap)nextLeap=clock+(startLeap(water)?dice(15,36):3);
+  let mixed=land.concat(water);
+  for(let a of guide)a.pos={dist:Infinity};
+  function note(a){
+    let {x,y,z,h}=a,dist=hypot(x-eye[0],y+h*.5-eye[1],z-eye[2]);a.dist=dist;
+    if(dist<guide[a.id].pos.dist)guide[a.id].pos={x,y,z,h,dist,action:a.action,serial:a.serial}
+  }
+  for(let a of local){
+    if(a.hiddenUntil>clock)continue;
+    let d=hypot(a.x-body[0],a.z-body[2]);
+    // Trees and boulders may have streamed in since the home range was assigned.
+    if(!a.cleared&&d<66&&!a.perch&&!a.bug&&!a.fish&&!a.float){
+      a.cleared=true;
+      if(!passable(a,a.x,a.z,terrain(a.x,a.z))){
+        for(let j=1;j<=110;j++){
+          let u=2.4*j,r=.61*sqrt(j),X=a.x+r*cos(u),Z=a.z+r*sin(u),Y=terrain(X,Z);
+          if(!passable(a,X,Z,Y)||normal(X,Z)[1]<.69)continue;
+          a.x=X;a.z=Z;a.y=Y;indexAnimal(a);break
+        }
+      }else a.y=terrain(a.x,a.z)
+    }
+    if(dt){
+      let step=dt;
+      if(!a.leap&&!a.flight&&d>(a.bug?12:a.fish?15:29)){
+        let interval=d>48?.22:.105;
+        if(a.scheduled===undefined)a.scheduled=clock+(a.serial%19)*interval/19;
+        if(a.scheduled>clock)step=0;
+        else{step=clamp(clock-(a.updated??(clock-dt)),dt,.25);a.scheduled=clock+interval}
+      }
+      if(step){a.updated=clock;tickAnimal(a,step,d,a.fish?water:a.id===6||a.id===7?mixed:land);indexAnimal(a)}
+    }
+    note(a)
+  }
+    if(targetId>=0){
+    let available=residents[targetId].filter(a=>!(a.hiddenUntil>clock));
+    let preferNew=available.some(a=>!seen(a));
+    guide[targetId].pos={dist:Infinity};
+    for(let a of available)if(!preferNew||!seen(a))note(a)
+  }
+  for(let a of guide)if(!isFinite(a.pos.dist))a.pos={x:a.home[0],y:a.den,z:a.home[1],h:a.h,dist:999};
+  return local
+}
+
+
+
+
+
+// The color buffer's alpha identifies a single visible animal. Rebuild the lookup each frame.
+const visibleSubjects=[null];let focusAnimal=null;
+function renderSubject(a){
+ let tag=visibleSubjects.length;if(tag>250)return;
+ let start=hide.n;sculpt(a);if(start===hide.n)return;
+ visibleSubjects.push(a);
+ let v=hide.v;
+ for(let j=start*12;j<hide.n*12;j+=12){
+  v[j+8]+=tag*2048;
+  v[j+9]*=1+a.hue*.087;v[j+10]*=1+a.hue*.045;v[j+11]*=1-a.hue*.045
+ }
+}
+function seen(a){return !!(a&&progress.sightings?.[a.serial])}
+function logged(id){return residents[id].reduce((n,a)=>n+Number(seen(a)),0)}
+function distinct(){return Object.keys(progress.sightings||{}).length}
+const labelFor=a=>'#'+String(a.serial).padStart(5,'0');
+function identify(pix){
+ let counts=new Uint16Array(256),weights=new Float32Array(256),best=0;
+ focusAnimal=null;
+ for(let j=0;j<samplesTall;j++)for(let i=0;i<samplesWide;i++){
+   const slot=pix[(i+j*samplesWide)*4],a=visibleSubjects[slot];
+   if(!a||(under?!a.fish:a.fish&&a.y<=-.06))continue;
+   let d=((i+.5)/samplesWide-.5)**2+((j+.5)/samplesTall-.5)**2;
+   counts[slot]++;weights[slot]+=.083+4*exp(-37*d)
+ }
+ for(let i=1;i<visibleSubjects.length;i++){
+  let a=visibleSubjects[i],score=weights[i]/sqrt(counts[i]+1)*(a.id===targetId?1.68:1);
+  if(counts[i]>=(a.bug?6:10)&&score>best){best=score;focusAnimal=a}
+ }
+ return focusAnimal?.id??-1
+}
+
 
 function stockPools(){
  const rng=rand(142011),pick=(a,b)=>lerp(a,b,rng());
  function addFish(id,x,z,depth,school=null){
    let h=guide[id].h*pick(.72,1.17),p=pick(0,TAU);
-   if(terrain(x,z)>-.94||hypot(x,z)>1018)return;
+   if(!belongs(id,x,z)||terrain(x,z)>-.94||hypot(x,z)>1018)return;
    let a={...guide[id],x,z,h,home:[x,z],seed:rng()*740,phase:p,pace:.24,angle:school?school.angle+pick(-.22,.22):p,goal:p,next:0,cool:0,action:'walk',lower:0,fly:0,school,depth};
    if(school)school.members.push(a);
    beasts.push(a);return a
@@ -2716,7 +3146,8 @@ function stockPools(){
  }
  function colony(x,z,n){
    if(terrain(x,z)>-1.25)return;
-   school(x,z,pick(.31,.83),n);
+   let h=habitat(x,z);
+   school(x,z,pick(.31,.83),n+3,h.cold?(h.y< -7?71:59):pick(0,1)<.48?78:72);
    for(let i=0;i<7;i++)addFish([56,59,75,75,58,74,73][i],x+pick(-5,5),z+pick(-5,5),pick(.24,.88))
  }
  school(.35,-3,.46,13);school(7,-9,.79,12);school(-3,-9,.39,9,59);
@@ -2739,7 +3170,7 @@ function stockPools(){
 }
 // Local steering combines separation, alignment, attraction and a flight response.
 function swimAnimal(a,dt,local){
- let {x,y,z,id,school,seed}=a,time=clock+seed,crab=id===75,turtle=id===74,pike=id===73;
+ let {x,y,z,id,school,seed}=a,time=clock+seed,crab=id===75,turtle=id===74,pike=id===73||id===76||id===81;
  let d=hypot(x-eye[0],y-eye[1],z-eye[2]),flee=under&&d<(crab?.56:turtle?1.42:pike?1.6:1.21)+.18*hypot(vel[0],vel[2]);
  let speed=crab?.079:turtle?.34:school?.68:pike?.39:.71;
  let hx=a.home[0]-x,hz=a.home[1]-z;
@@ -2766,7 +3197,7 @@ function swimAnimal(a,dt,local){
  if(pike||school){
   let best=pike?5.6:2.65;
   for(let q of local){
-   if((pike?!q.school:q.id!==73)||q.hiddenUntil>clock)continue;
+   if((pike?!q.school:![73,76,81].includes(q.id))||q.hiddenUntil>clock)continue;
    let r=hypot(q.x-x,q.z-z,q.y-y);if(r>best)continue;best=r;
    if(pike){
     if(clock<a.cool)continue;
@@ -2786,11 +3217,12 @@ function swimAnimal(a,dt,local){
  a.pace=lerp(a.pace,speed,1-exp(-dt*5));
  let X=x+cos(a.angle)*a.pace*dt,Z=z+sin(a.angle)*a.pace*dt;
  let bed=hypot(X,Z)>1018?1:poolFloor(X,Z);
- if(bed<-.56&&(crab?abs(bed-y)<.18:bed<y+.12)){
+ if(belongs(id,X,Z)&&bed<-.56&&(crab?abs(bed-y)<.18:bed<y+.12)){
   a.x=X;a.z=Z
  }else{a.goal+=1.6;bed=poolFloor(x,z)}
  let floorY=bed+(crab?.078*a.h:.14+a.h*.28);
  let aim=targetY??(bed*a.depth+.22*sin(time*.84));
+ if(targetY===null&&(id===81||id===83))aim=bed+min(1.86,-bed*.26);if(id===82)aim=bed*.7;
  if(turtle){let air=smooth(.79,.984,cos(.233*time));aim=lerp(aim,-.085,air);if(air>.86)a.action='breathe'}
  if(crab)aim=floorY;
  let dy=clamp(aim-y,-dt*.84,dt*.84);
@@ -2804,7 +3236,8 @@ const beasts=[],herb=i=>i<=5||i>=60&&i<=62, hunter=i=>[6,7,8,9,10,11,63,64].incl
  hopper=i=>[12,22,23,47,66].includes(i),raptor=i=>[35,67,68,69].includes(i),
  bird=i=>i>=24&&i<=35||i>=38&&i<=45||i>=67&&i<=70;
 function populate(){
- const rng=rand(54301),roam=Math.random;
+ const restoreTerrain=terrainReady;terrainReady=false;
+ const rng=rand(54301),roam=rand(273948);
  function animal(id,x,z){
   if(!guide[id].perch){
    let radius=guide[id].float||guide[id].fish?3.8:4.5;
@@ -2822,15 +3255,15 @@ function populate(){
  for(let [j,[x,z,u,v]] of basins.entries()){
   for(let i=0;i<24;i++)animal(i<10?[38,39,42,43,44,70][(i+j)%6]:[56,57,58,59,71][(i+j)%5],x+(rng()-.5)*1.32*u,z+(rng()-.5)*1.32*v)
  }
- // Seed herds and individuals, with larger home ranges for predators.
- for(let n=0;n<520;n++){
-  let r=sqrt(.025+.94*rng())*980,angle=rng()*TAU,x=r*cos(angle),z=r*sin(angle);
-  let y=terrain(x,z);
-  if(y<=0)continue;
-  let ids=y>68?[4,5,62,15,22,67]:y<5?[36,37,40,41,46,47,45,52,68]:[1,1,2,3,6,8,9,10,11,12,13,14,16,17,18,19,20,21,23,25,26,27,28,29,30,31,32,34,48,49,50,51,53,54,55,63,64,65,66];
-  let id=ids[floor(rng()*ids.length)],count=herb(id)&&id!==3?2+floor(4*rng()):1;
-  for(let j=0;j<count;j++)animal(j===1&&id===1?0:id,x+8*rng(),z+8*rng())
- }
+  localize();
+
+
+
+
+
+
+
+
  let old=random;random=rand(9017);
  for(let a of [...guide,...visitors]){
   let i=a.id;
@@ -2851,7 +3284,7 @@ function populate(){
   if(!a.perch&&!a.fish&&!a.float){
    for(let j=0;j<70;j++){
     let xx=a.x+.46*sqrt(j)*cos(j*2.4),zz=a.z+.46*sqrt(j)*sin(j*2.4);
-    if(terrain(xx,zz)>.035&&!beasts.some(b=>!b.perch&&!b.bug&&hypot(b.x-xx,b.z-zz)<(a.h+b.h)*.56)&&!nearby(solids,xx,zz).some(([u,v,r])=>hypot(xx-u,zz-v)<r+.29*a.h)){
+    if(belongs(i,xx,zz)&&!beasts.some(b=>!b.perch&&!b.bug&&hypot(b.x-xx,b.z-zz)<(a.h+b.h)*.56)&&!nearby(solids,xx,zz).some(([u,v,r])=>hypot(xx-u,zz-v)<r+.29*a.h)){
       a.x=xx;a.z=zz;break
     }
    }
@@ -2859,16 +3292,20 @@ function populate(){
   a.home=[a.x,a.z];a.seed=R(0,1000)+roam()*20;a.angle=i===0?.18:R(0,TAU)+roam()*1.6;a.goal=a.angle;
   a.phase=R(0,TAU);a.pace=0;a.action='rest';a.lower=0;a.fly=0;a.next=R(0,4);a.start=0;a.until=0;a.turn=0;a.cool=0;
   a.den=(a.y||0)+a.base;a.y=a.fish?-1.05:a.float?-.04:a.den;
+  if(a.bug)a.y=a.den+.77+.24*sin(a.seed);
   if(i===0){a.next=2;a.action='walk';a.y=terrain(a.x,a.z)}
   beasts.push(a)
  }
  stockPools();
+ settleReserve();
  random=old;props.upload()
+ terrainReady=restoreTerrain;
 }
 function sighting(){return 0}
 function wrapAngle(q){return Math.atan2(sin(q),cos(q))}
 function passable(a,x,z,y){
  if(x*x+z*z>1017**2)return false;
+ if(!belongs(a.id,x,z,y))return false;
  if(a.fish||a.float)return y<(a.fish?-.85:-.13);
  if(y<((a.id===6||a.id===7)&&(a.action==='chase'||a.y<0)?-.61:a.id===40||a.id===41||a.id===36?-.19:.025)||abs(y-terrain(a.x,a.z))>1.53)return false;
  for(let [u,v,r] of nearby(solids,x,z))if(r>0&&(x-u)**2+(z-v)**2<(r+.21*a.h)**2)return false;
@@ -2876,7 +3313,7 @@ function passable(a,x,z,y){
  return true
 }
 function soaring(a,dt,d){
- let i=a.id,s=clock+a.seed,[x,z]=a.home,high=raptor(i),feed=a===guide[i]&&i===callId&&clock<feederUntil;
+ let i=shape(a),s=clock+a.seed,[x,z]=a.home,high=raptor(i),feed=a===guide[a.id]&&a.id===callId&&clock<feederUntil;
  if(feed){a.x=table[0];a.z=table[2];a.y=table[1]+1.15;a.fly=0;a.action='feed';a.lower=.5+.5*sin(clock*6);return}
  if(a.action==='feed'){a.action='perch';a.next=0}
  if(shock&&clock<shock.until&&hypot(a.x-shock.x,a.z-shock.z)<21)a.next=clock-22;
@@ -2888,36 +3325,39 @@ function soaring(a,dt,d){
   let X=x+sin(q)*b*a.right,Z=z+(1-cos(q))*b*.7;
   a.angle=Math.atan2(Z-a.z,X-a.x);a.x=X;a.z=Z;
   let lift=sin(PI*u),y=a.den+lift*(high?10:3.15)+sin(q*3)*lift*.61;
-  a.y=max(y,terrain(X,Z)+lift*2.4);a.fly=smooth(0,.045,min(u,1-u));
+  a.y=max(y,terrain(X,Z)+lift*2.4);a.fly=max(.01,smooth(0,.045,min(u,1-u)));
   a.action='fly';a.bank=a.right*lift*.32;
   if(u>=1){a.next=clock+R(3,18);a.action='perch';a.fly=0;a.bank=0}
  }else{a.x=x;a.z=z;a.y=a.den;a.action='perch';a.lower=.08+.08*sin(s*2.5)}
 }
 function tickAnimal(a,dt,d,local){
- const i=a.id,s=a.seed+clock,H=a.h;
+ const i=shape(a),s=a.seed+clock,H=a.h;
  if(a.leap){jumpFish(a,dt);return}
  if(a.fish){swimAnimal(a,dt,local);return}
+ if(a.flight){flyWithGroup(a,dt,d);return}
  if(a.perch){soaring(a,dt,d);return}
- if(a.bug){
-  a.x=a.home[0]+sin(s*1.14)*1.42;a.z=a.home[1]+cos(.73*s)*1.26;
-  a.y=terrain(a.x,a.z)+1.1+.29*sin(s*2.3);a.angle=Math.atan2(-sin(.73*s),cos(1.14*s));return
- }
+ if(a.bug){flightPath(a,dt,d);return}
+
+
+
  let water=a.fish||a.float,run=0,threat=null,prey=null,best=Infinity,stalk=Infinity;
  if(!water){
   for(let b of local){
-   if(a===b||b.fish||b.float||b.bug||bird(b.id)||b.hiddenUntil>clock)continue;
+   if(a===b||b.fish||b.float||b.bug||bird(shape(b))||b.hiddenUntil>clock)continue;
    let q=(a.x-b.x)**2+(a.z-b.z)**2;
    if(hunter(i)&&a.cool<clock&&q<best&&q<26**2&&
-    (hopper(b.id)||[13,14,15,65].includes(b.id)||(i===7||i===8||i===9)&&[0,1,61].includes(b.id))){
+    (hopper(shape(b))||[13,14,15,65].includes(shape(b))||(i===7||i===8||i===9)&&[0,1,61].includes(shape(b)))){
      best=q;prey=b
    }
-   if(!hunter(i)&&hunter(b.id)&&b.cool<clock&&q<stalk&&q<75){threat=b;stalk=q}
+   if(!hunter(i)&&hunter(shape(b))&&b.cool<clock&&q<stalk&&q<75){threat=b;stalk=q}
   }
  }
- let flee=d<(key.KeyC||resting?1.1:i===0?2.35:hunter(i)?2.3:4.3)&&!a.fish&&i!==46;
+  const noiseRange=key.KeyC||resting?.53:1+max(0,hypot(vel[0],vel[2])-2)*.22;
+  let flee=d<(i===0?2.28:hunter(i)?3.25:hopper(i)?4.7:deerRange(i))*a.timid*noiseRange&&i!==46;
+  function deerRange(i){return herb(i)?7.16:4.25}
  if(shock&&clock<shock.until&&!a.fish&&hypot(a.x-shock.x,a.z-shock.z)<21){threat=shock;flee=false}
  if((i===7||i===6)&&a.cool<clock&&!prey&&a.y<4){
-  for(let b of local)if(b.fish&&b.id<74&&!b.leap&&b.y> -1.65&&!(b.hiddenUntil>clock)){
+  for(let b of local)if(b.fish&&b.id!==74&&b.id!==75&&!b.leap&&b.y> -1.65&&!(b.hiddenUntil>clock)){
     let q=(a.x-b.x)**2+(a.z-b.z)**2;
     if(q<best&&q<140&&terrain(b.x,b.z)>-2.4){prey=b;best=q}
   }
@@ -2929,6 +3369,7 @@ function tickAnimal(a,dt,d,local){
   a.goal=Math.atan2(prey.z-a.z,prey.x-a.x);a.action=best>140?'stalk':'chase';a.next=clock+.45;
   if(best<(prey.fish?2.72:.57*H+.35)**2){
    if(prey.fish){rip=[prey.x,prey.z,0];if(d<14)splashSound(.09)}prey.hiddenUntil=clock+36;prey.x=prey.home[0];prey.z=prey.home[1];
+   prey.y=prey.fish?prey.den:terrain(prey.x,prey.z);prey.cleared=false;indexAnimal(prey);
    a.action='feed';a.cool=clock+24;a.next=clock+7
   }
  }else if(clock>a.next){
@@ -2937,12 +3378,20 @@ function tickAnimal(a,dt,d,local){
   a.action=far||water||R()<.57?'walk':(herb(i)||hopper(i)||i===6||i===7||i===40||i===41||R()<.32?'feed':'rest');
   a.next=clock+R(1.7,a.action==='feed'?7:4.8);
   if(herb(i)&&a.action==='walk'&&!far){
-   let herd=local.find(b=>b!==a&&b.id===i&&hypot(a.x-b.x,a.z-b.z)<11);
+   let herd=local.find(b=>b!==a&&b.id===a.id&&hypot(a.x-b.x,a.z-b.z)<11);
    if(herd)a.goal=herd.angle+R(-.54,.54)
   }
  }
  run=a.action==='chase'||a.action==='flee';
  let speed=run?min(8,H*3.3+2.1):a.action==='stalk'?.96:a.action==='walk'?(a.fish?1.1:a.float?.61:i===46?.083:i===55?.047:clamp(H*.48,.21,1.17)):0;
+  if(hopper(i)){
+    if(!run&&speed>0){let period=(clock+a.seed)%1.57;speed=period<.61?1.11:0}
+    if(run)speed=i===66?6.1:4.17
+  }
+  if(a.float&&speed>0&&!run){
+    let mate=local.find(b=>b!==a&&b.id===a.id&&hypot(b.x-a.x,b.z-a.z)<5);
+    if(mate)a.goal+=dt*wrapAngle(mate.angle-a.goal)*1.61
+  }
  a.lower=lerp(a.lower,+(a.action==='feed'),1-exp(-dt*3.4));
  let bend=wrapAngle(a.goal-a.angle);
  a.angle+=clamp(bend,-dt*(run?6:2.25),dt*(run?6:2.25));
@@ -2969,20 +3418,20 @@ function tickAnimal(a,dt,d,local){
  if(a.float&&a.pace>.3&&d<20&&rings.every(r=>clock-r[2]>.84)){rings.unshift([a.x-.16*cos(a.angle),a.z-.16*sin(a.angle),clock]);rings.length=min(3,rings.length)}
 }
 let previousLife=0;
-function simulate(){
- let dt=clamp(clock-previousLife,0,.12);previousLife=clock;
- let local=beasts.filter(a=>abs(a.x-body[0])<(a.fish?41:88)&&abs(a.z-body[2])<(a.fish?41:88));
- if(dt&&clock>=nextLeap)nextLeap=clock+(startLeap(local)?dice(14,39):3);
- if(dt)for(let a of local)if(!(a.hiddenUntil>clock))tickAnimal(a,dt,hypot(a.x-body[0],a.z-body[2]),local);
- for(let a of guide)a.pos={dist:Infinity};
- for(let a of beasts){
-  if(a.hiddenUntil>clock)continue;
-  let {x,y,z,h}=a,dist=hypot(x-eye[0],y+h*.5-eye[1],z-eye[2]);
-  a.dist=dist;if(dist<guide[a.id].pos.dist)guide[a.id].pos={x,y,z,h,dist,action:a.action}
- }
- for(let a of guide)if(!isFinite(a.pos.dist))a.pos={x:a.home[0],y:a.den,z:a.home[1],h:a.h,dist:999};
- return local
-}
+function simulate(){return observe()}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // Anatomical lofts. Each section describes a center, lateral radius and depth.
 // Skin normals follow the changing cross-section. Limbs use animated joint chains.
@@ -3015,22 +3464,22 @@ const pelts=[
 const coatSource=[7,1,2,8,10,12,12,35,35,28,43,56];
 const hairTone=['a56c47','887364','ad865f','49392d','cfc6ac','91775e','393436','7e624b','857d74','b0805b','988576','ac582d'];
 function sculpt(a,m=hide,preview=false){
- const i=a.id,H=a.h,s=clock+a.seed;
+ const i=shape(a),H=a.h,s=clock+a.seed;
  const projected=preview?400:H*canvas.height/(2*max(.1,a.dist)*Math.tan(fov*PI/360));
  const close=preview||projected>175,near=close||projected>53;
- const detail=close?22:near?15:10,source=i<60?i:coatSource[i-60],patch=pelts[source];
- const hair=pigment(hairTone[i]||coats[i]),cream=pigment('dfd1b6'),ink=pigment('171411'),white=pigment('f1ede0'),nose=pigment('29221e'),
+ const detail=close?22:near?15:projected<22?6:9,source=i<60?i:coatSource[i-60],patch=pelts[source];
+ const hair=pigment(a.palette?.[0]||hairTone[i]||coats[i]),cream=pigment('dfd1b6'),ink=pigment('171411'),white=pigment('f1ede0'),nose=pigment('29221e'),
  shade=(c,t)=>[c[0]*t,c[1]*t,c[2]*t],mix=(c,b,f)=>[lerp(c[0],b[0],f),lerp(c[1],b[1],f),lerp(c[2],b[2],f)];
  const dark=shade(hair,.61),pale=mix(hair,cream,.55);
  const A=a.angle,C=cos(A),S=sin(A),ox=a.x,oy=a.y,oz=a.z;
  let mat=i+20,lean=0,axial=false,limb=false,region=null,coatLength=0;
  const ct=cos(a.tilt||0),st=sin(a.tilt||0);
- const world=(x,y,z)=>{let q=x*ct-y*st;return [ox+H*(q*C-z*S),oy+H*(y*ct+x*st+lean*x),oz+H*(q*S+z*C)]};
+ const world=(x,y,z)=>{z*=a.build||1;let q=x*ct-y*st;return [ox+H*(q*C-z*S),oy+H*(y*ct+x*st+lean*x),oz+H*(q*S+z*C)]};
  const vertex=(x,y,z,nx,ny,nz,u,v,c)=>{
   nx-=ny*lean;
    if(st)[nx,ny]=[nx*ct-ny*st,nx*st+ny*ct];
   let material=mat;
-  if(region){
+  if(region&&!a.palette){
    let [x0,y0,x1,y1,slant]=region;
    let tx=(x-x0)/(x1-x0),ty=(y-y0-(slant||0)*(tx-.5))/(y1-y0);
    const border=min(tx,1-tx,ty,1-ty);
@@ -3044,8 +3493,8 @@ function sculpt(a,m=hide,preview=false){
  // Seed from the local triangle index to prevent shimmer as the creature moves.
  function tufts(base,end,length){
   if(!close||preview||!length)return;
-  const rng=rand(i*3847+base+109);
-  const count=min(1750,(end-base)*2),width=.00086+length*.033;
+  const rng=rand((a.serial||i)*3847+(end-base)+109);
+  const count=min(1170,(end-base)*2),width=.00086+length*.033;
   for(let j=0;j<count;j++){
    let index=base+floor(rng()*(end-base)),k=12*index,v=m.v;
    let nx=v[k+3],ny=v[k+4],nz=v[k+5],inv=1/(hypot(nx,ny,nz)||1);
@@ -3065,6 +3514,7 @@ function sculpt(a,m=hide,preview=false){
   }
  }
  function skin(rows,c,div=detail,style=0){
+  if(projected<21)div=min(div,5);
   if(near&&rows.length>=4&&div>=8){
    const result=[],steps=close&&div>=14?3:2;
    for(let k=0;k<rows.length-1;k++){
@@ -3090,7 +3540,7 @@ function sculpt(a,m=hide,preview=false){
    let q=hypot(dx,dy),vx=q>.0001?-dy/q:0,vy=q>.0001?dx/q:1,vz=0;
    if(lastFrame){
     const [rx,ry,rz]=lastFrame,proj=dx*rx+dy*ry+dz*rz;
-    let a=rx-dx*proj,b=ry-dy*proj,e=rz-dz*proj,d=hypot(a,b);
+    let a=rx-dx*proj,b=ry-dy*proj,e=rz-dz*proj,d=hypot(a,b,e);
     if(d>.0001){vx=a/d;vy=b/d;vz=e/d}
    }
    if(axial){vx=0;vy=1;vz=0}lastFrame=[vx,vy,vz];
@@ -3115,7 +3565,7 @@ function sculpt(a,m=hide,preview=false){
      nn=clamp(((r[0]-l[0])*nx+(r[2]-l[2])*nz-(sw*v*v+sh*u*u*ratio)*len)/max(.002,l[1]-r[1]),-5,5)
     }
     let inv=1/(hypot(nx,nn,nz)||1);
-    vertex(px,py,pz,nx*inv,nn*inv,nz*inv,mat>=1024?px:px*.81+pz*.77+py*.31,mat>=1152?pz:mat>=1024?py:py*.72-bounce+pz*.63-px*.39,cc);
+    vertex(px,py,pz,nx*inv,nn*inv,nz*inv,mat>=1024?px:px*.81+pz*.77+py*.31,mat>=1152&&mat<1280?pz:mat>=1024?py:py*.72-bounce+pz*.63-px*.39,cc);
     if(j){let n=start+j*div+k,next=start+j*div+(k+1)%div;m.quad(n-div,next-div,n,next)}
    }
   }
@@ -3198,7 +3648,14 @@ function sculpt(a,m=hide,preview=false){
 
 
  const swing=a.phase,weight=clamp(a.pace/max(.1,H*.29)),dip=a.lower,fast=a.action==='chase'||a.action==='flee',
-  hop=hopper(i),bounce=(hop?.14*max(0,sin(swing)):.018*sin(swing*2))*weight+.003*sin(s*3);
+  hop=hopper(i),bounce=(hop?.217*max(0,sin(swing)):.018*sin(swing*2))*weight+.003*sin(s*3);
+ if(projected<20&&a.fish&&i!==74&&i!==75){
+    let wave=.175*sin(swing),fin=mix(ink,hair,.69);
+    axial=true;skin([[-.687,0,wave,.028,.084],[-.49,0,wave*.55,.057,.097],[-.1,0,0,.145,i===72?.22:.184],[.347,0,0,.12,.155],[.681,0,0,.007,.014]],hair,6,2);
+    for(let b of [-1,1])skin([[-.893,b*.18,wave*1.21,.006],[-.726,b*.074,wave,.017,.085],[-.54,0,wave*.6,.01]],fin,4);
+    skin([[-.283,.159,0,.03],[-.093,.241,0,.019,.061],[.056,.167,0,.014]],fin,4);
+    return
+ }
  if(i===74){
   const shell=pigment('393925'),rim=pigment('b05a27'),olive=pigment('555930'),stripe=pigment('dec953');
   let sweep=sin(a.phase)*.22;
@@ -3250,19 +3707,23 @@ function sculpt(a,m=hide,preview=false){
   }
   return
  }
- if(i===72||i===73){
+ if(i===72||i===73||a.id>=76&&a.id<=83){
   let perch=i===72,tail=.153*sin(a.phase),w=perch?.141:.108,h=perch?.233:.134;
   let band=pigment(perch?'353921':'627443'),belly=pigment(perch?'f8d98b':'dbcb97'),fin=pigment(perch?'dd5a1b':'99703d');
+  if(a.palette){
+    let k=a.id-76;h=[.197,.204,.326,.311,.274,.147,.193,.182][k];w=[.135,.143,.128,.123,.13,.121,.132,.128][k];
+    band=pigment(a.palette[1]);fin=pigment(a.palette[2]);belly=mix(cream,fin,.29)
+  }
   let rows=[];
   for(let j=0;j<=24;j++){
    let f=j/24,x=lerp(-.67,.69,f),rear=max(.0,-x/.67),q=sin(PI*f);
    let radius=perch?.21+.79*q**.84:.41+.59*q;
    if(!perch&&x>.36)radius*=.59+.41*(1-smooth(.36,.56,x));
    if(j===24)radius=.052;
-   let c=perch?mix(hair,band,x<.407?.78*max(0,cos(f*42))**2:0):hair;
+   let c=a.palette?mix(hair,band,.19):perch?mix(hair,band,x<.407?.78*max(0,cos(f*42))**2:0):hair;
    rows.push([x,.008,tail*rear*rear,w*radius,h*radius,c])
   }
-  mat=i+20+1024;axial=true;skin(rows,hair,near?16:8,2);axial=false;mat=i+20;
+  mat=a.palette?1408+20+a.id:i+20+1024;axial=true;skin(rows,hair,near?16:8,2);axial=false;mat=i+20;
   function sail(p,pts,c){
    let j=m.n;vertex(...p,0,.42,.91,0,0,c);
    for(let k=0;k<pts.length;k++){vertex(...pts[k],0,.42,.91,0,0,shade(c,k%2?.68:1));if(k)m.tri(j,j+k,j+k+1)}
@@ -3271,20 +3732,20 @@ function sculpt(a,m=hide,preview=false){
   let tips=[];
   for(let v=-6;v<=6;v++){let u=v/6;tips.push([-.807-.133*abs(u)**1.4,u*(perch?.211:.166),tail*1.35])}
   sail([-.52,0,tail*.59],tips,mix(fin,band,.59));
-  for(let j=0;j<(perch?2:1);j++){
-   let x=(perch?.073:-.293)-j*.28,pts=[];
-   for(let k=0;k<=10;k++)pts.push([x+.081-k*.036,h*.78+(k===0||k===10?-.036:(k%2?.166:.136))*sin(PI*k*.096),tail*max(0,-x)**2]);
+  for(let j=0;j<(a.id===78||a.id===79||a.id===80?1:perch?2:1);j++){
+   let x=(a.id===82||a.id===83?-.07:perch?.073:-.293)-j*.28,pts=[];
+   for(let k=0;k<=10;k++)pts.push([x+.081-k*.036,h*.78+(k===0||k===10?-.036:(k%2?.132:.104))*sin(PI*k*.096),tail*max(0,-x)**2]);
    sail([x,.54*h,0],pts,mix(band,belly,.24))
   }
   for(let b of [-1,1]){
    let X=perch?.474:.411;
-   eyeAt(X,.048,b*(perch?.083:.085),perch?.041:.026,b,pigment('dcb552'));
-   skin([[X+.011,-.046,b*.086,.004],[.554,-.041,b*(perch?.074:.065),.005],[.639,-.026,b*(perch?.047:.05),.005],[.69,-.018,0,.002]],ink,6);
+   eyeAt(X,.048,b*(w*.632),perch?.041:.026,b,pigment('dcb552'));
+   skin([[X+(a.id===76?-.18:.011),-.046,b*.086,.004],[.554,-.041,b*(perch?.074:.065),.005],[.639,-.026,b*(perch?.047:.05),.005],[.69,-.018,0,.002]],ink,6);
    sail([.243,-.018,b*w],[[.019,-.074,b*.186],[.057,-.123,b*.208],[.106,-.152,.185*b],[.172,-.127,.142*b]],mix(fin,belly,.24));
    sail([-.058,-h*.74,b*.053],[[-.267,-h*.8,b*.06],[-.216,-h*1.32,b*.08],[-.165,-h*1.25,b*.09]],fin);
    if(near){
     skin([[.347,.131*h/.22,b*w*.61,.002],[.32,0,b*w*.857,.007],[.381,-.47*h,b*w*.676,.003]],band,5);
-    if(!perch&&preview)for(let j=0;j<22;j++){
+    if(!perch&&!a.palette&&preview)for(let j=0;j<22;j++){
       let r=rows[3+j%15],v=sin(j*22.86)*.58;
       oval(r[0],v*r[4],r[2]+b*r[3]*sqrt(1-v*v),.027,.009,.004,belly,5)
     }
@@ -3358,34 +3819,47 @@ function sculpt(a,m=hide,preview=false){
    oval(.238,.131,0,.143,.108,.163,ink);return
   }
   const fly=i===52||i===54;
-  let flap=.19+sin(s*(fly?36:9.4))*(fly?.47:1.013);
+  let flap=lerp(.32+sin(s*(fly?41:17.4))*(fly?.47:1.03),fly?.14:1.28+.14*sin(s*3.7),a.lower);
+  if(a.lower&&a.id!==119)flap=lerp(flap,fly?.063+.036*sin(17*s):.73+.46*sin(2.76*s),a.lower);
+  if(a.id===119)flap=.16+.68*sin(s*41);
   oval(0,0,0,fly?.34:.233,.032,.037,i===52?hair:ink);
   oval(.18,.018,0,.057,.049,.055,ink);
   if(i===54)for(let x of [-.18,-.054,.07])oval(x,0,0,.067,.088,.086,hair);
   for(let b of [-1,1]){
+   if(near){
+     for(let n=0;n<3;n++){
+       let X=.11-n*.091,off=.144-n*.095;
+       skin([[X,0,0,.005],[X+.023,-.05,b*.063,.007],[X+off,-.123,b*.11,.002]],ink,5);
+     }
+   }
    if(!fly){
     const root=patch[0]+(i===48?-7:i===51?-8:-4);
     let width=i===48?166:i===49?163:i===50?162:i===51?158:168;
     // Curved forewing and hindwing surfaces move independently about the thorax.
     for(let half of [-1,1]){
-     let rows=near?17:9,cols=near?9:5;
+     let rows=near?17:projected<20?5:9,cols=near?9:projected<20?3:5;
      for(let j=0;j<=rows;j++)for(let k=0;k<=cols;k++){
       let u=j/rows,v=k/cols,dist=(.011+.556*u)*(half>0?1:.716),q=flap+u*.211+half*.096;
       let spread=half>0?.139*sin(PI*u)+.043*(1-u):.19*sin(PI*u)**.61;
       let x=(half>0?.06+.181*u:-.065-.115*u)+(v-.5)*spread*1.52;
+      if(a.id===115&&half<0)x-=.185*smooth(.83,1,u)*exp(-100*(v-.36)**2);
+      if(a.id===109||a.id===114)x+=.012*sin(v*37)*u;
       let y=sin(q)*dist+.052*sin(v*PI)*sin(u*PI),z=b*dist*cos(q);
       let pu=root+u*width*(half>0?1:.691);
       let pv=patch[1]+(half>0?-(.38+.62*v)*u*93-35*v:107*u*(1.24-.72*v)+.4);
       let n=m.n;
-      m.vertex(world(x,y,z),[b*S*sin(q),cos(q),-b*C*sin(q)],pu/1448,pv/1086,i+20+640+.375,hair);
+      let color=hair;
+      if(a.palette&&preview)color=u>.83?pigment(a.palette[1]):u>.73&&cos(v*25)>.6?pigment(a.palette[2]):hair;
+      m.vertex(world(x,y,z),[b*S*sin(q),cos(q),-b*C*sin(q)],a.palette?u:pu/1448,a.palette?(1+v)*half:pv/1086,a.palette?1280+a.id:i+20+640+.375,color);
       if(k&&j)m.quad(n-cols-2,n-1,n-cols-1,n)
      }
     }
    }else for(let u of [-1,1]){
     let p=.49,q=i===52?.048:.084;
-    skin([[0,0,0,.006],[u*q,.3*flap,b*.28,q,.017],[u*q*1.54,flap*p*.83,b*p*.81,q*.93,.012],[u*q*1.91,p*flap,b*p,.009,.006]],pigment('afc7c5'),8)
+    skin([[0,0,0,.006],[u*q,.3*flap,b*.28,q,.017],[u*q*1.54,flap*p*.83,b*p*.81,q*.93,.012],[u*q*1.91,p*flap,b*p,.009,.006]],a.palette?mix(hair,pigment(a.palette[2]),.56):pigment('afc7c5'),8)
    }
-   tube([.19,.02,0],[.32,.12,.093*b],.006,.003,ink)
+   if(i!==52)tube([.19,.02,0],[.32,.12,.093*b],.006,.003,ink)
+   if(near&&a.lower>.1&&i!==52)skin([[.199,.02,0,.012],[.257,-.021,0,.008],[.268,-.146*a.lower,.003,.004]],ink,6);
   }return
 
 
@@ -3402,15 +3876,15 @@ function sculpt(a,m=hide,preview=false){
   const water=a.float,long=i===40||i===41,owl=i>=32&&i<=34,eagle=raptor(i),f=a.fly;
   let bill=water||eagle||i===24?pigment('deb151'):ink;
   let y=(water?.19:long?.54:owl?.4:.39)+.008*sin(s*3),L=long?.24:water?.49:owl?.24:.32;
-  const crown=i===35||i===33||i===43||i===70?white:i===38?pigment('165743'):i===39?pigment('164847'):i===31||i===41?pigment('b33121'):i===42||i===25||i===44?ink:i===67?pigment('a47842'):hair;
-  const chest=i===24?pigment('ce5729'):i===38?pigment('783d25'):i===35?dark:i===68||i===69||i===25?cream:pale;
+  const crown=a.palette?pigment(a.palette[1]):i===35||i===33||i===43||i===70?white:i===38?pigment('165743'):i===39?pigment('164847'):i===31||i===41?pigment('b33121'):i===42||i===25||i===44?ink:i===67?pigment('a47842'):hair;
+  const chest=a.palette?pigment(a.palette[2]):i===24?pigment('ce5729'):i===38?pigment('783d25'):i===35?dark:i===68||i===69||i===25?cream:pale;
   let headR=owl?.222:long?.079:water?.113:.128;
   let hx=(long?.19:water?.398:owl?.077:eagle?.181:.217)+.19*f+.08*dip,hy=(long?.911:water?(i===43?.86:i===42?.73:.56):owl?.694:eagle?.751:.686)-f*.29-dip*.18;
   let hz=.021*sin(1.55*s);
   if(water||long||owl)region=[-L,y+.178,L*.63,y-.122];
   skin([[-L*1.61,y+.065,0,.012,.021],[-L*.93,y+.008,0,.119,.089],[-.067,y+.033,0,owl?.23:.188,water?.143:.214],[L*.54,y+.04,0,.168,water?.148:.192,chest],[L*.87,y+.082,0,.096,.124,chest],[L,y+.1,0,.003]],hair,detail,1);
   region=null;
-  let nw=long?.043:water?.071:eagle?.151:.109;
+  let nw=long?.043:water?.071:eagle?.151:.126;
    // Raptor profile, with a ruff of short nape feathers and a curved upper mandible.
    if(eagle){
     const neckTint=i===35?pigment('ede9df'):i===68?cream:crown;
@@ -3442,7 +3916,7 @@ function sculpt(a,m=hide,preview=false){
    }else{
     skin([[L*.42,y+.02,0,nw*1.27],[L*.51,y+.15,0,nw*1.16],[hx-.053,hy-.089,hz,nw],[hx,hy,hz,nw*.7]],i===42?ink:long?pale:crown);
     oval(hx,hy,hz,headR*1.13,headR*.947,headR,crown);
-    let bl=long?.27:owl?.061:water?.195:.119,bx=hx+headR*.79;
+    let bl=a.id===90?.167:a.id===92?.073:long?.27:owl?.061:water?.195:.119,bx=hx+headR*.79;
     skin([[bx,hy-.02,hz,headR*.42,headR*.31],[bx+bl*.72,hy-.03,hz,water?.048:.021,.02],[bx+bl,hy-.043,hz,.003,.007]],bill,near?12:7)
    }
 
@@ -3452,8 +3926,16 @@ function sculpt(a,m=hide,preview=false){
 
 
   for(let b of [-1,1]){
+   if(a.palette){
+    if([84,87,88,90,92,95].includes(a.id))oval(hx-.012,hy+.01,hz+b*headR*.877,headR*.8,headR*.169,.021,a.id===87||a.id===90?white:a.id===84?pigment('1f573d'):ink,8);
+    if(a.id===93)oval(.06,y+.127,.19*b,.112,.041,.053,pigment('de4821'),8);
+    if(a.id===95)tube([.235,y+.057,.011*b],[.156,y+.161,b*.17],.03,.019,ink);
+    if(a.id===92)tube([hx-.01,hy+.062,hz+b*.03],[hx-.23,hy+.143,hz+b*.055],.085,.004,crown);
+    if(a.id===91||a.id===86)tube([-.22,y+.05,b*.068],[-.99,y+.134,b*.068],.064,.008,pigment('233843'));
+    if(a.id===89||a.id===90||a.id===91)tube([-.269,y+.038,b*.19],[-.11,y+.111,b*.218],.022,.016,a.id===89?pigment('eacd57'):white)
+   }
    if(owl)oval(hx+.144,hy,b*.096+hz,.066,.14,.117,pale);
-   if(!eagle)eyeAt(hx+(owl?.195:headR*.47),hy+.022,hz+b*(owl?.095:headR*.887),owl?.042:headR*.145,b,owl||eagle?pigment('f1b935'):ink);
+   if(!eagle)eyeAt(hx+(owl?.195:headR*.47),hy+.022,hz+b*(owl?.095:headR*.887),owl?.042:headR*.17,b,owl||eagle?pigment('f1b935'):ink);
    if(!water&&f<.6){
     let k=.04*weight*sin(swing+(b>0?PI:0)),j=long?.26:.11;
     skin([[.01,y,b*.068,.034],[-.049+k,j,b*.071,.015],[.014+k,.024,b*.082,.014]],bill,6);
@@ -3461,13 +3943,13 @@ function sculpt(a,m=hide,preview=false){
    }
    if(f>.05){
     // Broad primary and secondary flight feathers overlap across the full span.
-    const beat=sin(s*(eagle?4.38:10.8))*(eagle?.54:.82)*smooth(-.6,.62,sin(s*1.3))+.12+(a.bank||0)*b;
-    let r=f*(eagle?1.14:.88),length=r+.18;
+    const beat=sin(s*(eagle?4.38:a.flight?23.8:13.1))*(eagle?.54:.82)*smooth(-.6,.62,sin(s*1.3))+.12+(a.bank||0)*b;
+    let r=f*(eagle?1.14:a.id===94?1.11:.88),length=r+.18;
     skin([[.03,y+.11,b*.103,.078], [.068,y+.1+beat*r*.39,b*length*.44,.133,.061],[-.04,y+.118+beat*r*.84,b*length*.84,.094,.044],[-.21,y+.086+beat*r,b*length,.014,.012]],hair,8)
    }
-   let flap=sin(s*(eagle?4.38:10.8))*(eagle?.54:.82)*smooth(-.6,.62,sin(s*1.3))+.12+(a.bank||0)*b;
-   let span=f*(eagle?1.14:.88),Y=y+.109;
-   let wing=i===38?pigment('827b71'):i===35?pigment('402f29'):i===70?white:hair;
+   let flap=sin(s*(eagle?4.38:a.flight?23.8:13.1))*(eagle?.54:.82)*smooth(-.6,.62,sin(s*1.3))+.12+(a.bank||0)*b;
+   let span=f*(eagle?1.14:a.id===94?1.11:.88),Y=y+.109;
+   let wing=a.palette?hair:i===38?pigment('827b71'):i===35?pigment('402f29'):i===70?white:hair;
    region=[-L*1.84,Y-.195,.201,Y+.137,.147];
    skin([[-L*(eagle?1.72:1.46),Y-(eagle?.192:.1),b*.098,.006],[-L*.78,Y-(eagle?.099:.05),b*(.164+span*.31),.069,.095],[0,Y,b*.168,.085,.135],[.176,Y+.022,b*.13,.016]],wing,detail,4);
    if(near&&!f){
@@ -3476,13 +3958,13 @@ function sculpt(a,m=hide,preview=false){
      skin([[(eagle?-.545:-.44)+r,Y-(eagle?.163:.103)-r,b*.126,.002],[-.2+r,Y-(eagle?.066:.018)-r,b*.211,.048,.046],[.083+r*.36,Y+.084-r,b*.187,.02,.048],[.135,Y+.064-r,b*.142,.003]],shade(wing,1.04-k*.034),near?10:7)
     }
    }
-   if(f>.02)for(let k=0;k<(near?11:6);k++){
-    let q=k/(near?10:5),dx=-.068-q*.31,sz=.21+q*.79;
+   if(f>.02)for(let k=0;k<(near?11:projected<21?3:6);k++){
+    let q=k/(near?10:projected<21?2:5),dx=-.068-q*.31,sz=.21+q*.79;
     let z=b*(.165+span*sz),v=Y+.061+flap*span*sz;
     skin([[.139-.18*q,Y+.04,.16*b,.029],[dx*.36,v-.071,z*.86,.05,.035],[dx-.152*f,v-.164*(1-f),z,.037,.021,shade(wing,.89+q*.17)],[dx-.168-.12*f,v-.16*(1-f)+.018,z+b*.019,.003,.002]],q>.64&&i===70?ink:wing,5)
    }
    region=null;
-   for(let k=0;k<4;k++)tube([-.16,y,.046*b],[-L*(eagle?2.04:1.85),y+(eagle?-.083:.02),b*k*.037],.059,.026,i===35?white:dark)
+   for(let k=0;k<(projected<21?1:4);k++)tube([-.16,y,.046*b],[-L*(eagle?2.04:a.id===94?2.23:1.85),y+(eagle?-.083:.02),b*(a.id===94?.088:k*.037)],.047,.014,i===35?white:dark)
   }
   return
  }
@@ -3512,6 +3994,10 @@ function sculpt(a,m=hide,preview=false){
   if(i===4||i===5){depth=.199;wide=.144;half=.383;mid=.486}
   if(i===11){mid=.437;half=.395;depth=.139;wide=.105}
   if(long){mid=.263;wide=.127}
+   if(a.id===96){half*=.91;wide*=1.12}
+   if(a.id===97){half*=1.16;depth*=.9}
+   if(a.id===106){half*=1.16;wide*=.87}
+   if(a.id===103||a.id===104)half*=a.id===103?1.095:.97;
   if(!preview){
    let r=half*H;
    lean=clamp((terrain(ox+C*r,oz+S*r)-terrain(ox-C*r,oz-S*r))/(2*r),-.56,.56)
@@ -3534,9 +4020,23 @@ function sculpt(a,m=hide,preview=false){
    [half*1.213,y+.019,0,wide*.197,depth*.323,neckColor],
    [half*1.22,y+.03,0,.001,.003]],hair,detail,deer||dog||cat?2:1);
   region=null;axial=false;coatLength=0;
+   if(a.palette){
+     const chest=pigment(a.palette[2]),tips=pigment(a.palette[1]);
+     for(let b of [-1,1]){
+      if(a.id===100||a.id===102){
+       for(let k=0;k<3;k++){
+        let r=(k-1)*.048+.04;
+        skin([[-half*.99,y+r,b*wide*.65,.008],[-half*.66,y+r,b*wide*.99,.017],[.026,y+r,b*wide,.016],[half*.8,y+r,b*wide*.89,.009]],k===1?chest:tips,5)
+       }
+      }
+      if(a.id===99||a.id===101||a.id===105)oval(.027,y-depth*.68,b*wide*.43,half*.85,depth*.34,wide*.406,chest,8);
+      if(a.id===103||a.id===104)oval(-half*1.064,y+.043,b*wide*.28,.066,.097,wide*.46,a.id===104?tips:cream,9)
+     }
+   }
   const fore=half*.813,rear=-half*.812;
   for(let b of [-1,1]){
    for(let k=0;k<2;k++){
+
     let front=k===1,q=swing+(b<0?PI:0)+(front?0:fast?.89:PI*.84);
     if(hop)q=swing+k*1.11;
     const phase=((q/TAU)%1+1)%1,stance=fast?.41:.62;
@@ -3609,7 +4109,7 @@ function sculpt(a,m=hide,preview=false){
 
   let drop=dip*(.976+.022*sin(s*4)),hx=half+(buff?.136:deer?.129:bear?.195:small?.075:.182)+drop*(deer?.19:.078),
       hy=lerp(y+(buff?.014:deer?.295:bear?.087:small?.167:dog?.215:.17),buff?.239:deer?.166:bear?.226:.161,drop)+.006*sin(1.8*s),
-      hz=.032*sin(s*1.47)+.021*cos(s*.7);
+      hz=(a.action==="rest"?.061:.032)*sin(s*1.47)+.021*cos(s*.7);
   let hr=deer?(buff?.177:i===0?.081:i===3?.091:.078):bear?.159:cat?.127:dog?.109:hop?.143:.15;
   let nw=deer?(buff?.156:i===3?.111:i===2?.103:.074):bear?.152:dog?.098:.097;
   const neck=(t,h,w,r)=>[lerp(fore,hx,t),lerp(y,hy,t)+h,hz*t,nw*w,nw*r];
@@ -3669,12 +4169,14 @@ function sculpt(a,m=hide,preview=false){
    }
    eyeAt(...head(eyeX,.081,b*(eyeZ+.084)),eyeSize,b,pigment(cat?'a38246':dog?'795433':'593b25'));
    let earL=buff?.55:hop&&i!==22?2.24:deer?1.34:dog?1.016:cat?.706:.628;
+    if(hop)earL*=a.id===96?.71:a.id===97?1.31:a.id===98?.86:1;
+    if(hop)earL*=1+.058*sin(s*4.6+b);
    if(buff){skin([[...head(-.66,.21,.59*b),.035],[...head(-.89,.31,1.27*b),.045],[...head(-1.06,.4,1.51*b),.005]],dark,11)}else if(bear||rodent||i===16||i===37){
     let outer=head(-.493,.71,.647*b);
     oval(...outer,hr*.284,hr*.403,hr*.267,dark,near?14:7);
     if(near)oval(...head(-.409,.746,.737*b),hr*.177,hr*.292,hr*.208,mix(ink,dark,.545),11);
    }else{
-    let sweep=(deer?1.12:.492)+.083*sin(s*3.19+b),back=deer?.623:hop?.519:.344;
+    let sweep=(deer?1.12:.492)+(.083+(hop?.21:0))*sin(s*3.19+b),back=deer?.623:hop?.519:.344;
     const ear=(t,w,h,inside=0)=>[...head(-.29-back*t+inside,.529+earL*t+.107*sin(t*PI),(.55+sweep*t+inside*.54)*b),hr*w,hr*h];
     skin([ear(0,.158,.148),ear(.23,.253,.231),ear(.51,dog?.327:.374,.206),ear(.76,.236,.135),ear(.927,.083,.061),ear(1,.007,.006)],hair,near?16:8,1);
     if(near)skin([ear(.121,.019,.019,.124),ear(.337,.183,.119,.191),ear(.584,.209,.139,.172),ear(.824,.078,.039,.088),ear(.932,.013,.011,.04)],mix(pigment('633e36'),hair,.36),11);
@@ -3708,7 +4210,7 @@ function sculpt(a,m=hide,preview=false){
 
 
 
-   if([1,2,3,62].includes(i)){
+   if(!a.female&&[1,2,3,62].includes(i)){
     const bone=pigment('96765c'),tip=pigment('c1ac87');
     const point=(x,v,z)=>head(x,v,z*b);
     const twig=(rows)=>skin(rows.map(([x,v,z,w],j)=>[...point(x,v,z),hr*w,hr*w,mix(bone,tip,j/(rows.length-1))]),bone,near?9:6);
@@ -3829,10 +4331,10 @@ void main(){
    float r=length(uv*2.-1.);
    result=vec4(.014,.018,.011,.56*(1.-smoothstep(.05,.99,r)));return;
  }
- int id=(m%128)-20,layer=m/128;
+ int slot=m/2048,id=(m%128)-20,layer=(m%2048)/128;
  bool mammal=id<24||id==36||id==37||(id>=60&&id<=66);
  bool feathers=(id>=24&&id<36)||(id>=38&&id<=45)||(id>=67&&id<=70);
- bool fish=(id>=56&&id<60)||id>=71;
+ bool fish=(id>=56&&id<60)||(id>=71&&layer!=10);
  vec3 N=normalize(n),V=normalize(eye-p);
  float dist=length(p-eye);
  bool mapped=layer>=1&&layer<=5;
@@ -3846,6 +4348,54 @@ void main(){
   coat=mix(c,patchColor.rgb,(id>=48&&id<=53?1.:coverage)*mapAmount*smoothstep(.6,.98,patchColor.a));if(id>=48&&id<=53&&id!=52&&patchColor.a<.34)discard;
  }
  float grain=0.;
+ if(layer==10){
+   float u=uv.x,v=abs(uv.y)-1.;
+   float rim=smoothstep(.79,.97,u),lines=abs(sin(v*17.+sin(u*4.)*.94));
+   vec3 dark=vec3(.112,.078,.062);
+   float dots=length(vec2((u-.83)*1.5,fract(v*7.)-.5));
+   coat*=.91+.12*strand(uv*180.);
+   coat=mix(coat,dark,.32*(1.-smoothstep(.04,.16,lines)));
+   if(id==89){
+     coat=mix(coat,vec3(.94,.81,.53),smoothstep(.874,.918,u));
+     if(dots<.104)coat=vec3(.36,.58,.79);
+   }else if(id==90){
+     float r=length((vec2(u,v)-vec2(.691,.53))*vec2(1.6,1.));
+     if(r<.209)coat=vec3(.98,.66,.32);
+     if(r<.164)coat=dark;
+     if(r<.099)coat=vec3(.28,.27,.49);
+     if(r<.041)coat=vec3(.9,.82,.65);
+   }else if(id==91||id==92||id==93){
+     coat=mix(coat,dark,rim*(id==93?.54:.92));
+     if(length(vec2(u-.599,v-.45))<.075)coat=id==91?vec3(.97,.65,.19):dark;
+   }else{
+     coat=mix(coat,dark,max(rim,smoothstep(.61,.71,strand(vec2(u*8.,v*6.)))));
+     if(id==95)coat=mix(coat,dark,.94*smoothstep(.7,.98,cos(v*21.+u*2.)));
+     if(dots<.077)coat=id==95?vec3(.24,.54,.76):vec3(.96,.841,.59);
+   }
+ }
+ if(layer==11){
+   float x=uv.x,y=uv.y;
+   float grain=strand(uv*vec2(85.,132.))-.5;
+   float wavy=strand(uv*vec2(17.,44.));
+   float band=1.-smoothstep(.01,.044,abs(y-.021*(wavy-.5)));
+   if(id==76)coat*=1.-.56*band*(.51+.78*wavy);
+   if(id==77||id==78||id==81)coat*=1.-(.22+.22*wavy)*smoothstep(.42,.94,cos(x*38.+wavy*1.4));
+   if(id==78||id==79){
+    coat=mix(coat,vec3(.94,.51,.135),smoothstep(.013,.169,-y));
+    coat=mix(coat,vec3(.155,.496,.553),smoothstep(.22,.503,x)*wavy);
+    if(length(vec2(x-.31,y-.033))<.049)coat=vec3(.08,.069,.058);
+    if(id==79&&length(vec2(x-.28,y-.035))<.019)coat=vec3(.86,.211,.07);
+   }
+   if(id==80)coat*=1.-.78*smoothstep(.5,.72,wavy+grain*.25);
+   if(id==82||id==83){
+    float spots=strand(uv*vec2(32.,47.));
+    coat=mix(coat,id==83?vec3(.771,.762,.515):mix(vec3(.222,.083,.032),vec3(.72,.19,.064),step(.52,wavy)),smoothstep(.686,.81,spots));
+   }
+   coat*=.95+.24*grain;
+   coat=mix(coat,vec3(.819,.773,.65),smoothstep(.35,.93,-N.y)*.76);
+   q=uv*.57;
+ }
+
  if(layer==9){
    vec2 q=uv*vec2(6.9,7.5);
    q.x+=.5*mod(floor(q.y),2.);
@@ -3878,7 +4428,7 @@ void main(){
   coat*=.86+.27*strand(uv*92.)+.09*strand(uv*32.);
  }
 
- if(fish&&(mapped||layer==8)){
+ if(fish&&(mapped||layer==8||layer==11)){
   vec2 grid=q*vec2(163.,195.);
   float fade=1.-smoothstep(.32,1.2,length(fwidth(grid)));
   grid.x+=.5*mod(floor(grid.y),2.);
@@ -3924,7 +4474,7 @@ void main(){
   if(fish&&layer!=6)color+=vec3(.067,.101,.091)*pow(1.-abs(dot(N,V)),3.)+.16*pow(max(0.,dot(N,normalize(V+lakeSun()))),44.);
  }
  float haze=1.-exp(-.0092*max(0.,dist-3.)*(.75+.31*exp(-max(0.,p.y)*.12)));
- result=vec4(mix(color,fogColor(incoming),haze),float(id+5+(fish&&p.y>0.?96:0))/255.);
+ result=vec4(mix(color,fogColor(incoming),haze),float(slot)/255.);
 }
 
 
@@ -3964,14 +4514,16 @@ void main(){
 `;
 function assembleWildlife(){
  hide.n=hide.k=softShadow.n=softShadow.k=0;
+ visibleSubjects.length=1;
  let local=simulate();axes();
  for(let a of local){
   let {x,y,z,h,dist}=a;
-   if(a.fish&&(dist>(under?(gear?34:24):21)||!under&&y< -2&&dist>11||!under&&y<-.19&&dist>17))continue;
-  if(a.hiddenUntil>clock||dist>min(85,16+h*39+(gear?23:0))||a.id===24&&clock<feederUntil&&callId!==24)continue;
+   if(a.fish&&(dist>(under?(gear?34:24):21)||!under&&y< -1.55&&dist>9||!under&&y<-.19&&dist>17))continue;
+  if(a.hiddenUntil>clock||dist>(a.flight?79:min(85,16+h*39+(gear?23:0)))||a.id===24&&clock<feederUntil&&callId!==24)continue;
   const dx=x-eye[0],dz=z-eye[2],dy=y+h*.46-eye[1],along=dx*forward[0]+dz*forward[2]+dy*forward[1];
-  if(dist>min(11,2+h*5)&&(along< -h*2||abs(dx*right[0]+dz*right[2])>max(0,along)*Math.tan(fov*PI/360)*(canvas.width/canvas.height)+h*2))continue;
-  sculpt(a);
+  if(dist>max(.24,h*1.41)&&(along< -h*2||abs(dx*right[0]+dz*right[2])>max(0,along)*Math.tan(fov*PI/360)*(canvas.width/canvas.height)+h*2))continue;
+  if(dist>h*1.6&&abs(dx*vert[0]+dy*vert[1]+dz*vert[2])>max(0,along)*Math.tan(fov*PI/360)+h*1.7)continue;
+  if(under&&!a.fish&&dist>11)continue;renderSubject(a);
   if(a.perch||a.bug||a.fish||a.float)continue;
   let m=softShadow,k=m.n;
   for(let j=0;j<3;j++)for(let l=0;l<3;l++){
@@ -4156,8 +4708,8 @@ function trailGuide(){
  let {x,z,y,h}=a.pos,dx=x-eye[0],dz=z-eye[2],ang=Math.atan2(dx,-dz)-yaw,meters=hypot(dx,dz),gap=y+h*.5-eye[1],wait=sighting(a);
  let vertical=Math.atan2(gap,meters)-pitch;
  const arrow=meters<7&&Math.abs(sin(ang))<.33&&cos(ang)>0&&Math.abs(vertical)>.11?(vertical>0?'Look up':'Look down'):cos(ang)>.979?'Ahead':cos(ang)<-.95?'Behind you':sin(ang)<0?'Turn left':'Turn right';
- let note=gear&&focusId===targetId?'In frame':wait>0?'Watch quietly · '+min(wait,Math.ceil(max(0,trackReady-clock)))+'s':a.fish&&!under&&meters<8?'Dive underwater':arrow;
- $('trackLabel').textContent=a.name+'  ·  '+Math.round(meters)+' m  ·  '+note;
+ let note=gear&&focusId===targetId&&focusAnimal?.serial===a.pos.serial?'In frame':wait>0?'Watch quietly · '+min(wait,Math.ceil(max(0,trackReady-clock)))+'s':a.fish&&!under&&meters<8?'Dive underwater':arrow;
+ $('trackLabel').textContent=a.name+(a.pos.serial?'  #'+String(a.pos.serial).padStart(5,'0'):'')+'  ·  '+Math.round(meters)+' m  ·  '+note;
  $('needle').style.transform='rotate('+ang+'rad)'
 }
 function fieldUI(){
@@ -4167,7 +4719,7 @@ function fieldUI(){
  $('action').hidden=!play||!!gear||!nearProp||quiet;
  $('tracker').hidden=!play||targetId<0||quiet;
  $('lensBtn').classList.toggle('inUse',!!gear);
- $('wildCount').textContent=known()+' / '+guide.length;
+ $('wildCount').textContent=known()+' / '+guide.length+'  ·  '+distinct()+' IDs';
  $('touch').hidden=!touchDevice||!play||quiet;
  $('tools').classList.toggle('phone',touchDevice);
  $('finder').classList.toggle('phone',touchDevice)
@@ -4194,10 +4746,11 @@ function setFocus(id){
  focusId=id;
  let a=guide[id];
  $('subject').textContent=a?a.name+'  ·  '+tiers[a.tier]+(a.pos&&a.pos.action?('  ·  '+({feed:'Feeding',leap:'Leaping',school:'Schooling',breathe:'Surfacing',fly:'In flight',chase:'Hunting',stalk:'Stalking',walk:a.fish||a.float?'Swimming':'Walking',flee:'Fleeing',perch:'Perched',rest:'Resting'}[a.pos.action]||'')):''):'Landscape';
+ if(a&&focusAnimal?.id===id)$('subject').textContent=a.name+'  ·  '+labelFor(focusAnimal)+'  ·  '+(seen(focusAnimal)?'Recorded':({feed:'Feeding',school:'Schooling',fly:'In flight',flee:'Fleeing',walk:a.fish||a.float?'Swimming':'Walking',chase:'Hunting',perch:'Perched',stalk:'Stalking',leap:'Leaping',breathe:'Surfacing'}[focusAnimal.action]||'Resting'));
  $('frame').classList.toggle('focused',!!a);
- $('subject').classList.toggle('unseen',!!a&&!has(id))
+ $('subject').classList.toggle('unseen',!!a&&!seen(focusAnimal))
 }
-// Material alpha in the main scene carries a species ID only where an animal
+// Material alpha in the main scene carries a visible subject index only where an animal
 // survived the depth and cutout tests. Read a small, nearest-sampled viewfinder.
 const readFS=`#version 300 es
 precision highp float;
@@ -4213,20 +4766,20 @@ void main(){
 }
 `;
 const samplesWide=128,samplesTall=96,spotPixels=new Uint8Array(samplesWide*samplesTall*4);
-function identify(pix){
- let counts=new Uint16Array(guide.length),weights=new Float32Array(guide.length),winner=-1,best=0;
- for(let j=0;j<samplesTall;j++)for(let i=0;i<samplesWide;i++){
-   let id=pix[(i+j*samplesWide)*4]-5;
-   let airborne=id>=96;if(airborne)id-=96;if(id<0||id>=guide.length||(airborne?(!guide[id].fish||under):guide[id].fish!==under))continue;
-   let d=((i+.5)/samplesWide-.5)**2+((j+.5)/samplesTall-.5)**2;
-   counts[id]++;weights[id]+=.15+3*exp(-32*d)
- }
- for(let i=0;i<guide.length;i++){
-   let value=weights[i]/sqrt(counts[i]+1)*(i===targetId?1.6:1);
-   if(counts[i]>=13&&value>best){best=value;winner=i}
- }
- return winner
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function meter(){
  let fr=frame();
  scanBuffer.bind();readProgram({sourceScene:main.color,regionSize:[fr.w/canvas.width,fr.h/canvas.height]});tri();
@@ -4244,6 +4797,7 @@ function expose(){
  let ctx=pic.getContext('2d');ctx.imageSmoothingQuality='high';
  ctx.drawImage(canvas,fr.x,fr.y,fr.w,fr.h,0,0,pic.width,pic.height);
  let stamp=Date.now(),print={id,stamp,data:pic.toDataURL('image/jpeg',.87),zoom:zoomSteps[zoomIndex],place:a&&hypot(eye[0],eye[2])<58?regions[a.region]:nearestPlace(),under};
+ if(focusAnimal&&id===focusAnimal.id){print.serial=focusAnimal.serial;progress.sightings??={};progress.sightings[print.serial]=id+1}
  let key=id>=0?'animal-'+id:'view-'+(stamp%1000000000);
  if(id>=0&&targetId===id)targetId=-1;
  prints.set(key,print);setFocus(id);let views=ordered().filter(p=>p.id<0);
@@ -4261,6 +4815,7 @@ function expose(){
  let card=$('freshPrint');$('printImage').src=print.data;
  $('printTitle').textContent=a?a.name:print.place;
  $('printSub').textContent=a?(fresh?'New discovery':'Photo updated')+'  ·  '+tiers[a.tier]:'Landscape  ·  In your album';
+ if(print.serial)$('printSub').textContent=labelFor(print)+' · '+distinct().toLocaleString()+' individuals photographed';
  $('shutterShade').getAnimations?.().forEach(a=>a.cancel());card.getAnimations?.().forEach(a=>a.cancel());
  $('shutterShade').animate?.([{opacity:0},{opacity:.72,offset:.28},{opacity:0}],{duration:305});
  card.animate?.([{opacity:0,transform:'translateY(20px) scale(.8) rotate(2deg)'},{opacity:1,transform:'translateY(0) scale(1) rotate(-4deg)',offset:.17},{opacity:1,transform:'translateY(0) scale(1) rotate(-3deg)',offset:.78},{opacity:0,transform:'translateY(80px) scale(.34) rotate(5deg)'}],{duration:2450,easing:'ease-out'});
@@ -4351,6 +4906,7 @@ function assignments(){
    ['Long trails','Visit fifteen places.',min(found.size,15),15],
    ['Across the divide','Visit all thirty places.',found.size,30],
    all('Cold waters','Photograph the snow goose and cutthroat trout.',[70,71]),
+   ['One thousand encounters','Photograph 1,000 distinct animals. The number beside each name identifies that animal.',min(distinct(),1000),1000],
    all('A life outdoors','Complete the entire Stillwater field journal.',guide.map(a=>a.id))
  ]
 }
@@ -4373,7 +4929,7 @@ function displayPrint(p){
  return '<div class="specimen photo"><img alt="Your photograph" src="'+p.data+'"><button data-large="1" aria-label="Enlarge photo"></button></div>'
 }
 function trackButton(a){
- return '<button class="track" data-track="'+a.id+'">'+icon('pin')+(targetId===a.id?'Stop tracking':'Track '+a.name)+'</button>'
+ return '<button class="track" data-track="'+a.id+'">'+icon('pin')+(targetId===a.id?'Stop tracking':(logged(a.id)&&logged(a.id)<residents[a.id].length?'Find another':'Track '+a.name))+'</button>'
 }
 function download(){return '<button class="track" data-save="1">'+icon('downloadIcon')+'Save photo</button>'}
 function showSpecies(){
@@ -4382,26 +4938,26 @@ function showSpecies(){
  $('recto').innerHTML='<small>Species '+pad(a.id+1)+' &nbsp; / &nbsp; '+(owned?'Photographed':'To photograph')+'</small>'+
  (owned?displayPrint(current):'<div class="specimen art"><img alt="'+a.name+'" src="'+thumbs[a.id]+'"></div>')+
  '<div class="rowTitle"><h2>'+a.name+'</h2><span class="tier t'+a.tier+'">'+tiers[a.tier]+'</span></div>'+
- '<small>'+regions[a.region]+'</small><p class="clue">'+a.clue+'</p>'+
- (owned?'<p class="clue">'+stamp(current)+'</p>':'<p class="clue">'+(a.fish?(touchDevice?'Hold ↓ to dive. Open the camera to hold your depth. Use ↑ to surface.':'Hold C to dive. Open the camera with G to hold your depth. Space takes you up.'):a.tier>=2?'Track this animal and approach slowly.':'Use G for the camera. Frame the animal and press F.')+'</p>')+
+ '<small>'+regions[a.region]+'  ·  '+logged(a.id)+' of '+residents[a.id].length+' individuals'+'</small><p class="clue">'+a.clue+'</p>'+
+ (owned?'<p class="clue">'+stamp(current)+(current.serial?' · '+labelFor(current):'')+'</p>':'<p class="clue">'+(a.fish?(touchDevice?'Hold ↓ to dive. Open the camera to hold your depth. Use ↑ to surface.':'Hold C to dive. Open the camera with G to hold your depth. Space takes you up.'):a.tier>=2?'Track this animal and approach slowly.':'Use G for the camera. Frame the animal and press F.')+'</p>')+
  '<div class="bookButtons">'+trackButton(a)+(owned?download():'')+'</div>'
 }
 function showTasks(){
  let items=assignments(),page=floor(objective/7),done=items.filter(row=>row[2]>=row[3]).length;
  $('verso').innerHTML=chapterHeading('Objectives',page,Math.ceil(items.length/7))+'<div>'+items.slice(page*7,page*7+7).map(([title,desc,n,max],i)=>'<button style="width:100%" class="task '+(n>=max?'complete ':'')+(objective===page*7+i?'selected':'')+'" data-goal="'+(page*7+i)+'"><i>'+(n>=max?'✓':'')+'</i><span>'+title+'</span><b>'+n+' / '+max+'</b></button>').join('')+'</div><div class="bookLine">'+done+' of '+items.length+' completed</div>';
  let [title,desc,n,max,id]=items[objective];
- $('recto').innerHTML='<small>Field assignment '+pad(objective+1)+'</small><div class="specimen art"><img src="'+thumbs[id??[0,29,24,25,38,43,42,56,4,13,47,33,48,56,4,44,23,10,1,15,34,39,49,35,50,5,31,72,11,60,67,63,62,35,70,0][objective]]+'" alt=""></div><h2>'+title+'</h2><p class="clue">'+desc+'</p><div class="bookLine">'+(n>=max?'✓ Complete':'In progress')+'<b>'+n+' / '+max+'</b></div>'+(id!==undefined?trackButton(guide[id]):'<button class="track" data-return="1">Back to the forest</button>')
+ $('recto').innerHTML='<small>Field assignment '+pad(objective+1)+'</small><div class="specimen art"><img src="'+thumbs[id??[0,29,24,25,38,43,42,56,4,13,47,33,48,56,4,44,23,10,1,15,34,39,49,35,50,5,31,72,84,96,108,11,60,67,63,62,35,70,12,0][objective]]+'" alt=""></div><h2>'+title+'</h2><p class="clue">'+desc+'</p><div class="bookLine">'+(n>=max?'✓ Complete':'In progress')+'<b>'+n+' / '+max+'</b></div>'+(id!==undefined?trackButton(guide[id]):'<button class="track" data-return="1">Back to the forest</button>')
 }
 function showAlbum(){
  let rolls=ordered(),page=floor(albumIndex/12),p=rolls[albumIndex];
- $('verso').innerHTML=chapterHeading('Photo album',page,max(1,Math.ceil(rolls.length/12)))+'<div class="albumGrid">'+rolls.slice(page*12,page*12+12).map((p,i)=>'<button class="'+(albumIndex===page*12+i?'chosen':'')+'" data-print="'+(page*12+i)+'"><img src="'+p.data+'" alt="'+(guide[p.id]?.name||p.place)+'"></button>').join('')+'</div><div class="bookLine">Latest portrait per species and 12 latest landscapes</div>';
- $('recto').innerHTML=p?'<small>Print '+pad(albumIndex+1)+' &nbsp; / &nbsp; '+pad(rolls.length)+'</small>'+displayPrint(p)+'<h2>'+(guide[p.id]?.name||p.place)+'</h2><p class="clue">'+(p.under?'Underwater':p.id>=0?p.place:'Landscape')+' · '+stamp(p)+'</p><div class="bookButtons">'+download()+(p.id>=0?'<button data-animal="'+p.id+'" class="track">View entry</button>':'')+'</div>':'<small>Your first print</small><div class="specimen art"><img alt="" src="'+thumbs[24]+'"></div><h2>A blank roll</h2><p class="clue">Press G to take out the camera, then click or press F. Your pictures will appear here.</p><button class="track" data-return="1">Back to the forest</button>'
+ $('verso').innerHTML=chapterHeading('Photo album',page,max(1,Math.ceil(rolls.length/12)))+'<div class="albumGrid">'+rolls.slice(page*12,page*12+12).map((p,i)=>'<button class="'+(albumIndex===page*12+i?'chosen':'')+'" data-print="'+(page*12+i)+'"><img src="'+p.data+'" alt="'+(guide[p.id]?.name||p.place)+'"></button>').join('')+'</div><div class="bookLine">Latest portrait per species · Individual counts stay in Wildlife</div>';
+ $('recto').innerHTML=p?'<small>Print '+pad(albumIndex+1)+' &nbsp; / &nbsp; '+pad(rolls.length)+'</small>'+displayPrint(p)+'<h2>'+(guide[p.id]?.name||p.place)+'</h2><p class="clue">'+(p.under?'Underwater':p.id>=0?p.place:'Landscape')+' · '+stamp(p)+(p.serial?' · '+labelFor(p):'')+'</p><div class="bookButtons">'+download()+(p.id>=0?'<button data-animal="'+p.id+'" class="track">View entry</button>':'')+'</div>':'<small>Your first print</small><div class="specimen art"><img alt="" src="'+thumbs[24]+'"></div><h2>A blank roll</h2><p class="clue">Press G to take out the camera, then click or press F. Your pictures will appear here.</p><button class="track" data-return="1">Back to the forest</button>'
 }
 function paintBook(turn=false){
  largePrint=null;
  for(let b of document.querySelectorAll('[data-mode]'))b.classList.toggle('here',mode===b.dataset.mode);
  if(mode==='species')showSpecies();else if(mode==='tasks')showTasks();else showAlbum();
- $('footProgress').textContent=known()+' / '+guide.length+' species   ·   '+(progress.total||0)+(progress.total===1?' photo taken':' photos taken');
+ $('footProgress').textContent=known()+' / '+guide.length+' species   ·   '+distinct().toLocaleString()+' individuals photographed';
  $('memoryNote').textContent=volatile?'Storage full · Save photos before leaving':'Saved in this browser';
  if(turn){
    $('spread').animate?.([{opacity:.57,transform:'perspective(950px) rotateY(-4deg)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});
