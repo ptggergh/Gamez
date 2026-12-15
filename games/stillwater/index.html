@@ -206,6 +206,16 @@ kbd{font:600 11px Arial;border:1px solid #fffc;border-radius:5px;padding:3px 5px
  #lensInfo,#photoKeys{display:none}#subject{top:8%;font-size:11px}#tracker{top:1%;font-size:11px}#tools:not(.phone){bottom:10px}
  #action{bottom:9%}#hint{bottom:20%}#book{align-items:start}
 }
+
+@media(max-width:720px),(max-height:650px){
+ #bookBar{position:sticky;top:0;z-index:4;background:#162c23f5;padding:5px 6px 5px 12px;margin:0 0 9px;border-radius:34px;box-shadow:0 5px 14px #17271933}
+ #bookBar nav{border-color:transparent;background:transparent;gap:0;padding:0}
+ #bookBar .round{flex:none}
+ #recto{scroll-margin-top:66px}
+}
+@media(max-width:359px){#bookTitle{display:none}#bookBar nav button{padding:10px 7px}.animalCell span{font-size:10px}}
+@media(pointer:coarse) and (orientation:landscape){#tracker{top:auto;bottom:3%;left:auto;right:6px;transform:none;max-width:32%;white-space:normal}#finder.phone #exposure{bottom:3%}}
+@media(prefers-reduced-motion:reduce){#journalWrap,#finder{animation:none}}
 </style>
 </head>
 <body>
@@ -1541,7 +1551,7 @@ function assembleWildlife(){
  let axis=[cos(yaw),0,sin(yaw)];
  for(let a of guide){
    let i=a.id,photo=locate(a);a.pos=photo;
-   if(!started&&!active&&!openBook||sighting(a)>0||photo.dist>38||i===24&&clock<feederUntil&&callId!==24)continue;
+   if(!started&&!active||sighting(a)>0||photo.dist>38||i===24&&clock<feederUntil&&callId!==24)continue;
    const {x,y,z,h,s}=photo;
    let mesh=portraits[a.group],k=mesh.n,[u,v,w,bh]=a.box;
    let dir=a.fish||a.float?(cos(s*.37)*cos(yaw)>0?1:-1):i%3===0?-1:1;
@@ -1580,9 +1590,9 @@ function drawWildlife(uniforms){
  for(let i=0;i<5;i++)if(portraits[i].k){make(i);portraits[i].draw()}
 }
 
-let nudge=0,nearProp='',spotTarget=null,trackReady=0,gear='',openBook=false,zoomIndex=1,queuedShot=false,photoLock=0,flashID=0,lastScan=-2;
-let focusId=-1,photoCount=0,buddyTime=0;
-const zoomSteps=[1,1.5,2,3,4,6,8],letters=['W','A','S','D'];
+let nudge=0,nearProp='',trackReady=0,gear='',openBook=false,zoomIndex=1,queuedShot=false,photoLock=0,lastScan=-2;
+let focusId=-1;
+const zoomSteps=[1,1.5,2,3,4,6,8];
 function tone(hz,length,gain,delay=0){
  if(!audio||!cfg.sound)return;
  let o=audio.createOscillator(),g=audio.createGain(),at=audio.currentTime+delay;o.frequency.value=hz;
@@ -1635,7 +1645,7 @@ function trailGuide(){
  let {x,z,y,h}=a.pos,dx=x-eye[0],dz=z-eye[2],ang=Math.atan2(dx,-dz)-yaw,meters=hypot(dx,dz),gap=y+h*.5-eye[1],wait=sighting(a);
  let vertical=Math.atan2(gap,meters)-pitch;
  const arrow=meters<7&&Math.abs(sin(ang))<.33&&cos(ang)>0&&Math.abs(vertical)>.11?(vertical>0?'Look up':'Look down'):cos(ang)>.979?'Ahead':cos(ang)<-.95?'Behind you':sin(ang)<0?'Turn left':'Turn right';
- let note=wait>0?'Watch quietly · '+min(wait,Math.ceil(max(0,trackReady-clock)))+'s':a.fish&&!under&&meters<8?'Dive underwater':arrow;
+ let note=gear&&focusId===targetId?'In frame':wait>0?'Watch quietly · '+min(wait,Math.ceil(max(0,trackReady-clock)))+'s':a.fish&&!under&&meters<8?'Dive underwater':arrow;
  $('trackLabel').textContent=a.name+'  ·  '+Math.round(meters)+' m  ·  '+note;
  $('needle').style.transform='rotate('+ang+'rad)'
 }
@@ -1724,7 +1734,7 @@ function expose(){
  let stamp=Date.now(),print={id,stamp,data:pic.toDataURL('image/jpeg',.87),zoom:zoomSteps[zoomIndex],place:a?regions[a.region]:nearestPlace(),under};
  let key=id>=0?'animal-'+id:'view-'+(stamp%1000000000);
  if(id>=0&&targetId===id)targetId=-1;
- prints.set(key,print);let views=ordered().filter(p=>p.id<0);
+ prints.set(key,print);setFocus(id);let views=ordered().filter(p=>p.id<0);
  for(let v of views.slice(12))prints.delete('view-'+(v.stamp%1000000000));
  progress.total=(progress.total||0)+1;if(id>=0)progress.last=id;
  if(under)progress.dive=true;
@@ -1873,7 +1883,7 @@ function paintBook(turn=false){
  largePrint=null;
  for(let b of document.querySelectorAll('[data-mode]'))b.classList.toggle('here',mode===b.dataset.mode);
  if(mode==='species')showSpecies();else if(mode==='tasks')showTasks();else showAlbum();
- $('footProgress').textContent=known()+' / 60 species   ·   '+(progress.total||0)+' photos taken';
+ $('footProgress').textContent=known()+' / 60 species   ·   '+(progress.total||0)+(progress.total===1?' photo taken':' photos taken');
  $('memoryNote').textContent=volatile?'Storage full · Save photos before leaving':'Saved in this browser';
  if(turn){
    $('spread').animate?.([{opacity:.57,transform:'perspective(950px) rotateY(-4deg)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});
@@ -1916,7 +1926,7 @@ $('book').onclick=e=>{
  if(!b){if(e.target===$('book'))closeBook();return}
  let d=b.dataset,item=false;
  if(d.mode){mode=d.mode;albumIndex=0;paintBook(true);$('book').scrollTop=0;return}
- if(d.page){changePage(+d.page);return}
+ if(d.page){changePage(+d.page);$('book').scrollTop=0;return}
  if(d.animal){selection=+d.animal;mode='species';item=true}
  if(d.goal){objective=+d.goal;item=true}
  if(d.print){albumIndex=+d.print;item=true}
@@ -1926,7 +1936,7 @@ $('book').onclick=e=>{
  }
  if(d.track){
    let id=+d.track;targetId=targetId===id?-1:id;trackReady=clock+[0,3,7,13][guide[id].tier];
-   if(targetId>=0){selection=id;if(targetId===24)feederUntil=0}
+   if(targetId>=0){selection=id;if(targetId===24)feederUntil=0;mode='species'}
    closeBook(true);if(targetId>=0)hint('Follow the gold arrow · G opens the camera',3200);return
  }
  if(d.return){closeBook(true);return}
