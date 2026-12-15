@@ -216,6 +216,18 @@ kbd{font:600 11px Arial;border:1px solid #fffc;border-radius:5px;padding:3px 5px
 @media(max-width:359px){#bookTitle{display:none}#bookBar nav button{padding:10px 7px}.animalCell span{font-size:10px}}
 @media(pointer:coarse) and (orientation:landscape){#tracker{top:auto;bottom:3%;left:auto;right:6px;transform:none;max-width:32%;white-space:normal}#finder.phone #exposure{bottom:3%}}
 @media(prefers-reduced-motion:reduce){#journalWrap,#finder{animation:none}}
+#trailMap{width:100%;display:block;border-radius:17px;border:1px solid #e3daaa2c}
+#atlasWrap{display:grid;gap:16px;align-items:center}
+#logHeading{color:var(--gold);font-size:14px;margin-bottom:4px}
+#places .item{min-height:37px;font-size:13px;line-height:1.25}
+#places .item em{font-size:11px;text-align:right}
+#places .item span{display:flex;align-items:center;gap:7px}
+#places i{border:1px solid #a99862;color:#fedf9f;border-radius:50%;width:18px;line-height:16px;text-align:center;font:normal 11px/16px sans-serif}
+#places .visited i{background:#ebd28f;color:#14221e}
+.mapKey{display:flex;justify-content:space-between;gap:5px;font-size:11px;color:#c8d8d1;margin:10px 1px 3px}
+.mapKey b{color:#fc9878}.mapKey span:nth-child(2) b{color:#eac478}.mapKey span:nth-child(3) b{color:#60bfc4}
+@media(min-width:780px){.panel:has(#journal:not([hidden])){width:min(94vw,844px)}#atlasWrap{grid-template-columns:1.03fr 1fr;gap:24px}}
+@media(max-width:470px){#places .item{font-size:12px}#places .item em{max-width:48%}}
 </style>
 </head>
 <body>
@@ -268,6 +280,7 @@ kbd{font:600 11px Arial;border:1px solid #fffc;border-radius:5px;padding:3px 5px
 <section id="controls" hidden>
 <label><span>Look sensitivity</span><input type="range" id="sense" min="20" max="200" step="5"><output id="se"></output></label>
 <label>Walking motion<input type="checkbox" id="bob"></label>
+<div class="item">Trail map<em>M</em></div>
 <div class="item">Camera / Journal<em>G / J</em></div>
 <div class="item">Take photo<em>Click / F / Enter</em></div>
 <div class="item">Camera zoom<em>Scroll / − +</em></div>
@@ -280,7 +293,12 @@ kbd{font:600 11px Arial;border:1px solid #fffc;border-radius:5px;padding:3px 5px
 <div class="item">Hide controls / Zoom<em>H / Hold Z</em></div>
 <p class="note">On touchscreens, move with the left stick and swipe to look. Push the stick to its edge to run. Hold ↓ in deep water to dive.</p>
 </section>
-<section id="journal" hidden><p class="note">Explore at your own pace. Find all five places around Stillwater Lake.</p><div id="places"></div><button id="reset">Return to trailhead</button></section>
+<section id="journal" hidden>
+ <div id="atlasWrap"><div><img id="trailMap" alt="Topographic map of the reserve. Your position and direction are marked in coral.">
+ <div class="mapKey"><span><b>▲</b> You</span><span><b>━</b> Trail</span><span><b>●</b> Lake</span><span>256 m across</span></div></div>
+ <div><div class="between" id="logHeading"><strong>Discoveries</strong><span id="locationCount"></span></div><div id="places"></div></div></div>
+ <button id="reset">Return to trailhead</button>
+</section>
 <button id="done" class="pill primary">Done</button>
 </div></div>
 <div id="finder" hidden>
@@ -359,14 +377,45 @@ function noise(x,z){
 function fb(x,z){return noise(x,z)*.56+.265*noise(x*2.1-4,z*2.13)+.12*noise(x*4.3,z*4.41-14)+.055*noise(x*9.6,z*9.3)}
 const lake=(x,z)=>hypot((x-5)*.765,z+10)-16.9+(fb(x*.12-4,z*.12)-.45)*4.3+sin(.35*x+.2*z)*.66;
 const trailX=z=>1.5*sin(.44*(z-14))+.75*sin(.77*(z-14))+(z-14)*.12;
-function trail(x,z){
+const reserveRadius=128;
+const tarn=(x,z)=>hypot((x-2)*.66,z+96)-19+(fb(x*.085,z*.085)-.5)*4.1+.78*sin(.28*x-.14*z);
+const waterEdge=(x,z)=>z< -47?tarn(x,z):lake(x,z);
+const northX=z=>1.7+1.85*sin(.156*z)+.85*sin(.334*z);
+const crossZ=x=>-4+1.45*sin(.18*x)+1.28*sin(.35*x);
+function originalTrail(x,z){
   return min(hypot(x-trailX(z),max(0,6-z)),abs(lake(x,z)-5.1-sin(x*.18+z*.14)*1.4)*1.28);
 }
-function terrain(x,z){
+// A ridge loop joins the four radial trails. At the northern basin it follows the shore.
+function trail(x,z){
+  let radius=hypot(x,z),dist=originalTrail(x,z);
+  if(radius<17)return dist;
+  let ring=radius-96-3.2*sin(.107*x)*cos(.08*z)-1.14*cos(.28*x-.21*z);
+  let side=hypot(z-crossZ(x),x<0?max(0,18+x,-100-x):max(0,30-x,x-100));
+  dist=min(z>96?hypot(dist,z-96):dist,side);
+  if(z< -26){
+    let q=tarn(x,z),north=hypot(x-northX(z),max(0,z+30,-77-z));
+    dist=min(dist,abs(q-4.45-.7*sin(x*.18)),max(north,4.45-q));
+    if(q<4.45)ring=abs(ring)+4.45-q;
+  }
+  return min(dist,abs(ring))
+}
+function terrain(x,z,original=false){
   let d=lake(x,z),r=hypot(x,z),n=fb(x*.047+6,z*.047+8),f=fb(x*.39,z*.39)-.5;
   let h=d<0?max(-6.1+(n-.5)*2,d*.475)+f*.27: (1-exp(-d*.162))*(1.8+n*1.35)+f*.36+smooth(9,39,d)*(n*12-3.8);
   h+=smooth(42,86,r)*(5+16*fb(x*.029,z*.029));
-  h+=smooth(95,151,r)*(9+34*pow(1-abs(fb(x*.016,z*.016)*2-1),3)+f*9);
+  if(!original&&r>53){
+    const grade=smooth(53,84,r);
+    let outer=6+6.4*fb(x*.025,z*.025)+5.6*(n-.5)+f*.35;
+    // Flat wildflower glade in the west and a rocky, open summit in the east.
+    outer+=17*exp(-((x-96)**2+(z+4)**2)/336)-4.5*exp(-((x+96)**2+(z+4)**2)/425);
+    h=lerp(h,outer,grade);
+    if(z< -42){
+      let q=tarn(x,z);
+      let bottom=max(-8.7+(n-.5)*3,q*.46)+f*.22;
+      h=lerp(bottom,h,smooth(7,20,q))
+    }
+    if(r>123)h+=smooth(123,177,r)*(14+36*pow(1-abs(fb(x*.016,z*.016)*2-1),3)+f*8);
+  }
   h+=8.3*exp(-((x-30)**2+(z+24)**2)/62)+7.9*exp(-((x+6)**2+(z+17)**2)/13);
   h+=4.5*exp(-((x+24)**2+(z-3)**2)/46);
   return h
@@ -401,20 +450,55 @@ function cell(x,z,type){
   return groups.get(key)
 }
 const ao=document.createElement('canvas');ao.width=ao.height=1536;
-const ac=ao.getContext('2d');ac.fillStyle='white';ac.fillRect(0,0,1536,1536);ac.translate(768,768);ac.scale(9,9);
+const ac=ao.getContext('2d');ac.fillStyle='white';ac.fillRect(0,0,1536,1536);ac.translate(768,768);ac.scale(1536/288,1536/288);
 const spot=document.createElement('canvas');spot.width=spot.height=64;let sc=spot.getContext('2d'),gr=sc.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'#000e');gr.addColorStop(.45,'#0005');gr.addColorStop(1,'#0000');sc.fillStyle=gr;sc.fillRect(0,0,64,64);
 function contact(x,z,r,str=1){ac.globalAlpha=str;ac.drawImage(spot,x-r,z-r,2*r,2*r)}
-let obstacles=[],trees=[],stones=[];
+let obstacles=[],trees=[],stones=[],bedStones=[];
+// The lake floor can support a diver without projecting solid walls up to the surface.
+const solids=new Map(),bed=new Map(),emptyCell=[];
+const gridKey=(i,j)=>(i+64)*128+j+64;
+function indexScenery(){
+  for(const o of [...obstacles,...bedStones]){
+    const [x,z,rad,top,rock]=o;
+    const underwater=rock&&rock.center<0&&top<.42;
+    const index=underwater?bed:solids;
+    if(!underwater&&rock&&rock.h<=.56)continue;
+    let radius=rad+.25;
+    if(underwater)radius=max(rock.r,rock.w)*1.14+.1;
+    else if(rock&&rock.center<0){
+      // Only the portion of an exposed rock that breaks the surface can block a swimmer.
+      o[2]*=sqrt(max(0,1-(rock.center/rock.h)**2));
+    }
+    for(let i=floor((x-radius)/6);i<=floor((x+radius)/6);i++)
+      for(let j=floor((z-radius)/6);j<=floor((z+radius)/6);j++){
+        let key=gridKey(i,j);
+        if(!index.has(key))index.set(key,[]);
+        index.get(key).push(o)
+      }
+  }
+}
+function nearby(index,x,z){return index.get(gridKey(floor(x/6),floor(z/6)))||emptyCell}
+function bedHeight(x,z,bottom){
+  for(let [ox,oz,,,rock] of nearby(bed,x,z)){
+    let dx=x-ox,dz=z-oz;
+    let u=(dx*rock.cs+dz*rock.sn)/(rock.r*1.14+.1),v=(dz*rock.cs-dx*rock.sn)/(rock.w*1.14+.1);
+    let q=1-u*u-v*v;
+    if(q>0)bottom=max(bottom,rock.center+rock.h*sqrt(q))
+  }
+  return bottom
+}
 let coarse=new Mesh();
 function ground(){
   const coords=[];
-  for(let i=-184;i<=184;i++){
-    let q=abs(i);coords.push(Math.sign(i)*(q*.37+max(0,q-133)**2*.064));
+  for(let i=-294;i<=294;i++){
+    let q=abs(i);coords.push(Math.sign(i)*(.37*min(q,136)+.64*max(0,q-136)+max(0,q-270)**2*.155));
   }
-  let n=coords.length;
+  let n=coords.length,heights=new Float32Array(n*n);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++)heights[j*n+i]=terrain(coords[i],coords[j]);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-    const x=coords[i],z=coords[j],y=terrain(x,z),k=land.n;
-    land.vertex([x,y,z],normal(x,z),trail(x,z),fb(.28*x,.28*z),0,[1,1,1]);
+    const x=coords[i],z=coords[j],k=land.n,y=heights[k],left=max(0,i-1),right=min(n-1,i+1),top=max(0,j-1),bottom=min(n-1,j+1);
+    const slope=unit([(heights[j*n+left]-heights[j*n+right])/(coords[right]-coords[left]),1,(heights[top*n+i]-heights[bottom*n+i])/(coords[bottom]-coords[top])]);
+    land.vertex([x,y,z],slope,trail(x,z),fb(.28*x,.28*z),0,[1,1,1]);
     if(i*j)land.quad(k-n-1,k-1,k-n,k)
   }
   for(let j=0;j<n;j+=2)for(let i=0;i<n;i+=2){
@@ -459,9 +543,12 @@ function ellipsoid(m,p,sz,col,mat=8,div=6,rot=0,jag=0){
 }
 function rock(x,z,r){
   let y=terrain(x,z),h=r*R(.6,1.19),w=r*R(.64,1.15),m=cell(x,z,r<.22?3:7),c=R(.67,1.13);
-  ellipsoid(m,[x,y-.12*h,z],[r,h,w],[c,c,c],2,r>.52?11:r>.21?7:5,R(0,TAU),.29);
+  const angle=R(0,TAU),center=y-.12*h;
+  if(hypot(x,z)>17&&trail(x,z)<r+.88&&r>.18){R();return}
+  ellipsoid(m,[x,center,z],[r,h,w],[c,c,c],2,r>.52?11:r>.21?7:5,angle,.29);
   if(r>.066)contact(x,z,r*1.95,.92);
-  if(h>.56)obstacles.push([x,z,r*.86,y+h*.86]);
+  if(h>.56)obstacles.push([x,z,r*.86,center+h,{r,w,h,center,cs:cos(angle),sn:sin(angle)}]);
+  else if(y<0&&h>.26)bedStones.push([x,z,r*.86,center+h,{r,w,h,center,cs:cos(angle),sn:sin(angle)}]);
   if(r>.52)stones.push([x,y,z,r,h])
 }
 // A card bends along its axis. Its base is pinned, tips flex in the vertex shader.
@@ -474,23 +561,27 @@ function leaf(m,p,axis,width,mat,col,curve=0,steps=1){
     let k=base+j*2;if(j)m.quad(k-2,k-1,k,k+1)
   }
 }
-function pine(x,z,h,r,deciduous=false){
-  let y=terrain(x,z),m=cell(x,z,0),a=[x,y-.25,z],b=[x+R(-.055,.055)*h,y+h,z+R(-.055,.055)*h],v=R(.65,1.08);
+function pine(x,z,h,r,deciduous=false,outer=false){
+  // Consume the same seed sequence where a new trail clears an old tree.
+  const cut=!outer&&hypot(x,z)>17&&(trail(x,z)<1.45||z< -65&&tarn(x,z)<1.1);
+  const scratch=cut?new Mesh():null,part=kind=>scratch||cell(x,z,kind);
+  let y=terrain(x,z),m=part(0),a=[x,y-.25,z],b=[x+R(-.055,.055)*h,y+h,z+R(-.055,.055)*h],v=R(.65,1.08);
   // A natural break in the high canopy along the east ridge.
   let reach=14-z,along=abs(x-.43*reach);
   if(reach>25){
-    let h2=max(3.1,reach*.353-y-2.8+along*.38);
+    let h2=max(3.1,reach*.353-(outer?y:terrain(x,z,true))-2.8+along*.38);
     let ratio=lerp(min(h,h2)/h,1,smooth(3,9,along));
     h*=ratio;r*=sqrt(ratio);b[1]=y+h;
   }
-  trees.push([x,y,z,r,h,deciduous?1:0]);obstacles.push([x,z,r*1.12,y+h]);contact(x,z,r*3+1,.95);
+  trees.push([x,y,z,r,h,deciduous?1:0,cut]);
+  if(!cut){obstacles.push([x,z,r*1.12,y+h]);contact(x,z,r*3+1,.95)}
   let small=h<8,dist=hypot(x,z),sides=dist>70?6:r>.33?13:8;
   wood(m,a,b,r,.019,sides,[v,v,v],true);
-  const simple=cell(x,z,8);
+  const simple=part(8);
   // Preserve deterministic forest and trail placement across detail levels.
   let saveRand=random;random=rand(floor(1091+x*313+z*2003));wood(simple,a,b,r,.01,4,[v,v,v]);random=saveRand;
   if(!small&&dist<69){
-    let root=cell(x,z,2);
+    let root=part(2);
     for(let j=0;j<6;j++){
       let ang=R(0,TAU),l=r*R(2,4.2),xx=x+l*sin(ang),zz=z+l*cos(ang);
       wood(root,[x,y+r*.66,z],[xx,terrain(xx,zz)-.055,zz],r*.61,.045,5,[.65,.7,.62])
@@ -500,13 +591,13 @@ function pine(x,z,h,r,deciduous=false){
       wood(m,base,add(base,[l*sin(ang),R(-.23,.44),l*cos(ang)]),r*R(.105,.22),.012,4,[.75,.71,.66])
     }
   }
-  let cards=cell(x,z,1),first=small?.06:deciduous?.34:R(.245,.56),count=small?31:deciduous?22:54,offset=R(0,6);
+  let cards=part(1),first=small?.06:deciduous?.34:R(.245,.56),count=outer?(deciduous?11:small?14:24):small?31:deciduous?22:54,offset=R(0,6);
   if(!deciduous){
-    let low=cell(x,z,5),w=h*.4;
+    let low=part(5),w=h*.4;
     leaf(low,[x,y,z],[b[0]-x,h,b[2]-z],[w,0,.16*w],7,[.88,1,.85]);
     leaf(low,[x,y,z],[b[0]-x,h,b[2]-z],[-w*.16,0,w],7,[.88,1,.85])
   }
-  if(deciduous)cards=cell(x,z,6);
+  if(deciduous)cards=part(6);
   for(let j=0;j<count;j++){
     let f=lerp(first,.992,(j+R(0,.85))/count),d=(f-first)/(1-first),ang=offset+2.4*j+R(-.31,.31);
     let L=(small?h*.31:min(h*.215,4.25))*R(.69,1.13)*(deciduous?.48+.46*sin(d*PI):pow(1-d,.67)+.08);
@@ -521,8 +612,8 @@ function pine(x,z,h,r,deciduous=false){
       }
     }else{
       let rise=L*(R(-.31,.1)+d*.56),w=L*R(.7,1.12),c=[tint*.9,tint,tint*.92];
-      if(j%3===1&&!small)wood(m,base,add(base,[dx*L*.8,rise*.8,dz*L*.8]),r*.145,.01,4);
-      leaf(cards,base,[dx*L,rise,dz*L],[-dz*w,R(-.49,.49)*w,dx*w],3,c,-.07*L,2);
+      if(j%(outer?6:3)===1&&!small)wood(m,base,add(base,[dx*L*.8,rise*.8,dz*L*.8]),r*.145,.01,4);
+      leaf(cards,base,[dx*L,rise,dz*L],[-dz*w,R(-.49,.49)*w,dx*w],3,c,-.07*L,outer?1:2);
       if(j%2===0)leaf(cards,base,[dx*L,rise,dz*L],[-dz*.2*w,.54*w,dx*.2*w],3,c);
     }
   }
@@ -562,36 +653,110 @@ function forest(){
   for(let b of [[-3.7,9.55,25,.65],[4.7,9.3,23,.53],[6.2,10.5,17,.28],[-6,10.1,13,.2,1],[-5.2,7.6,11,.22],[6.65,7.7,12,.23,1],[-2.7,17.3,16,.34],[2.9,16,22,.48],[-6,-17,14,.24],[-5.2,-16.6,7,.11]])pine(...b);
   for(let j=0;j<2050;j++){
     let x=R(-88,88),z=R(-88,88),dist=hypot(x,z);
-    if(dist>89||lake(x,z)<.83||trail(x,z)<1.35||hypot(x,z-12)<6.9)continue;
+    if(dist>89||lake(x,z)<.83||originalTrail(x,z)<1.35||hypot(x,z-12)<6.9)continue;
     if(trees.some(b=>(x-b[0])**2+(z-b[2])**2<3.8))continue;
     let dec=R()<.17,height=dec?R(7,15):R(11,27);
     if(R()<.23)height=R(2.5,7);
     pine(x,z,height,height*R(.012,.023),dec);
   }
+  trees=trees.filter(tree=>!tree[6]);
   for(let i=0;i<2400;i++){
-    let a=R(0,TAU),d=R(85,139),x=d*sin(a),z=d*cos(a),y=terrain(x,z),h=R(11,31),w=h*R(.25,.5),m=cell(x,z,4);
+    let a=R(0,TAU),d=R(140,193),x=d*sin(a),z=d*cos(a),y=terrain(x,z),h=R(11,31),w=h*R(.25,.5),m=cell(x,z,4);
     if(abs(x-.43*(14-z))<6&&z<0)h*=.32;leaf(m,[x,y-3,z],[0,h,0],[w*cos(a),0,-w*sin(a)],7,[.52,.7,.62])
   }
   for(let i=0;i<62;i++){
     let x=R(-55,55),z=R(-55,55),y=terrain(x,z),a=R(0,TAU),l=R(2,6),xx=x+l*cos(a),zz=z+l*sin(a),r=R(.14,.37);
-    if(y<.2||trail(x,z)<1.35||hypot(x,z-12)<6)continue;
+    if(y<.2||originalTrail(x,z)<1.35||hypot(x,z-12)<6)continue;
     wood(cell(x,z,0),[x,y+r*.55,z],[xx,terrain(xx,zz)+r*.48,zz],r,r*.78,10,[.76,.86,.68]);for(let u=0;u<1;u+=.065)contact(lerp(x,xx,u),lerp(z,zz,u),r*1.7,.43)
   }
   for(let b of [[-2.85,10.3,.78],[2.74,10.1,.83],[2.23,9.8,.38],[4.24,8.21,.78],[-2,6.8,.54],[-2.55,6.3,.34],[-1.62,6.5,.28],[-3.88,8.8,.47],[-6.6,-15.6,1.8]])rock(...b);
   for(let i=0;i<3300;i++){
     let x=R(-64,64),z=R(-64,64),r=.07+R()**4*1.8;
-    if(trail(x,z)<r+1||hypot(x,z-12)<6)continue;
+    if(originalTrail(x,z)<r+1||hypot(x,z-12)<6)continue;
     rock(x,z,r)
   }
   for(let i=0;i<1160;i++){
     let a=R(0,TAU),d=17+R(-4.6,3.9),x=5+d*1.3*cos(a),z=-10+d*sin(a);
     let r=R()**3*.6+.044;
-    if(trail(x,z)>1||r<.14)rock(x,z,r)
+    if(originalTrail(x,z)>1||r<.14)rock(x,z,r)
   }
   for(let i=0;i<2350;i++){
     let x=R(-27,38),z=R(-41,41);
-    if(trail(x,z)<1.65)rock(x,z,R(.013,.069))
+    if(originalTrail(x,z)<1.65)rock(x,z,R(.013,.069))
   }
+}
+const visitors=[];
+function extraHabitats(){
+  const sites=[
+    [38,-2,-85],[39,15,-93],[42,-15,-102],[43,3,-107],[44,6,-89],
+    [56,0,-87],[57,-11,-96],[58,8,-100],[59,16,-95],
+    [3,-17,-77],[37,14,-79],[40,23,-85],[52,4,-76],[52,-21,-84],
+    [1,-89,-6],[11,-105,-1],[12,-101,5],[48,-95,-6],[49,-91,2],[50,-100,-12],[54,-89,-11],
+    [4,91,-6],[5,100,3],[9,83,-16],[11,81,1],[51,99,-1],
+    [1,5,91],[2,17,103],[6,-6,87],[8,18,89],[12,11,98],[53,6,99],
+    [2,-69,-63],[11,-62,69],[1,73,65],[8,60,-71],[48,12,69],[51,49,-11]
+  ];
+  for(let [id,x,z] of sites){
+    const a={...guide[id],x,z,base:0};
+    if(!a.float&&!a.fish){
+      let best=Infinity;
+      for(let i=0;i<85;i++){
+        const r=.65*sqrt(i),xx=x+r*sin(i*2.4),zz=z+r*cos(i*2.4),y=terrain(xx,zz);
+        if(y<.09||nearby(solids,xx,zz).some(([p,q,r])=>hypot(p-xx,q-zz)<r+a.w*.5+.31))continue;
+        const score=r*.49+9*(1-normal(xx,zz)[1])+abs(trail(xx,zz)-2.4)*.6;
+        if(score<best){best=score;a.x=xx;a.z=zz;a.y=y}
+      }
+      if(best===Infinity)continue;
+    }
+    visitors.push(a)
+  }
+}
+function highlands(){
+  let before=random;random=rand(6259341);
+  const flowersAt=[[.71,.51,1],[1,.75,.22],[1,.96,.89]];
+  for(let i=-30;i<=30;i++)for(let j=-30;j<=30;j++){
+    let x=i*4.7+R(-1.67,1.67),z=j*4.7+R(-1.67,1.67),d=hypot(x,z);
+    if(d<90||d>143||trail(x,z)<1.58||z< -58&&tarn(x,z)<1.2)continue;
+    if(hypot(x+96,z+4)<17||hypot(x-96,z+4)<12||R()<.14)continue;
+    let grove=hypot(x-10,z-96)<18;
+    let h=grove?R(25,36):R()<.13?R(3.4,8):R(12,25);
+    pine(x,z,h,h*R(.012,grove?.031:.022),!grove&&R()<.088,true)
+  }
+  for(let i=0;i<2000;i++){
+    let a=R(0,TAU),d=R(62,134),x=d*sin(a),z=d*cos(a),r=.1+R()**3*1.61;
+    if(trail(x,z)>r+.94)rock(x,z,r)
+  }
+  for(let i=0;i<750;i++){
+    let a=R(0,TAU),d=R(15.2,22.8);
+    rock(2+d*cos(a)/.66,-96+d*sin(a),R(.06,.55))
+  }
+  for(let i=0;i<46000;i++){
+    let x=R(-134,134),z=R(-134,134),d=hypot(x,z);
+    if(d>134||abs(x)<51&&abs(z)<51)continue;
+    let tr=trail(x,z),y=terrain(x,z);
+    if(y<-.16||tr<.91)continue;
+    let lush=tr<4||y<1.4||hypot(x+96,z+4)<17;
+    if(!lush&&R()<.15)continue;
+    let h=R(.23,.8)*(.52+noise(.36*x,.36*z));
+    if(i%23===0)bush(x,z,R(.72,1.56));
+    else if(i%29===0)fern(x,z,R(.55,1.32));
+    else grass(x,z,h);
+    if(lush){
+      for(let j=0;j<3;j++){
+        let xx=x+R(-.92,.92),zz=z+R(-.92,.92);
+        if(trail(xx,zz)>.87&&terrain(xx,zz)>-.17)grass(xx,zz,h*R(.65,1.14))
+      }
+    }
+  }
+  for(let i=0;i<365;i++){
+    let a=R(0,TAU),d=R(2,17),x=-96+d*cos(a),z=-4+d*sin(a);
+    let col=flowersAt[i%3];
+    for(let j=0;j<6;j++){
+      let xx=x+R(-.62,.62),zz=z+R(-.62,.62);
+      if(trail(xx,zz)>.82)flowers(xx,zz,col)
+    }
+  }
+  random=before
 }
 function understory(){
   prepareReserve();
@@ -621,6 +786,8 @@ function understory(){
     if(trail(x,z)>R(.64,1.16)&&terrain(x,z)>.05&&!reserved(x,z))grass(x,z,R(.13,.51))
   }
   for(let i=0;i<50;i++){let a=R(0,TAU),d=R(1.5,3.8);rock(-6+sin(a)*d,-17+cos(a)*d,R(.28,1.38))}
+  highlands();
+  indexScenery();extraHabitats();
   batches=[...groups.values()].sort((a,b)=>a.kind-b.kind);
   for(let b of batches)b.upload();
   for(let j=0;j<3900;j++)motes.vertex([R(-22,22),R(-13,13),R(-22,22)],up,R(),R(),9,[1,1,1]);
@@ -634,7 +801,7 @@ precision highp sampler3D;precision highp sampler2D;
 uniform vec3 eye,F,U,V,sun,sx,sy;
 uniform float time,aspect,lens;
 uniform sampler2D shadowMap,noiseTex;
-vec3 shadowPos(vec3 p){return vec3(dot(p,sx)/115.,(dot(p,sy)-14.)/68.,-dot(p,sun)/182.);}
+vec3 shadowPos(vec3 p){return vec3(dot(p,sx)/148.,(dot(p,sy)-17.)/84.,-dot(p,sun)/202.);}
 float lightAt(vec3 p){
  vec3 s=shadowPos(p)*.5+.5;
  if(any(greaterThan(abs(s.xy-.5),vec2(.499))))return 1.;
@@ -730,7 +897,7 @@ void main(){
    float turf=smoothstep(.23,.65,uv.y)*smoothstep(.56,1.26,uv.x)*smoothstep(.06,.7,p.y);
    base=mix(tile(q*.56,vec2(0,1)),tile(q*.74,vec2(1))*.82,turf);
    base=mix(base,tile(q*.38,vec2(1,0)),1.-smoothstep(.4,.72,N.y));
-   base*=.22+.78*texture(aoMap,clamp(p.xz/170.6667+.5,.001,.999)).r;
+   base*=.22+.78*texture(aoMap,clamp(p.xz/288.+.5,.001,.999)).r;
  }else if(m==1)base*=tile(uv,vec2(0));
  else if(m==2){
    vec3 w=pow(abs(N),vec3(3.));w/=w.x+w.y+w.z;
@@ -756,10 +923,10 @@ vec3 mat(vec2 q,vec2 tile){
  return textureGrad(groundTex,.5*(tile+st),dFdx(q)*.489,dFdy(q)*.489).rgb;
 }
 vec3 ambient(vec3 P){
- // A 96 x 96 x 24 volume in 8 x 3 tiles. XY interpolation is hardware filtered.
- vec3 g=clamp((P-vec3(-72.,-6.,-72.))/1.5-.5,vec3(0.),vec3(95.,22.99,95.));
+ // A 192 x 192 x 24 volume in 8 x 3 tiles. XY interpolation is hardware filtered.
+ vec3 g=clamp((P-vec3(-144.,-6.,-144.))/1.5-.5,vec3(0.),vec3(191.,22.99,191.));
  float k=floor(g.y);
- vec2 u=(g.xz+.5)/96.;
+ vec2 u=(g.xz+.5)/192.;
  vec2 a=(u+vec2(mod(k,8.),floor(k/8.)))/vec2(8.,3.);
  vec2 b=(u+vec2(mod(k+1.,8.),floor((k+1.)/8.)))/vec2(8.,3.);
  return mix(texture(irradiance,a).rgb,texture(irradiance,b).rgb,fract(g.y));
@@ -800,7 +967,7 @@ void main(){
    base=mix(base,vec3(.88,.89,.91),smoothstep(58.,73.,p.y+15.*detail)*smoothstep(.29,.73,N.y));
    base*=.79+.33*detail+.21*fleck;
    base*=.74+.26*smoothstep(-.12,.34,p.y);
-   ao=texture(aoMap,clamp(p.xz/170.66667+.5,.001,.999)).r;
+   ao=texture(aoMap,clamp(p.xz/288.+.5,.001,.999)).r;
    ao=.21+.79*ao;
    spec=.045;
  }else if(m==1){
@@ -835,7 +1002,7 @@ void main(){
  vec3 amb=vec3(.485,.557,.615)*bounce;
  if(traceMix>0.){
    vec3 gi=ambient(p+N*.75);
-   amb=mix(amb,(.23+1.02*gi)*vec3(.84,.91,.98)*bounce,traceMix*(1.-smoothstep(57.,71.,max(abs(p.x),abs(p.z)))));
+   amb=mix(amb,(.23+1.02*gi)*vec3(.84,.91,.98)*bounce,traceMix*(1.-smoothstep(131.,143.,max(abs(p.x),abs(p.z)))));
  }
  if(leaf)amb*=.85;
  vec3 direct=vec3(1.53,1.20,.73)*light*(leaf?(.38*ndl+trans):pow(ndl,.79));
@@ -885,12 +1052,12 @@ vec3 trace(vec3 o,vec3 d){
      vec3 pick=step(exits,exits.yzx)*step(exits,exits.zxy);
      float t=dot(pick,exits);
      id+=pick*sgn;exits+=pick*inv;
-     if(any(lessThan(id,vec3(0.)))||any(greaterThanEqual(id,vec3(96.,24.,96.))))break;
+     if(any(lessThan(id,vec3(0.)))||any(greaterThanEqual(id,vec3(192.,24.,192.))))break;
      vec4 cell=texelFetch(vox,ivec3(id),0);
      if(cell.a>0.&&rnd()<cell.a){
        vec3 N=-pick*sgn;
        o+=d*t+N*.004;
-       vec3 P=o*1.5+vec3(-72.,-6.,-72.);
+       vec3 P=o*1.5+vec3(-144.,-6.,-144.);
        beta*=cell.rgb;
        L+=beta*vec3(1.15,.88,.58)*max(dot(N,sun),0.)*lightAt(P+N*.17);
        d=normalize(sphere()+N);hit=true;break;
@@ -902,9 +1069,9 @@ vec3 trace(vec3 o,vec3 d){
 }
 void main(){
  vec2 pix=floor(gl_FragCoord.xy);
- float layer=floor(pix.x/96.)+8.*floor(pix.y/96.);
- vec3 p=vec3(mod(pix.x,96.),layer,mod(pix.y,96.));
- state=uint(pix.x+pix.y*768.+1.)*1973u+uint(sampleID)*9277u;
+ float layer=floor(pix.x/192.)+8.*floor(pix.y/192.);
+ vec3 p=vec3(mod(pix.x,192.),layer,mod(pix.y,192.));
+ state=uint(pix.x+pix.y*1536.+1.)*1973u+uint(sampleID)*9277u;
  state=(state^(state>>16))*2246822519u;
  vec3 c=trace(p+vec3(rnd(),rnd(),rnd()),sphere());
  vec3 avg=texture(previous,tex).rgb;
@@ -955,7 +1122,7 @@ void main(){
  float hit=-eye.y/d.y;
  if(hit>0.&&hit<z&&hit<140.){
    vec3 P=eye+hit*d;
-   if(length(P.xz)<62.){
+   if(length(P.xz)<132.){
      dist=hit;
      vec3 N=waterNormal(P.xz);
      vec2 shift=vec2(dot(N-vec3(0,1,0),U),dot(N-vec3(0,1,0),V))+.53*N.xz;
@@ -1063,10 +1230,10 @@ function target(w,h,mode=0){
 let scene,simpleScene,post,cast,sky,path,main,mirror,shadow,atlas={},voxel,history=[],samples=0,cam={},rip=[0,0,100];
 const tri=()=>{gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)};
 function volume(){
- let data=new Uint8Array(96*96*24*4);
- const put=(x,y,z,c)=>{if(x>=0&&x<96&&z>=0&&z<96&&y>=0&&y<24)data.set(c,(x+96*(y+z*24))*4)};
- for(let x=0;x<96;x++)for(let z=0;z<96;z++){
-   let X=x*1.5-71.25,Z=z*1.5-71.25,h=terrain(X,Z);
+ let data=new Uint8Array(192*192*24*4);
+ const put=(x,y,z,c)=>{if(x>=0&&x<192&&z>=0&&z<192&&y>=0&&y<24)data.set(c,(x+192*(y+z*24))*4)};
+ for(let x=0;x<192;x++)for(let z=0;z<192;z++){
+   let X=x*1.5-143.25,Z=z*1.5-143.25,h=terrain(X,Z);
    for(let y=0;y<4+h/1.5;y++)put(x,y,z,h<0?[25,67,70,255]:[82,89,44,255])
  }
  for(let [x,y,z,r,h,dec] of trees){
@@ -1074,15 +1241,15 @@ function volume(){
      let w=j<h*.35?0:dec?2:Math.ceil((h-j)*.16);
      for(let a=-w;a<=w;a++)for(let b=-w;b<=w;b++){
        if(a*a+b*b>w*w)continue;
-       put(48+floor(x/1.5)+a,4+floor((y+j)/1.5),48+floor(z/1.5)+b,w?[52,90,39,94]:[79,57,39,140])
+       put(96+floor(x/1.5)+a,4+floor((y+j)/1.5),96+floor(z/1.5)+b,w?[52,90,39,94]:[79,57,39,140])
      }
    }
  }
- for(let [x,y,z,r,h] of stones)put(48+floor(x/1.5),4+floor((y+.6*h)/1.5),48+floor(z/1.5),[89,95,85,236]);
+ for(let [x,y,z,r,h] of stones)put(96+floor(x/1.5),4+floor((y+.6*h)/1.5),96+floor(z/1.5),[89,95,85,236]);
  voxel=gl.createTexture();let v=gl.TEXTURE_3D;gl.bindTexture(v,voxel);
- gl.texImage3D(v,0,gl.RGBA8,96,24,96,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+ gl.texImage3D(v,0,gl.RGBA8,192,24,192,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
  gl.texParameteri(v,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(v,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
- history=[target(768,288,1),target(768,288,1)]
+ history=[target(1536,576,1),target(1536,576,1)]
 }
 function drawScene(pass){
  let flipped=pass===1,flip=v=>flipped?[v[0],-v[1],v[2]]:v;
@@ -1101,6 +1268,7 @@ function drawScene(pass){
    if(pass===2){
      if(b.kind===3||b.kind===4||b.kind===5||b.kind===8||b.kind===2&&cfg.quality<1)continue;
    }else{
+     if(b.kind!==4&&dist>(flipped?86:[100,125,154,210][cfg.quality])**2)continue;
      const trunkRange=flipped?34:[28,51,85,180][cfg.quality];
      if(b.kind===8&&dist<=trunkRange**2||b.kind===0&&dist>trunkRange**2)continue;
      if(b.kind===7&&dist>(flipped?42:low?46:84)**2)continue;
@@ -1146,7 +1314,7 @@ function render(){
    if(!$('modal').hidden)lightingLabel()
  }
  cam.irradiance=history[samples%2].color;cam.traceMix=cfg.tracing?smooth(0,22,samples):0;
- let refl=cfg.reflect&&!under&&hypot(eye[0]-5,eye[2]+10)<59;
+ let refl=cfg.reflect&&!under&&waterEdge(eye[0],eye[2])<45;
  if(refl){mirror.bind();drawScene(1)}
  main.bind();drawScene(0);
  if(gear&&active&&(queuedShot||clock-lastScan>.20))meter();
@@ -1183,9 +1351,10 @@ async function init(){
 // A small flock circles the water. Articulated wings fold in the recovery stroke.
 function wildlife(){
  let m=animals;m.n=m.k=0;
- for(let i=0;i<8;i++){
+ for(let i=0;i<14;i++){
    let a=t*(.288+i*.006)+i*.155+sin(t*.43+i)*.092+(i>4?3.14:0)-.42;
    let x=4+(11+i*.72)*sin(a),z=-10+(7+i*.39)*cos(a),y=5.8+sin(i*5.2)*1.75+1.21*sin(i+t*.54)+(i>4?4:0);
+   if(i>=8){z-=86;x-=2;y-=3.5}
    let p=[x,y,z],f=unit([cos(a),.09*cos(t*.54+i),-.67*sin(a)]),side=unit(cross(f,up)),dark=[.093,.103,.095];
    ellipsoid(m,p,[.19,.072,.081],dark,8,6,Math.atan2(f[2],f[0]));
    let wave=sin(t*(13+i*.4)+i),flap=.83*wave*smooth(-.65,.35,sin(t*1.72+i*3))+.16;
@@ -1246,7 +1415,11 @@ function lensWater(dt){
 
 
 // Exploration, movement and swimming.
-const stops=[['Stillwater Lake',0,4,5,'Follow the path downhill'],['Twin Fir Isle',-6,-17,3.75,'Swim to the small island'],['Sunrise Ridge',30,-24,6,'Above the eastern shore'],['Fern Hollow',-24,3,6,'West of the trailhead'],['Old Growth',2,43,7,'Take the trail south']];
+const stops=[['Stillwater Lake',0,4,5,'Follow the path downhill'],['Twin Fir Isle',-6,-17,3.75,'Swim to the small island'],['Sunrise Ridge',30,-24,6,'Above the eastern shore'],['Fern Hollow',-24,3,6,'West of the trailhead'],['Old Growth',2,43,7,'Take the trail south'],
+ ['Loon Lake',2,-96,5.6,'Go north past Stillwater'],
+ ['Lupine Meadow',-96,-4,11,'Follow the west trail'],
+ ['Eagle Bluff',96,-4,10,'Climb the east trail'],
+ ['Cathedral Grove',10,96,11,'Continue past Old Growth']];
 const key={},joy=[0,0];let brush=[0,0,14],body=[0,0,0],vel=[0,0,0],step=0,walk=0,jump=0,vy=0,stance=1.65,swimY=.29,swimming=false,stepCount=0,dived=false,landed=0;
 let toastID,hintID,lastRipple=0,boundary=false;
 function spawn(){
@@ -1258,9 +1431,9 @@ function hint(s,d=4400){
 }
 function discover(){
  for(let [name,x,z,r] of stops){
-   if(!found.has(name)&&hypot(body[0]-x,body[2]-z)<r){
+   if(!found.has(name)&&(name==='Loon Lake'?tarn(body[0],body[2])<r:hypot(body[0]-x,body[2]-z)<r)){
      found.add(name);save();clearTimeout(toastID);
-     $('toast').innerHTML='<small>'+(found.size===5?'All places found':'Discovered &nbsp; '+found.size+' / 5')+'</small>'+name;
+     $('toast').innerHTML='<small>'+(found.size===stops.length?'All places found':'Discovered &nbsp; '+found.size+' / '+stops.length)+'</small>'+name;
      $('toast').style.opacity=quiet?0:1;toastID=setTimeout(()=>$('toast').style.opacity=0,3200)
    }
  }
@@ -1279,12 +1452,12 @@ function move(dt){
  vel[0]=lerp(vel[0],(cos(yaw)*lateral+sin(yaw)*ahead)*amount,blend);
  vel[2]=lerp(vel[2],(sin(yaw)*lateral-cos(yaw)*ahead)*amount,blend);
  let x=body[0]+vel[0]*dt,z=body[2]+vel[2]*dt,d=hypot(x,z);
- if(d>64){
-   x*=64/d;z*=64/d;
+ if(d>reserveRadius){
+   x*=reserveRadius/d;z*=reserveRadius/d;
    if(!boundary)hint('Reserve boundary · Head back toward the lake',2500);boundary=true
- }else if(d<62)boundary=false;
+ }else if(d<reserveRadius-2)boundary=false;
  let floorY=terrain(x,z);
- for(let [ox,oz,r,h] of obstacles){
+ for(let [ox,oz,r,h] of nearby(solids,x,z)){
    if(abs(x-ox)>r+.28||abs(z-oz)>r+.28||floorY+jump>h-.14)continue;
    let dx=x-ox,dz=z-oz,dist=hypot(dx,dz)||.0001;
    if(dist<r+.24){x=ox+dx*(r+.24)/dist;z=oz+dz*(r+.24)/dist}
@@ -1297,6 +1470,7 @@ function move(dt){
    splashSound(.19)
  }
  let stride=hypot(x-body[0],z-body[2]);
+ if(!swimming&&floorY<.5)floorY=bedHeight(x,z,floorY);
  body=[x,lerp(body[1],floorY,1-exp(-dt*24)),z];body[1]=max(floorY-.16,body[1]);
  if(!swimming){
    if(key.Space&&!jump&&vy===0&&!crouch){vy=4.86;key.Space=false}
@@ -1312,7 +1486,7 @@ function move(dt){
  let high=body[1]+stance+jump-landed+sin(step*2)*bob*(run?.042:.028)+.006*sin(t*2.61);
  if(swimming){
    let deep=crouch&&!key.Space;
-   swimY=clamp(swimY+dt*(deep?-1.98:key.Space?3.42:1.6),floorY+.5,.295);
+   swimY=clamp(swimY+dt*(deep?-1.98:key.Space?3.42:1.6),min(.295,bedHeight(x,z,floorY)+.5),.295);
    high=swimY+.04*sin(t*2.8)+bob*.06*sin(step*2);
  }
  let side=bob*sin(step)*.034;
@@ -1361,7 +1535,7 @@ function soundUpdate(){
  if(!audio||!cfg.sound)return;
  let now=audio.currentTime;
  filter.frequency.setTargetAtTime(under?370:15000,now,.09);
- surf.setTargetAtTime(.004+.075*(1-smooth(0,15,lake(eye[0],eye[2])))*(.85+.15*sin(.83*t)),now,.27);
+ surf.setTargetAtTime(.004+.075*(1-smooth(0,15,waterEdge(eye[0],eye[2])))*(.85+.15*sin(.83*t)),now,.27);
  wind.setTargetAtTime(.07+.019*sin(t*.43)+.013*sin(t*1.02),now,.4);
  if(t<nextChirp||!active||under||!audio.createStereoPanner)return;
  nextChirp=t+R(1.6,4.8);
@@ -1549,8 +1723,9 @@ void main(){
 function assembleWildlife(){
  for(let m of [...portraits,softShadow])m.n=m.k=0;
  let axis=[cos(yaw),0,sin(yaw)];
- for(let a of guide){
-   let i=a.id,photo=locate(a);a.pos=photo;
+ for(let a of [...guide,...visitors]){
+   let i=a.id,photo=locate(a),entry=guide[i];
+   if(a===entry||photo.dist<entry.pos.dist)entry.pos=photo;
    if(!started&&!active||sighting(a)>0||photo.dist>38||i===24&&clock<feederUntil&&callId!==24)continue;
    const {x,y,z,h,s}=photo;
    let mesh=portraits[a.group],k=mesh.n,[u,v,w,bh]=a.box;
@@ -1617,7 +1792,7 @@ function extras(m){
 }
 function checkProp(){
  let d=p=>hypot(eye[0]-p[0],eye[2]-p[2]);
- let next=resting?'Stand up':d(chime)<2.22?'Ring the chimes':d(table)<2.06?'Fill bird feeder':d(seat)<2.03?'Sit and birdwatch':body[1]<.94&&body[1]>-.73&&hypot(body[0],body[2])<36?'Skip a stone':'';
+ let next=resting?'Stand up':d(chime)<2.22?'Ring the chimes':d(table)<2.06?'Fill bird feeder':d(seat)<2.03?'Sit and birdwatch':body[1]<.94&&body[1]>-.73&&abs(waterEdge(body[0],body[2]))<3.4?'Skip a stone':'';
  if(next!==nearProp){
    nearProp=next;$('verb').textContent=next;
  }
@@ -1633,7 +1808,7 @@ function interact(){
    mark('feed');tone(760,.38,.032);hint(guide[callId].name+' at the feeder',2300)
  }else if(nearProp==='Skip a stone'){
    if(clock-skipAt<1.75)return;
-   skipFrom=[...eye];skipDir=unit([5-eye[0],0,-10-eye[2]]);skipAt=clock;skipCount=0;mark('skip')
+   skipFrom=[...eye];let north=eye[2]< -47;skipDir=unit([(north?2:5)-eye[0],0,(north?-96:-10)-eye[2]]);skipAt=clock;skipCount=0;mark('skip')
  }else{
    resting=!resting;mark('rest');vel.fill(0);
    if(resting){yaw=Math.atan2(5-eye[0],eye[2]+10);pitch=-.03;hint('Birdwatching · All wildlife is out while you rest',3300)}
@@ -1731,7 +1906,7 @@ function expose(){
  pic.width=fr.w>fr.h?800:600;pic.height=fr.w>fr.h?600:800;
  let ctx=pic.getContext('2d');ctx.imageSmoothingQuality='high';
  ctx.drawImage(canvas,fr.x,fr.y,fr.w,fr.h,0,0,pic.width,pic.height);
- let stamp=Date.now(),print={id,stamp,data:pic.toDataURL('image/jpeg',.87),zoom:zoomSteps[zoomIndex],place:a?regions[a.region]:nearestPlace(),under};
+ let stamp=Date.now(),print={id,stamp,data:pic.toDataURL('image/jpeg',.87),zoom:zoomSteps[zoomIndex],place:a&&hypot(eye[0],eye[2])<58?regions[a.region]:nearestPlace(),under};
  let key=id>=0?'animal-'+id:'view-'+(stamp%1000000000);
  if(id>=0&&targetId===id)targetId=-1;
  prints.set(key,print);setFocus(id);let views=ordered().filter(p=>p.id<0);
@@ -1831,7 +2006,7 @@ function assignments(){
    ...chapters.map((title,i)=>all(title,'Complete all twelve portraits in this chapter.',guide.filter(a=>a.group===i).map(a=>a.id))),
    all('Once in a blue moon','Find every legendary animal. Pin a location and let the visitor come to you.',guide.filter(a=>a.tier===3).map(a=>a.id)),
    ['Postcards','Keep six different landscape photos. Take a photo without a focused animal.',min(6,ordered().filter(p=>p.id<0).length),6],
-   ['Naturalist','Discover all five places in the trail log.',found.size,5],
+   ['Naturalist','Discover five places in the trail log.',min(found.size,5),5],
    ['A full roll','Take 24 photos of any kind.',min(24,progress.total||0),24],
    all('A life outdoors','Complete the entire Stillwater field journal.',guide.map(a=>a.id))
  ]
@@ -1998,15 +2173,72 @@ for(let name of ['scale','quality','fov','sense','reflect','shafts','tracing','f
     if(name==='scale'||name==='quality')scheduleResize();sync();save()
  }
 }
+let atlasBase,returnFromMap=false;
+function drawMap(){
+ const sheet=document.createElement('canvas');sheet.width=sheet.height=840;
+ const g=sheet.getContext('2d');
+ if(!atlasBase){
+   // Derive contours, winding trails and both shorelines directly from the walkable ground.
+   const size=420;atlasBase=document.createElement('canvas');atlasBase.width=atlasBase.height=size;
+   const b=atlasBase.getContext('2d'),layer=b.createImageData(size,size);
+   let k=0;
+   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+     let x=(i+.5)/1.5-140,z=(j+.5)/1.5-140,h=terrain(x,z),d=hypot(x,z);
+     let v=h*1.42+noise(x*.28,z*.28)*4,contour=abs(h/2-Math.round(h/2));
+     let shade=contour<.052?12:0;
+     let red=29+v*.66+shade,green=60+v+shade,blue=51+v*.77+.9*shade;
+     if(h<0){red=53+h*2;green=146+h*5;blue=151+h*4}
+     if(h>=0&&(d<105||z< -58&&d<125)){
+       const ink=1-smooth(.38,1.24,trail(x,z));
+       red=lerp(red,236,ink);green=lerp(green,196,ink);blue=lerp(blue,120,ink)
+     }
+     let f=d<=reserveRadius?1:.48;
+     layer.data[k++]=red*f;layer.data[k++]=green*f;layer.data[k++]=blue*f;layer.data[k++]=255
+   }
+   b.putImageData(layer,0,0)
+ }
+ g.drawImage(atlasBase,0,0,840,840);
+ g.translate(420,420);g.scale(3,3);g.lineJoin='round';g.lineCap='round';
+ g.beginPath();g.arc(0,0,reserveRadius,0,TAU);g.lineWidth=.6;g.strokeStyle='#bed9ba70';g.stroke();
+ g.fillStyle='#fff0c5';g.font='bold 10px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('N',111,-119);
+ g.beginPath();g.moveTo(111,-111);g.lineTo(115,-99);g.lineTo(111,-102);g.lineTo(107,-99);g.fill();
+ g.font='bold 8.5px sans-serif';
+ for(let [i,[name,x,z]] of stops.entries()){
+   const done=found.has(name);
+   if(hypot(x-body[0],z-body[2])<15){
+     // Keep numbered destinations legible even when the player is standing on one.
+     const ax=x,az=z;
+     let best=-1;
+     for(let k=0;k<12;k++){
+       let px=ax+16*cos(k*TAU/12),pz=az+16*sin(k*TAU/12);
+       let clearance=min(20,hypot(px-body[0],pz-body[2]),...stops.map((o,n)=>i===n?99:hypot(px-o[1],pz-o[2])));
+       if(clearance>best){x=px;z=pz;best=clearance}
+     }
+     g.beginPath();g.moveTo(ax,az);g.lineTo(x,z);g.strokeStyle='#ffedbc';g.lineWidth=.85;g.stroke()
+   }
+   g.beginPath();g.arc(x,z,6.6,0,TAU);g.fillStyle=done?'#f5d48d':'#152f27';g.fill();
+   g.strokeStyle='#ffe29f';g.lineWidth=.86;g.stroke();
+   g.fillStyle=done?'#142d25':'#ffe3a4';g.fillText(String(i+1),x,z+.46)
+ }
+ g.translate(body[0],body[2]);g.rotate(yaw);
+ g.beginPath();g.moveTo(0,-7.3);g.lineTo(5.3,5.8);g.lineTo(0,3.5);g.lineTo(-5.3,5.8);g.closePath();
+ g.strokeStyle='#14211f';g.lineWidth=3;g.stroke();g.fillStyle='#ff785f';g.fill();g.lineWidth=1.06;g.strokeStyle='#fff5dc';g.stroke();
+ $('trailMap').src=sheet.toDataURL('image/png');
+ $('locationCount').textContent=found.size+' / '+stops.length;
+ $('places').innerHTML=stops.map(([name,x,z,r,hint],i)=>'<div class="item '+(found.has(name)?'visited':'')+'"><span><i>'+(i+1)+'</i>'+name+'</span><em>'+(found.has(name)?'✓ Found':hint)+'</em></div>').join('')
+}
 function tab(name){
  for(let b of document.querySelectorAll('[data-tab]')){
    b.classList.toggle('on',b.dataset.tab===name);$(b.dataset.tab).hidden=b.dataset.tab!==name
  }
- if(name==='journal')$('places').innerHTML=stops.map(([n,x,z,r,h])=>'<div class="item"><span>'+ (found.has(n)?'✓ '+n:'Undiscovered')+'</span><em>'+(found.has(n)?'Found':h)+'</em></div>').join('')
+ if(name==='journal')drawMap()
 }
 for(let b of document.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.tab);
 $('settings').onclick=()=>{tab('visuals');$('modal').hidden=false;$('menu').inert=true;$('close').focus()};
-function closePanel(){$('modal').hidden=true;$('menu').inert=false;$('settings').focus()}
+function closePanel(){
+ $('modal').hidden=true;$('menu').inert=false;
+ if(returnFromMap){returnFromMap=false;enter()}else $('settings').focus()
+}
 $('done').onclick=$('close').onclick=closePanel;
 $('modal').onclick=e=>{if(e.target===$('modal'))closePanel()};
 $('reset').onclick=()=>{spawn();updateView();closePanel();$('place').textContent='North Cascades'};
@@ -2023,7 +2255,7 @@ function enter(e){
  quiet=false;active=true;$('menu').hidden=true;canvas.focus();
  if(!touchDevice)mouseLock();
  soundInit();sync();lastTime=performance.now();
- if(!started)hint(touchDevice?'Tap the camera to frame the fawn · Open the book for clues':'WASD to walk　·　G camera　·　J journal　·　E interact　·　Esc pause',6000);
+ if(!started)hint(touchDevice?'Tap the camera to frame the fawn · Open the book for clues':'WASD to walk　·　G camera　·　J journal　·　M map　·　E interact　·　Esc pause',6000);
  started=true;
 }
 $('enter').onclick=enter;
@@ -2044,6 +2276,13 @@ document.addEventListener('pointerlockchange',()=>{
 });
 window.addEventListener('keydown',e=>{
  if(photoControls(e))return;
+ if(e.code==='KeyM'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&$('boot').hidden){
+   e.preventDefault();if(e.repeat)return;
+   if(!$('modal').hidden&&!$('journal').hidden){closePanel();return}
+   returnFromMap=active;if(active)pause();
+   tab('journal');$('modal').hidden=false;$('menu').inert=true;
+   $('close').focus();$('modal').querySelector('.panel').scrollTop=0;return
+ }
  if(e.code==='Escape'||e.code==='KeyP'){
    if(!e.repeat){if(!$('modal').hidden)closePanel();else if(active)pause();else if(e.code==='KeyP')enter()}
    return
