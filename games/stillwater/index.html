@@ -269,6 +269,8 @@ kbd{font:600 11px Arial;border:1px solid #fffc;border-radius:5px;padding:3px 5px
 <div class="tabs"><button data-tab="visuals" class="on">Graphics</button><button data-tab="controls">Controls</button><button data-tab="journal">Trail log</button></div>
 <section id="visuals">
 <label>Quality<select id="quality"><option value="0">Low</option><option value="1">Balanced</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+<label>Anti-aliasing<select id="aa" aria-label="Anti-aliasing"><option value="0">Off</option><option value="1">FXAA</option><option value="2">SSAA + FXAA</option></select></label>
+<p class="note" id="aaNote"></p>
 <label><span>Render scale</span><input type="range" id="scale" min="40" max="125" step="5"><output id="sc"></output></label>
 <label><span>Field of view</span><input type="range" id="fov" min="50" max="95"><output id="fo"></output></label>
 <label>Light shafts<input type="checkbox" id="shafts"></label>
@@ -356,10 +358,11 @@ const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,b)=
 const info=gl.getExtension('WEBGL_debug_renderer_info');
 const software=!!info&&/SwiftShader|llvmpipe|Software Rasterizer|Basic Render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
 const mobile=matchMedia('(pointer:coarse)').matches,weak=software||mobile||/CrOS/.test(navigator.userAgent)||(navigator.hardwareConcurrency||4)<=4;
-const presets=[ [65,false,false,false,1420,1536,0.32,22], [85,true,true,false,1920,2048,.45,34],[100,true,true,false,2640,3072,.56,45],[100,true,true,true,4096,4096,.72,64] ];
-let cfg={quality:weak?0:2,scale:weak?65:100,shafts:!weak,reflect:!weak,tracing:false,frames:false,sound:true,sense:85,bob:true,fov:66};
+const presets=[ [75,false,false,false,1420,1536,0.32,22], [100,true,true,false,1920,2048,.45,34],[100,true,true,false,2640,3072,.56,45],[100,true,true,true,4096,4096,.72,64] ];
+let cfg={quality:weak?0:2,scale:weak?75:100,aa:1,shafts:!weak,reflect:!weak,tracing:false,frames:false,sound:true,sense:85,bob:true,fov:66};
 let found=new Set();
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('sw-settings-v1')));found=new Set(JSON.parse(localStorage.getItem('sw-log-v1'))||[])}catch{}
+if(![0,1,2].includes(cfg.aa))cfg.aa=1;
 function save(){try{localStorage.setItem('sw-settings-v1',JSON.stringify(cfg));localStorage.setItem('sw-log-v1',JSON.stringify([...found]))}catch{}}
 const sun=unit([.43,.353,-1]),up=[0,1,0],sx=unit(cross(up,sun)),sy=cross(sun,sx);
 let t=0,active=false,started=false,quiet=false,wet=0,lastTime=0,under=false;
@@ -679,22 +682,22 @@ function ground(){
   land.upload();coarse.upload();
 }
 // Tapered branches and flared, irregular trunks.
-function wood(m,a,b,r,s,side=6,color=[1,1,1],trunk=false){
+function wood(m,a,b,r,s,side=6,color=[1,1,1],trunk=false,material=1){
   const axis=sub(b,a),len=hypot(...axis),dir=unit(axis),xx=unit(cross(dir,abs(dir[0])<.9?[1,0,0]:up)),zz=cross(dir,xx);
-  let off=R(0,5),ph=R(0,TAU),last,loops=trunk?[0,.026,.058,.155,.43,.74,1]:[0,1];
+  let off=material===1?R(0,5):0,ph=trunk||material===1?R(0,TAU):0,last,loops=trunk?[0,.026,.058,.155,.43,.74,1]:[0,1];
   for(let h of loops){
     let cen=add(a,mul(axis,h)),rad=lerp(r,s,h);
     if(trunk){cen[0]+=.23*sin(h*6)*min(1,r*2);cen[2]+=.23*sin(h*5)*min(1,r*2)}
     let idx=m.n;
     for(let j=0;j<=side;j++){
       let angle=TAU*j/side,nn=add(mul(xx,cos(angle)),mul(zz,sin(angle))),bulge=trunk?(1+(.47+.24*sin(angle*5+ph))*exp(-h*40)+.05*sin(3*angle+ph+h*9)):1;
-      m.vertex(add(cen,mul(nn,rad*bulge)),nn,j/side*max(1,Math.round(r*4)),off-len*h*.64,1,mul(color,trunk?lerp(.46,1,smooth(0,.075,h)):1));
+      m.vertex(add(cen,mul(nn,rad*bulge)),nn,j/side*max(1,Math.round(r*4)),off-len*h*.64,material,mul(color,trunk?lerp(.46,1,smooth(0,.075,h)):1));
       if(j&&h)m.quad(last+j-1,last+j,idx+j-1,idx+j)
     }
     last=idx;
   }
   if(s>.026){
-    let k=m.n;m.vertex(b,dir,0,0,8,[.51,.35,.21]);for(let j=0;j<side;j++)m.tri(last+j,last+j+1,k)
+    let k=m.n;m.vertex(b,dir,0,0,8,material===13?[.48,.29,.092]:[.51,.35,.21]);for(let j=0;j<side;j++)m.tri(last+j,last+j+1,k)
   }
 }
 function ellipsoid(m,p,sz,col,mat=8,div=6,rot=0,jag=0){
@@ -1052,6 +1055,15 @@ out vec4 result;
 vec3 tile(vec2 q,vec2 origin){
  return texture(groundTex,.5*(origin+.012+.976*(1.-abs(mod(q,2.)-1.)))).rgb;
 }
+
+vec3 brass(vec3 albedo,vec3 N,vec3 V){
+ vec3 ray=reflect(-V,N);
+ float sheen=pow(1.-clamp(dot(N,V),0.,1.),3.);
+ float skyLight=smoothstep(-.38,.62,ray.y);
+ float band=pow(max(0.,dot(ray,normalize(vec3(-.66,.12,.74)))),12.);
+ float highlight=pow(max(0.,dot(ray,sun)),42.)*lightAt(p+N*.037);
+ return albedo*(.42+.43*skyLight+.21*sheen)+vec3(1.,.83,.52)*(.35*band+.51*highlight);
+}
 void main(){
  if(pass==1&&p.y<-.14)discard;
  vec3 base=c,N=normalize(n);float trans=0.;
@@ -1077,6 +1089,7 @@ void main(){
  float sunlit=lightAt(p+N*.06);
  vec3 amb=vec3(.477,.551,.615)*(.74+.26*N.y);
  vec3 col=base*(amb+vec3(1.33,1.12,.73)*sunlit*(trans>0.?trans+.25*max(0.,dot(N,sun)):pow(max(0.,dot(N,sun)),.8)));
+ if(m==13)col=brass(c,N,normalize(-delta));
  col=mix(col,fogColor(delta/max(dist,.01)),1.-exp(-.0077*max(0.,dist-3.)));
  result=vec4(col,m==12?33./255.:1.);
 }
@@ -1107,6 +1120,15 @@ float shadow(vec3 P,vec3 N){
  float bias=.00015+.00026*(1.-abs(dot(N,sun)));
  vec4 v=step(vec4(proj.z-bias),vec4(texture(shadowMap,uv).r,textureOffset(shadowMap,uv,ivec2(1,0)).r,textureOffset(shadowMap,uv,ivec2(0,1)).r,textureOffset(shadowMap,uv,ivec2(1,1)).r));
  return mix(mix(v.x,v.y,f.x),mix(v.z,v.w,f.x),f.y);
+}
+
+vec3 brass(vec3 albedo,vec3 N,vec3 V){
+ vec3 ray=reflect(-V,N);
+ float sheen=pow(1.-clamp(dot(N,V),0.,1.),3.);
+ float skyLight=smoothstep(-.38,.62,ray.y);
+ float band=pow(max(0.,dot(ray,normalize(vec3(-.66,.12,.74)))),12.);
+ float highlight=pow(max(0.,dot(ray,sun)),42.)*lightAt(p+N*.037);
+ return albedo*(.42+.43*skyLight+.21*sheen)+vec3(1.,.83,.52)*(.35*band+.51*highlight);
 }
 void main(){
  if(pass==1&&p.y<-.025)discard;
@@ -1164,7 +1186,7 @@ void main(){
    vec3 dx=dFdx(p),dy=dFdy(p),a=cross(dy,N),b=cross(N,dx);
    float det=dot(dx,a),h=dot(base,vec3(.3,.57,.13));
    vec3 grad=sign(det)*(dFdx(h)*a+dFdy(h)*b);
-   N=normalize(N-clamp(grad*(m==1?.019:.012)/max(abs(det),.000001),vec3(-.48),vec3(.48))*(1.-smoothstep(8.,24.,dist)));
+   N=normalize(N-clamp(grad*(m==1?.010:.009)/max(abs(det),.000001),vec3(-.48),vec3(.48))*(1.-smoothstep(8.,24.,dist)));
  }
  float light=shadow(p,N),ndl=max(0.,dot(sun,N));
  float bounce=.72+.28*N.y;
@@ -1177,6 +1199,7 @@ void main(){
  vec3 direct=vec3(1.53,1.20,.73)*light*(leaf?(.38*ndl+trans):pow(ndl,.79));
  float glint=spec*pow(max(0.,dot(N,normalize(sun-d))),19.)*light;
  vec3 col=(base*(amb+direct)+vec3(1.,.89,.68)*glint)*ao;
+ if(m==13)col=brass(c,N,-d);
  if(p.y<0.){
    float wav=abs(noise(p.xz*3.+time*.57)-noise(p.zx*3.8-time*.42));
    col*=1.+1.42*(1.-smoothstep(0.,.082,wav))*exp(p.y*.24);
@@ -1282,12 +1305,12 @@ void main(){
  float z=depth(uv)*len,dist=z;
  float sunDot=max(0.,dot(d,sun)),jitter=hash(gl_FragCoord.xy);
  vec3 col=texture(image,uv).rgb;
- vec2 px=.59/size;
- vec3 a=texture(image,uv-px).rgb,b=texture(image,uv+px).rgb;
- vec3 c=texture(image,uv+vec2(px.x,-px.y)).rgb,e=texture(image,uv-vec2(px.x,-px.y)).rgb;
- vec3 adj=.25*(a+b+c+e);
- float edge=smoothstep(.13,.48,length(abs(a-b)+abs(c-e)));
- col=mix(col,adj,.43*edge);
+
+
+
+
+
+
  float hit=-eye.y/d.y;
  if(hit>0.&&hit<z&&hit<140.){
    vec3 P=eye+hit*d;
@@ -1339,17 +1362,58 @@ void main(){
      col+=vec3(1.,.82,.56)*(.18*pow(sunDot,42.)+1.1*pow(sunDot,1900.))*visible;
    }
  }
- // Gentle film curve, fine grain, highlight rolloff and peripheral falloff.
+ // Gentle film curve, highlight rolloff and peripheral falloff.
  col*=1.18;
  col=mix(col,1.-.26*exp(-max(col-.74,vec3(0.))*3.85),step(vec3(.74),col));
  col=smoothstep(vec3(-.094),vec3(1.064),col);
  col*=1.-.17*dot(tex-.5,tex-.5)*2.;
  if(wet)col=mix(col,col*.78+vec3(drop.z*.62),drop.a);
- col+=(jitter-.5)*.009;
+
  result=vec4(col,1.);
 }
 `;
+const edgeFS=`#version 300 es
+precision highp float;
+precision highp sampler2D;
+uniform sampler2D finished;
+uniform vec2 invSize;
+in vec2 tex;
+out vec4 result;
 
+// Perform edge detection in display space. Species IDs stay in the original buffer.
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+float luma(vec2 pos){return lum(textureLod(finished,pos,0.).rgb);}
+void main(){
+ vec2 X=vec2(invSize.x,0.),Y=vec2(0.,invSize.y);
+ vec3 center=textureLod(finished,tex,0.).rgb;
+ float m=lum(center),n=luma(tex+Y),s=luma(tex-Y),w=luma(tex-X),e=luma(tex+X);
+ float lo=min(m,min(min(n,s),min(w,e)));
+ float hi=max(m,max(max(n,s),max(w,e))),contrast=hi-lo;
+ if(contrast<max(.032,hi*.088)){result=vec4(center,1.);return;}
+ float nw=luma(tex-X+Y),ne=luma(tex+X+Y),sw=luma(tex-X-Y),se=luma(tex+X-Y);
+ float dh=abs(nw+sw-2.*w)+2.*abs(n+s-2.*m)+abs(ne+se-2.*e);
+ float dv=abs(nw+ne-2.*n)+2.*abs(w+e-2.*m)+abs(sw+se-2.*s);
+ bool horizontal=dh>=dv;
+ vec2 normal=horizontal?Y:X,tangent=horizontal?X:Y;
+ float a=horizontal?n:e,b=horizontal?s:w;
+ if(abs(b-m)>abs(a-m)){a=b;normal=-normal;}
+ float mid=(a+m)*.5,limit=max(.002,abs(a-m)*.25);
+ vec2 edge=tex+normal*.5;
+ float left=1.,right=1.,dl=luma(edge-tangent)-mid,dr=luma(edge+tangent)-mid;
+ for(int i=0;i<6;i++){
+   if(abs(dl)>=limit&&abs(dr)>=limit)break;
+   float stepPx=i<2?1.:i<4?1.5:3.;
+   if(abs(dl)<limit){left+=stepPx;dl=luma(edge-tangent*left)-mid;}
+   if(abs(dr)<limit){right+=stepPx;dr=luma(edge+tangent*right)-mid;}
+ }
+ float amount=.5-min(left,right)/(left+right);
+ float nearDelta=left<right?dl:dr;
+ if(nearDelta*(m-mid)>=0.||abs(nearDelta)<limit)amount=0.;
+ float area=(2.*(n+s+e+w)+nw+ne+sw+se)/12.;
+ float subpixel=smoothstep(.04,.95,abs(area-m)/contrast);
+ amount=max(amount,.68*subpixel*subpixel);
+ result=vec4(textureLod(finished,tex+normal*amount,0.).rgb,1.);
+}`;
 function program(v,f){
  let p=gl.createProgram();
  for(let [type,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
@@ -1396,7 +1460,7 @@ function target(w,h,mode=0){
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Framebuffer unavailable');
  return {w,h,color,depth,bind,free(){gl.deleteTexture(depth);gl.deleteTexture(color);gl.deleteFramebuffer(fb)}}
 }
-let scene,simpleScene,post,cast,sky,path,main,mirror,shadow,atlas={},voxel,history=[],samples=0,cam={},rip=[0,0,100];
+let resolveEdges,finished,scene,simpleScene,post,cast,sky,path,main,mirror,shadow,atlas={},voxel,history=[],samples=0,cam={},rip=[0,0,100];
 const tri=()=>{gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)};
 function volume(){
  let data=new Uint8Array(192*192*24*4);
@@ -1467,7 +1531,13 @@ function resize(){
  if(!scene)return;updateView();
  const p=presets[cfg.quality],s=min(devicePixelRatio,2,p[4]/max(innerWidth,innerHeight))*cfg.scale/100;
  let w=canvas.width=max(4,floor(innerWidth*s)),h=canvas.height=max(4,floor(innerHeight*s));
- setFrame();main?.free();mirror?.free();main=target(w,h);mirror=target(max(4,floor(w*p[6])),max(4,floor(h*p[6])));
+ // Cap the higher-resolution scene on large screens and mobile GPUs.
+ const maxSide=min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+ const factor=cfg.aa===2?max(1,min(2,maxSide/max(w,h),sqrt((weak?3500000:8400000)/(w*h)))):1;
+ const rw=floor(w*factor),rh=floor(h*factor);
+ setFrame();main?.free();mirror?.free();finished?.free();
+ main=target(rw,rh);mirror=target(max(4,floor(w*p[6])),max(4,floor(h*p[6])));
+ finished=cfg.aa?target(rw,rh,1):null;aaLabel();
  if(!shadow||shadow.w!==p[5]){
    shadow?.free();shadow=target(p[5],p[5],2);
    cam={...atlas,shadeCenter,sx,sy,sun,time:0,lens:1,aspect:w/h};
@@ -1477,7 +1547,7 @@ function resize(){
 function render(){
  axes();
  const w=canvas.width,h=canvas.height;
- cam={...atlas,shadeCenter,foot:body,brush,sx,sy,sun,shadowMap:shadow.depth,pcf:shadow.w,time:t,eye,U:right,V:vert,F:forward,lens:Math.tan(fov*PI/360),aspect:w/h,pointSize:h*.01};
+ cam={...atlas,shadeCenter,foot:body,brush,sx,sy,sun,shadowMap:shadow.depth,pcf:shadow.w,time:t,eye,U:right,V:vert,F:forward,lens:Math.tan(fov*PI/360),aspect:w/h,pointSize:main.h*.01};
  if((shadowDirty&&queue.length===0)||hypot(body[0]-shadeCenter[0],body[2]-shadeCenter[2])>43){
    shadeCenter=[...body];cam.shadeCenter=shadeCenter;shadowDirty=false;shadow.bind();drawScene(2)
  }
@@ -1491,9 +1561,14 @@ function render(){
  if(refl){mirror.bind();drawScene(1)}
  main.bind();drawScene(0);
  if(gear&&active&&(queuedShot||clock-lastScan>.20))meter();
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
- post({...cam,depthTex:main.depth,image:main.color,mirrorImage:mirror.color,reflection:refl,under,wet:wet>0,shafts:cfg.shafts?[12,19,32,52][cfg.quality]:0,size:[w,h],ripple:rip});
- tri();if(active&&queuedShot){try{expose()}catch(error){queuedShot=false;console.error(error);hint('Could not capture this frame. Please try again.')}}
+ if(finished)finished.bind();else{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)}
+ post({...cam,depthTex:main.depth,image:main.color,mirrorImage:mirror.color,reflection:refl,under,wet:wet>0,shafts:cfg.shafts?[12,19,32,52][cfg.quality]:0,size:[main.w,main.h],ripple:rip});
+ tri();
+ if(finished){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
+  resolveEdges({finished:finished.color,invSize:[1/w,1/h]});tri()
+ }
+ if(active&&queuedShot){try{expose()}catch(error){queuedShot=false;console.error(error);hint('Could not capture this frame. Please try again.')}}
 }
 function makePine(img){
  let c=document.createElement('canvas');c.width=384;c.height=1024;let ctx=c.getContext('2d');
@@ -1513,7 +1588,7 @@ async function init(){
 
  wildProgram=program(vs,wildFS);readProgram=program(screenVS,readFS);scanBuffer=target(samplesWide,samplesTall,1);
  buildThumbs();await stored;
- scene=program(vs,sceneFS);simpleScene=program(vs,quickFS);cast=program(vs,depthFS);sky=program(screenVS,skyFS);post=program(screenVS,postFS);path=program(screenVS,pathFS);
+ scene=program(vs,sceneFS);simpleScene=program(vs,quickFS);cast=program(vs,depthFS);sky=program(screenVS,skyFS);post=program(screenVS,postFS);path=program(screenVS,pathFS);resolveEdges=program(screenVS,edgeFS);
  ground();await tick();forest();await tick();$('status').textContent='Filling the understory…';understory();
  let ns=new Uint8Array(256*256*4);for(let i=0;i<ns.length;i++)ns[i]=floor(R(0,256));
  atlas={groundTex:texture(imgs[0],0,0,false,false,true),flora:texture(imgs[1],0,0,false,false,true),farPine:texture(makePine(imgs[1]),0,0,false,false,true),aoMap:texture(ao),noiseTex:texture(ns,256,256,false,true),wetMap:texture(null,8,8)};
@@ -2497,13 +2572,14 @@ function tone(hz,length,gain,delay=0){
  o.connect(g);g.connect(filter);o.start(at);o.stop(at+length+.04)
 }
 function bells(){
- [523.25,659.25,784,987.77,1046.5].forEach((v,i)=>{tone(v,2.5,.049,i*.118);tone(v*2.01,1.12,.01,i*.118)})
+ [523.25,659.25,784,987.77,1046.5].forEach((v,i)=>{tone(v,2.5,.021,i*.118);tone(v*2.0045,1.12,.01,i*.118)})
 }
 function extras(m){
  for(let i=0;i<5;i++){
    let x=.36+i*.113,swing=sin(t*2.4+i)*.011+sin((clock-ringAt)*(4+i)+i)*.115*exp(-2*(clock-ringAt));
    let a=add(chime,[x,2.12,0]),b=add(a,[swing,-.6+i*.068,swing*.5]);
-   wood(m,a,b,.032,.032,6,[1.77,1.47,.84]);ellipsoid(m,b,[.041,.049,.041],[.79,.48,.2],8,5)
+   wood(m,a,b,.032,.032,20,[.93,.664,.261],false,13);
+   ellipsoid(m,b,[.037,.043,.037],[.71,.41,.152],13,16)
  }
  if(clock<skipAt||clock-skipAt>1.65||!skipFrom)return;
  let u=(clock-skipAt)/.42,k=floor(u),v=u-k,r=1.76+u*1.73;
@@ -2881,9 +2957,12 @@ function photoControls(e){
 }
 
 let dragging=null,stickID=null,lockUsed=false,touchDevice=mobile;
+function aaLabel(){
+ $('aaNote').textContent=cfg.aa===2&&main?'Supersampling at '+main.w+' × '+main.h+' with FXAA. Uses more GPU power.':cfg.aa?'Smooths edges in the game and saved photos.':'Edge smoothing is off.'
+}
 function sync(){
  updateView();
- for(let name of ['scale','quality','fov','sense','reflect','shafts','tracing','frames','bob']){
+ for(let name of ['aa','scale','quality','fov','sense','reflect','shafts','tracing','frames','bob']){
    if(typeof cfg[name]==='boolean')$(name).checked=cfg[name];else $(name).value=cfg[name]
  }
  $('speaker').setAttribute('href',cfg.sound?'#volume':'#muted');$('sound').setAttribute('aria-pressed',cfg.sound);
@@ -2893,12 +2972,12 @@ function sync(){
 function lightingLabel(){
  $('ptNote').textContent=cfg.tracing?(samples<112?'Tracing indirect light · '+floor(samples/112*100)+'%':'Indirect light ready · 112 samples per voxel'):'Optional diffuse lighting on a 3D grid. Ultra enables it. Choose Low on slower devices.'
 }
-for(let name of ['scale','quality','fov','sense','reflect','shafts','tracing','frames','bob']){
+for(let name of ['aa','scale','quality','fov','sense','reflect','shafts','tracing','frames','bob']){
  $(name).oninput=e=>{
     let el=e.target;cfg[name]=el.type==='checkbox'?el.checked:+el.value;
     if(name==='quality')[cfg.scale,cfg.shafts,cfg.reflect,cfg.tracing]=presets[cfg.quality];
     if(name==='fov')fov=cfg.fov;
-    if(name==='scale'||name==='quality')scheduleResize();sync();save()
+    if(name==='aa'||name==='scale'||name==='quality')scheduleResize();sync();save()
  }
 }
 let atlasBase,returnFromMap=false;
