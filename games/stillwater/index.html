@@ -408,6 +408,7 @@ function patchFloor(d){
  }
  strip(land,-128,-128,513,.5);strip(coarse,-128,-128,257,1);
  for(let t of tiles.values())if(t.mesh)strip(t.mesh,t.x,t.z,33,1);
+ for(let [id,m] of thickets)if(abs(d.x-m.x)<6+d.r&&abs(d.z-m.z)<6+d.r){releaseFloor(m);thickets.delete(id);coverKey=''}
  shadowDirty=rebuildLight=true
 }
 function saveLandscape(){
@@ -892,13 +893,399 @@ function addOutposts(){
 const tiles=new Map();
 let queue=[],lastTile='',outerBatches=[],shadeCenter=[0,0,0],shadowDirty=false;
 function freeMesh(m){if(m.vao){gl.deleteVertexArray(m.vao);gl.deleteBuffer(m.buf);gl.deleteBuffer(m.elem)}}
+function stemLeaves(m,x,y,z,p){
+ let theta=x*14.27+z*19.3;
+ for(let i=0;i<3;i++){
+  let f=.14+i*.134,a=theta+i*2.4,w=.011+.012*(.5+.5*sin(a)),r=.108+.055*cos(a);
+  let u=cos(a),v=sin(a),X=lerp(x,p[0],f),Y=lerp(y,p[1],f),Z=lerp(z,p[2],f);
+  let n=[-.37*u,.93,-.37*v],k=m.n;
+  m.vertex([X,Y,Z],n,0,0,8,[.113,.221,.052]);
+  for(let b of [-1,1])m.vertex([X+.41*r*u-b*v*w,Y+.055,Z+.41*r*v+b*u*w],n,0,0,8,[.201,.369,.081]);
+  m.vertex([X+r*u,Y+.094-.067*f,Z+r*v],n,0,0,8,[.284,.416,.093]);m.quad(k,k+1,k+2,k+3)
+ }
+}
+function daisy(m,x,y,z,p,c){
+ stemLeaves(m,x,y,z,p);
+ let [X,Y,Z]=p,theta=X*11.322+Z*16.7,L=.05+.014*cos(theta*2),tilt=.36*sin(theta),g=m.n;
+ m.vertex([X,Y+.012,Z],up,0,0,8,[.897,.513,.055]);
+ for(let j=0;j<8;j++){
+   let a=theta+j*PI/4,u=cos(a),v=sin(a),k=m.n;
+   let rise=.15+.11*cos(a*2)+tilt*u,nn=[-rise*u,.96,-rise*v];
+   for(let [d,w,h] of [[.19,.087,0],[.75,.301,.004],[.968,.132,.007]]){
+     let t=d*L;
+     for(let b of [-1,1])m.vertex([X+u*t-b*v*w*L,Y+.003+h+t*rise,Z+v*t+b*u*w*L],nn,0,0,8,d<.2?[.94,.556,.053]:c)
+   }
+   m.quad(k,k+1,k+2,k+3);m.quad(k+2,k+3,k+4,k+5);
+   m.tri(g,k,k+1);m.tri(g,k+1,g+1+6*((j+1)%8))
+ }
+}
+function lowGrass(m,x,y,z,H,tint){
+ let a=x*37.2+z*8.5;
+ for(let k=0;k<5;k++){
+   a+=2.4;
+   let u=cos(a),v=sin(a),n=[.47*u,.866,.47*v],h=H*(.84+.34*sin(3*a)),w=h*.068,j=m.n;
+   m.vertex([x-w*v,y-.021,z+w*u],n,0,0,18,[.125,.182,.058]);
+   m.vertex([x+w*v,y-.021,z-w*u],n,0,0,18,[.125,.182,.058]);
+   m.vertex([x+h*u*.68,y+h,z+h*v*.68],n,0,h,18,tint);m.tri(j,j+1,j+2)
+ }
+}
+
+// Static cover at the scale of a hillside. All variation is anchored to world positions.
+const thickets=new Map();
+let sproutMesh=null;
+function sapling(m,x,y,z,h){
+ const tip=[x+R(-.08,.08)*h,y+h,z+R(-.08,.08)*h],p=[x,y-.1,z];
+ wood(m,p,tip,.024*h,.006,5,[.79,.73,.65]);
+ let a=R(0,6),tone=R(.86,1.3);
+ for(let j=0;j<18;j++){
+   let k=(j+R(.2,.8))/18,f=.1+.87*k,q=a+j*2.4;
+   let l=h*(.08+.26*(1-k))*R(.72,1.16),w=l*1.18;
+   leaf(m,add(p,mul(sub(tip,p),f)),[l*cos(q),l*(k*.72+R(-.28,.1)),l*sin(q)],[-w*sin(q),w*R(-.34,.34),w*cos(q)],3,[tone*.85,tone,tone*.86],-.063*l,2)
+ }
+}
+function blowdown(x,y,z,shadows){
+ let a=R(0,TAU),dx=cos(a),dz=sin(a),L=R(2.2,6.6),r=R(.145,.365);
+ let X=x+dx*L,Z=z+dz*L,Y=terrain(X,Z);
+ if(Y<.04||abs(Y-y)>1.8)return;
+ for(let i=0;i<=6;i++){
+  let d=i*L/6,u=x+dx*d,v=z+dz*d;
+  if(trail(u,v)<1.07||abs(terrain(u,v)-lerp(y,Y,i/6))>r*1.35||trees.some(b=>hypot(b[0]-u,b[2]-v)<b[3]+r))return;
+ }
+ let m=cell(x,z,7),p=[x,y+r*.48,z],end=[X,Y+r*.4,Z],v=sub(end,p),bark=[.84,.82,.71];
+ wood(m,p,end,r,r*.65,10,bark);
+ let start=m.n;m.vertex(p,unit(mul(v,-1)),0,0,8,[.29,.186,.104]);
+ for(let k=0;k<10;k++)m.tri(start,start-23+k,start-22+k);
+ for(let k=0;k<9;k++){
+   let f=R(.04,.96),q=add(p,mul(v,f)),b=k%2?-1:1;
+   if(k%3===0)wood(m,q,add(q,[-dz*b*r*2.1,R(.33,.65),dx*b*r*2.1]),r*.32,.015,5,bark);
+   let w=r*(1-.35*f);
+   if(R()<.86)ellipsoid(m,add(q,[0,.92*w,0]),[R(.26,.65),w*.24,w*.67],[.22,.315,.104],8,6,a,.24)
+ }
+ // Closely spaced trunk sections also support the player's feet.
+ let steps=Math.ceil(L/(r*.73));
+ for(let j=0;j<=steps;j++){
+   let f=j/steps,q=add(p,mul(v,f)),w=r*(1-.35*f);
+   obstacles.push([q[0],q[2],w,q[1]+w,null,true]);
+   if(j%3===0)shadows.push([q[0],q[2],r*2.8,.65])
+ }
+}
+function woodlandTile(t){
+ let shade=t.contacts=[],district=fb(t.x*.012+9,t.z*.012),stonesHere=0;
+ // The first two passes in fillTile retain the saved landscape's original trees and rocks.
+ for(let [x,y,z,r,h] of trees)shade.push([x,z,.84+3.6*r,.98]);
+ for(let [x,y,z,r] of stones)shade.push([x,z,1.84*r,.94]);
+ random=rand(Math.imul(412831,t.i)^Math.imul(731321,t.j)^5669);
+ // Small stands interspersed with fern banks, rocky shelves and quiet openings.
+ for(let n=0;n<76;n++){
+   let x=t.x+R(0,32),z=t.z+R(0,32);
+   if(hypot(x,z)<131||trail(x,z)<.87)continue;
+   let y=terrain(x,z);if(y<.1)continue;
+   let meadow=prairieAt(x,z),mountain=y>65,stream=y<2.7,cover=noise(x*.077,z*.077),woods=fb(x*.014,z*.014)>.39;
+   let slope=terrain(x+.83,z)-y,rise=terrain(x,z+.83)-y;
+   if(!meadow&&stonesHere<3&&n<15&&trail(x,z)>3.6&&
+      (mountain||abs(slope)+abs(rise)>.75||district>.54&&R()<.32)&&
+      !outposts.some(o=>hypot(x-o[1],z-o[2])<10)){
+    stonesHere++;
+    let h=R(.69,mountain?3.7:2.49),a=Math.atan2(slope,-rise);
+    for(let k=0;k<9;k++){
+      let d=k===0?0:R(-1.94,1.94)*h,b=R(-.62,.62)*h,X=x+cos(a)*d-sin(a)*b,Z=z+sin(a)*d+cos(a)*b,r=h*(k?R(.13,.79):1);
+      if(terrain(X,Z)<.12||trail(X,Z)<r+1.21)continue;
+      rock(X,Z,r);shade.push([X,Z,1.89*r,.84])
+    }
+    continue
+   }
+   if(y>83||meadow||!stream&&cover<.22)continue;
+   if(n<9&&woods&&y<64&&R()<.45)blowdown(x,y,z,shade);
+   let stand=n%5===1&&y<72&&trail(x,z)>1.6;
+   let shrub=stream||cover>.58||n%4===0;
+   let kMax=stand?3:shrub?3:4;
+   for(let j=0;j<kMax;j++){
+    let X=x+(j?R(-1.86,1.86):0),Z=z+(j?R(-1.86,1.86):0),Y=terrain(X,Z);
+    if(Y<.03||trail(X,Z)<(stand?1.32:.76)||Y>80)continue;
+    let size=R(.54,1.35)*(mountain?.67:stream?1.33:1);
+    if(stand){
+     let h=size*R(1.24,3.45);sapling(cell(X,Z,6),X,Y,Z,h);shade.push([X,Z,h*.51,.78])
+    }else if(shrub){
+     bush(X,Z,size*1.11);shade.push([X,Z,size*1.19,.58])
+    }else if(j<2){
+     fern(X,Z,size);shade.push([X,Z,size,.46])
+    }
+   }
+ }
+}
+function barkSpurs(m,a,b,r,x,z){
+ let prev=random;random=rand(floor(5031+x*813+z*2007));
+ for(let j=0;j<6;j++){
+   let f=R(.056,.44),q=add(a,mul(sub(b,a),f)),angle=R(0,TAU),len=R(.28,1.52);
+   q[0]+=.23*sin(f*6)*min(1,r*2);q[2]+=.23*sin(f*5)*min(1,r*2);
+   wood(m,q,add(q,[cos(angle)*len,R(-.23,.59),sin(angle)*len]),r*R(.106,.23),.009,4,[.79,.76,.69])
+ }
+ random=prev
+}
+// Meadow seed heads are visible beyond the near blade layer. The same bands tint the ground.
+function grassBanks(t){
+ if(hypot(t.x+16+407,t.z+16-62)>201&&hypot(t.x+16-105,t.z+16-587)>127)return;
+ for(let i=0;i<228;i++){
+   let x=t.x+R(0,32),z=t.z+R(0,32);
+   if(!prairieAt(x,z)||trail(x,z)<.83)continue;
+   let y=terrain(x,z),f=noise(x*.084,z*.084);
+   if(y<.08||f<.18)continue;
+   let w=R(1.3,2.66),h=R(.37,.78)*(.43+f),a=R(0,PI),m=cell(x,z,6);
+   let color=[.59+f*.46,.79+f*.12,.56+f*.072];
+   for(let v=0;v<2;v++,a+=1.57)leaf(m,[x,y-.095,z],[.16,h,.03],[cos(a)*w,0,sin(a)*w],6,color)
+ }
+}
+function bloomDrift(m,X,Z,field,rain,c){
+ let N=field?5:rain>.53?2:1;
+ for(let k=0;k<N;k++){
+  let x=X+R(0,10),z=Z+R(0,10),[h,d]=floorSample(x,z);
+  if(h<.21||h>63||d<.86||!field&&noise(x*.087,z*.087)<.4)continue;
+  let color=k%3===0?[.82,.76,.58]:k%3===1?c:[.379,.258,.78],offset=R(0,TAU);
+  for(let j=0;j<(field?9:5);j++){
+   let r=R(.13,1.68),a=j*2.4+offset,U=x+r*cos(a),V=z+r*sin(a),[Y,D]=floorSample(U,V);
+   if(Y<.05||D<.69)continue;
+   if(k%3===0)flowers(U,V,color);
+   else spikes(m,U,Y,V,R(.43,.86)*(field?1.17:.88),color)
+  }
+ }
+}
+function scree(m,X,Z){
+ for(let j=0;j<13;j++){
+   let x=X+R(0,10),z=Z+R(0,10),[y,d]=floorSample(x,z);
+   if(y<55||d<1||noise(x*.128,z*.128)<.44)continue;
+   let c=R(.52,1.06);
+   for(let k=0;k<9;k++){
+    let u=x+R(-1.3,1.3),v=z+R(-1.3,1.3),[Y,D]=floorSample(u,v),r=R(.032,k===0?.51:.238);
+    if(D<.77)continue;
+    ellipsoid(m,[u,Y-.08*r,v],[r,r*R(.51,.98),r*.84],[c,c*.94,c*.86],2,k?5:7,R(-.51,.51),.33)
+   }
+ }
+}
+
+// Sample the same two triangles as the visible ground, including on steep banks.
+function floorSample(x,z){
+ let t=tiles.get(floor(x/32)+','+floor(z/32));
+ if(!t?.heights)return [terrain(x,z),trail(x,z)];
+ let a=x-floor(x),b=z-floor(z),i=(floor(z)-t.z+1)*35+floor(x)-t.x+1;
+ function height(h){
+   return a+b<=1?h[i]*(1-a-b)+a*h[i+1]+b*h[i+35]:
+     h[i+36]*(a+b-1)+h[i+1]*(1-b)+h[i+35]*(1-a)
+ }
+ return [scars.has(escarpment(x,z))?terrain(x,z):height(t.heights),height(t.paths)]
+}
+function bladeFan(m,x,y,z,H,c,num,fan=1){
+ let turn=R(0,TAU),hue=R(.8,1.16),base=mul(c,hue*.46),bright=mul(c,hue*1.32);
+ for(let i=0;i<num;i++){
+   let a=turn+i*2.4,h=H*R(.58,1.14),w=R(.006,.016)*min(1,h*5)*fan,d=R(.11,.92)*h;
+   let dx=cos(a),dz=sin(a),X=x+.26*dx*d,Z=z+.26*dz*d;
+   let n=[dx*.45,.89,dz*.45],k=m.n;
+   m.vertex([X-dz*w,y-.034,Z+dx*w],n,0,0,18,base);
+   m.vertex([X+dz*w,y-.034,Z-dx*w],n,1,0,18,base);
+   m.vertex([X+dx*d*.28-dz*w*.58,y+h*.56,Z+dz*d*.28+dx*w*.58],n,0,h*.56,18,c);
+   m.vertex([X+dx*d*.28+dz*w*.58,y+h*.56,Z+dz*d*.28-dx*w*.58],n,1,h*.56,18,c);
+   m.vertex([X+dx*d,y+h-.33*d,Z+dz*d],n,.5,h,18,bright);
+   m.quad(k,k+1,k+2,k+3);m.tri(k+2,k+3,k+4)
+ }
+}
+function cattails(m,x,y,z){
+ let h=R(.78,1.48),u=R(-.14,.14),v=R(-.14,.14);
+ let p=[x,y-.08,z],b=[x+u,y+h,z];
+ wood(m,p,add(b,[0,.105,0]),.015,.005,4,[.33,.42,.147],false,8);
+ wood(m,add(b,[-.13*u,-.19,-.13*v]),b,.032,.029,7,[.289,.15,.083],false,8);
+ bladeFan(m,x,y,z,h*.76,[.32,.48,.124],8,1.13)
+}
+function spikes(m,x,y,z,H,c){
+ let dx=R(-.08,.08),dz=R(-.08,.08),b=[x+dx,y+H,z+dz];
+ wood(m,[x,y-.04,z],b,.008,.004,3,[.22,.43,.13],false,8);bloom(b);stemLeaves(m,x,y,z,b);
+ for(let j=0;j<16;j++){
+   let t=j/16,q=j*2.4,w=.055*(1-t*.65),u=cos(q),v=sin(q),k=m.n,h=H*(.58+.42*t);
+   let X=x+dx*h/H,Z=z+dz*h/H,N=[u*.71,.7,v*.71];
+   m.vertex([X,y+h,Z],N,0,0,8,mul(c,.52));
+   m.vertex([X+(u-v*.52)*w,y+h+.012,Z+(v+u*.52)*w],N,0,0,8,c);
+   m.vertex([X+(u+v*.52)*w,y+h+.012,Z+(v-u*.52)*w],N,0,0,8,c);
+   m.vertex([X+u*w*.77,y+h+.044*(1-.48*t),Z+v*w*.77],N,0,0,8,mul(c,1.26));
+   m.quad(k,k+1,k+2,k+3)
+ }
+}
+function litter(m,x,y,z,rot,r,c){
+ let k=m.n,u=cos(rot)*r,v=sin(rot)*r;
+ for(let [a,b,h] of [[-1,0,0],[-.12,.48,.06],[-.1,-.44,0],[.85,0,.18]]){
+   let X=x+u*a-v*b,Z=z+u*b+v*a;
+   m.vertex([X,floorSample(X,Z)[0]+.009+h*r,Z],up,0,0,8,c)
+ }
+ m.quad(k,k+1,k+2,k+3)
+}
+function forestFloor(i,j){
+ let m=new Mesh(),X=i*10,Z=j*10;m.x=X+5;m.z=Z+5;m.blooms=[];
+ let old=random;random=rand(Math.imul(i,374761393)^Math.imul(j,668265263)^9813);
+ sproutMesh=m;
+ try{
+ let dist=hypot(m.x,m.z),highland=floorSample(m.x,m.z)[0];
+ if(highland< -5.2||dist<45||dist>1039)return m;
+ let field=prairieAt(m.x,m.z),rain=noise(m.x*.039+12,m.z*.039),grassland=field||fb(m.x*.014,m.z*.014)<.39;
+ let tall=grassland||highland<3.5,scale=dist<116?.67:1;
+ let wild=[[.37,.296,.85],[.82,.35,.57],[1,.65,.16],[.96,.93,.75],[.51,.401,.98]][floor(4.999*noise(m.x*.023,m.z*.023))];
+ let color=field?[.371,.412,.157]:grassland?[.33,.5,.13]:rain>.53?[.23,.438,.157]:[.352,.461,.126];
+ let n=highland>87?56:field?518:tall?460:365;
+ for(let k=0;k<n*scale;k++){
+   let x=X+R(0,10),z=Z+R(0,10),[y,d]=floorSample(x,z);
+   if(y<-.24)continue;
+   let alpine=y>68,water=y<1.05;
+   let green=noise(x*.31,z*.31),lush=clamp(.13+green*.91+.25*(rain-.5)),edge=smooth(.34,1.19,d+.44*(green-.5));
+   if(d<.67||alpine&&k%4===0){
+     if(y>0&&R()<.44)ellipsoid(m,[x,y+.004,z],[R(.019,.089),R(.013,.043),R(.019,.073)],[.89,.81,.69],2,4,R(0,PI),.24);
+     continue
+   }
+   if(water&&y<.24&&green>.49&&k%3===0){cattails(m,x,y,z);continue}
+   if(y<0)continue;
+   if(!grassland&&!alpine&&k%5===1){
+    let c=R()<.62?[.39,.209,.094]:[.57,.363,.146];
+    for(let l=0;l<3;l++)litter(m,x+R(-.24,.24),y,z+R(-.24,.24),R(0,PI),R(.032,.086),mul(c,R(.54,1.24)))
+   }
+   if(y>88||alpine&&R()<.64||R()>(lush*.8+.34)*edge)continue;
+   let H=R(.12,.42)*(.42+lush)*(field?1.34:tall?1.19:1)*(alpine?.56:1)*(.48+.52*edge);
+   if(field||lush>.44){
+     let a=x*12+z*17,X=x+.17*cos(a),Z=z+.17*sin(a);
+     lowGrass(m,X,floorSample(X,Z)[0],Z,H*.66,color)
+   }
+   if(k%4!==1)bladeFan(m,x,y,z,H,color,5);
+   else{
+    let a=R(0,TAU),w=H*R(1.31,2.48);
+    for(let s=0;s<2;s++,a+=1.57)leaf(m,[x,y-.048,z],[H*.15,H*1.26,H*.13],[w*cos(a),0,w*sin(a)],6,field?[.872,.784,.486]:[.91,1.12,.84])
+   }
+   if(field&&H>.36&&k%4===0){
+    let tip=[x+.125,y+H*1.31,z+.06];
+    wood(m,[x,y,z],tip,.006,.003,3,[.61,.58,.245],false,8);
+    wood(m,tip,add(tip,[.065,.087,.02]),.014,.004,4,[.84,.71,.396],false,8)
+   }
+ }
+ // Pockets of contrasting foliage, with low spots left open between colonies.
+ for(let k=0;k<16*scale;k++){
+   let x=X+R(0,10),z=Z+R(0,10),[y,d]=floorSample(x,z);
+   if(y<.04||y>78||d<.91)continue;
+   let f=noise(x*.19-3,z*.19),a=R(0,TAU);
+   if(!field&&y<65&&f>.38&&k<10){
+    let size=R(.47,1.13)*(tall?.89:1.17);fern(x,z,size);
+    if(f>.59)fern(x+.23,z+.31,.63*size);
+    continue
+   }
+   if(f>.37&&(grassland||y<4||d<2.78||rain>.5||y>58)){
+    for(let l=0;l<(field?7:5);l++){
+      let u=x+R(-.85,.85),v=z+R(-.85,.85),[Y,D]=floorSample(u,v);
+      if(D<.67||Y<.025)continue;
+      if((k+l)%3===0&&Y<66)spikes(m,u,Y,v,R(.4,.86),wild);
+      else flowers(u,v,wild)
+    }
+   }else if(!field&&y<68){
+    let radius=R(.26,.53);
+    if(k%3===0){
+      let stem=R(.05,.12);
+      for(let n=0;n<5;n++){
+        let u=x+R(-.27,.27),v=z+R(-.27,.27),s=stem*R(.45,1.21),Y=floorSample(u,v)[0];
+        wood(m,[u,Y-.027,v],[u,Y+s,v],s*.18,s*.126,4,[.77,.647,.48],false,8);
+        ellipsoid(m,[u,Y+s,v],[s*.64,s*.37,s*.58],n%2?[.61,.296,.087]:[.73,.397,.113],8,7,0,.09)
+      }
+    }else{
+      for(let l=0;l<8;l++){
+       let q=a+l*2.4;
+       leaf(m,[x,y-.017,z],[cos(q)*radius,radius*R(.41,1.34),sin(q)*radius],[-sin(q)*radius*.92,0,cos(q)*radius*.92],4,[1.18,1.2,.88],.12,2)
+      }
+    }
+   }
+ }
+ // Exposed root flares and broken sticks sit on the actual hillside.
+ for(let ii=floor(X/32);ii<=floor((X+10)/32);ii++)for(let jj=floor(Z/32);jj<=floor((Z+10)/32);jj++){
+  let tile=tiles.get(ii+','+jj);
+  if(!tile?.parts)continue;
+  for(let [x,y,z,r] of tile.grove){
+    if(floor(x/10)!==i||floor(z/10)!==j)continue;
+    for(let u=0;u<6;u++){
+     let a=u*2.4+R(-.25,.25),L=R(2.18,4.7)*r,U=x+cos(a)*L,V=z+sin(a)*L;
+     let Q=x+.44*(U-x)+.051,W=z+.44*(V-z)-.044,mid=[Q,floorSample(Q,W)[0]+.086*r,W];
+     wood(m,[x,y+.96*r,z],mid,.66*r,.31*r,6,[.63,.7,.58]);
+     wood(m,mid,[U,floorSample(U,V)[0]-.044,V],.33*r,.014,5,[.67,.71,.62])
+    }
+  }
+ }
+ if(!field&&highland<68)for(let n=0;n<10;n++){
+  let x=X+R(0,10),z=Z+R(0,10),u=x+R(-.78,.78),v=z+R(-.72,.72),[Y,D]=floorSample(x,z);
+  if(Y<.15||D<.42)continue;
+  let Q=floorSample(u,v)[0],p=[x,Y+.023,z],b=[u,Q+.018,v];
+  wood(m,p,b,R(.012,.045),.008,5,[.92,.82,.68]);
+  wood(m,mul(add(p,b),.5),[u+.1,Q+.051,v+.171],.015,.005,4,[.73,.64,.53])
+ }
+ if(highland>49)scree(m,X,Z);else bloomDrift(m,X,Z,field,rain,wild);if(m.n)m.upload();
+ return m
+ }finally{random=old;sproutMesh=null}
+}
+
+
+let coverKey='',coverQueue=[],shadeKey='',floorOrigin=[0,0];
+const floorAO=document.createElement('canvas');floorAO.width=floorAO.height=768;
+function updateDapple(x,z,force){
+ let a=floor(x/24),b=floor(z/24),id=a+','+b;
+ if(!force&&id===shadeKey)return;
+ shadeKey=id;floorOrigin=[24*a+12,24*b+12];
+ let g=floorAO.getContext('2d');
+ g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle='white';g.fillRect(0,0,768,768);
+ g.setTransform(6,0,0,6,384-floorOrigin[0]*6,384-floorOrigin[1]*6);
+ for(let t of tiles.values())if(t.parts&&t.contacts&&abs(t.x+16-floorOrigin[0])<90&&abs(t.z+16-floorOrigin[1])<90){
+   for(let [u,v,r,k] of t.contacts){
+    if(abs(u-floorOrigin[0])>66||abs(v-floorOrigin[1])>66)continue;
+    g.globalAlpha=k;g.drawImage(spot,u-r,v-r,2*r,2*r)
+   }
+ }
+ if(!atlas.floorShade)atlas.floorShade=texture(floorAO);
+ else{gl.bindTexture(T,atlas.floorShade);gl.texSubImage2D(T,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,floorAO)}
+}
+function releaseFloor(m){
+ if(m.blooms)for(let p of m.blooms){
+   let key=keyAt(p[0],p[2],8),arr=flowersByCell.get(key);if(!arr)continue;
+   let i=arr.indexOf(p);if(i>=0)arr.splice(i,1);
+   if(!arr.length)flowersByCell.delete(key)
+ }
+ freeMesh(m)
+}
+function streamFloor(force){
+ let x=body[0],z=body[2],a=floor(x/10),b=floor(z/10),id=a+','+b+','+cfg.quality;
+ updateDapple(x,z,force);
+ if(force||id!==coverKey){
+   coverKey=id;coverQueue=[];
+   let range=[2.7,3.45,4.15,4.9][cfg.quality];
+   for(let [key,m] of thickets)if(hypot(m.x-x,m.z-z)>range*10+10){releaseFloor(m);thickets.delete(key)}
+   for(let i=a-5;i<=a+5;i++)for(let j=b-5;j<=b+5;j++){
+     let d=hypot(i-a,j-b),key=i+','+j;
+     if(d>range||thickets.has(key)||hypot(i*10+5,j*10+5)<45)continue;
+     coverQueue.push({key,i,j,d})
+   }
+   coverQueue.sort((a,b)=>a.d-b.d)
+ }
+ let start=performance.now();
+ while(coverQueue.length&&(force||coverQueue[0].d<1.5||performance.now()-start<2.3)){
+   let {key,i,j}=coverQueue.shift();
+   thickets.set(key,forestFloor(i,j))
+ }
+}
+function drawFloor(pass){
+ if(pass===2)return;
+ for(let m of thickets.values()){
+  if(!m.k)continue;
+  let dx=m.x-eye[0],dz=m.z-eye[2],d=dx*forward[0]+dz*forward[2],margin=8+abs(forward[1])*29;
+  if(pass===1&&dx*dx+dz*dz>21**2)continue;
+  if(d< -margin||abs(dx*right[0]+dz*right[2])>frustumFloor(max(0,d),margin))continue;
+  m.draw()
+ }
+}
+function frustumFloor(d,m){return (d+m)*cam.lens*cam.aspect+m}
+
 function tileTerrain(t){
  let m=t.mesh=new Mesh(),h=new Float32Array(35*35);
+ t.heights=h;t.paths=new Float32Array(35*35);
  for(let j=-1;j<=33;j++)for(let i=-1;i<=33;i++)h[(j+1)*35+i+1]=terrain(t.x+i,t.z+j);
  for(let j=0;j<=32;j++)for(let i=0;i<=32;i++){
   let k=m.n,q=(j+1)*35+i+1,x=t.x+i,z=t.z+j;
   let norm=unit([h[q-1]-h[q+1],2,h[q-35]-h[q+35]]);
-  m.vertex([x,h[q],z],norm,trail(x,z),fb(.28*x,.28*z),0,[1,1,1]);
+  m.vertex([x,h[q],z],norm,t.paths[q]=trail(x,z),fb(.28*x,.28*z),0,[1,1,1]);
   if(i&&j)m.quad(k-34,k-1,k-33,k)
  }
  // Join the high-resolution starting valley to the regular grid.
@@ -934,16 +1321,16 @@ function fillTile(t){
   let y=terrain(x,z);
   if(y>-.5&&(!prairie(x,z)||R()<.17))rock(x,z,.12+R()**3*(y>75?3.6:1.08))
  }
- for(let i=0;i<(prairie(t.x+16,t.z+16)?1600:540);i++){
-  let x=t.x+R(0,32),z=t.z+R(0,32);
-  if(hypot(x,z)<133||trail(x,z)<.93)continue;
-  let y=terrain(x,z);if(y<-.1||y>82&&R()<.87)continue;
-  let low=prairie(x,z),lush=low||y<4||noise(x*.11,z*.11)>.58;
-  if(i%33===0&&!low)bush(x,z,R(.64,1.48));
-  else if(i%17===0&&!low)fern(x,z,R(.51,1.1));
-  else grass(x,z,R(.14,lush?.77:.47));
-  if(lush&&i%8===0)for(let j=0;j<4;j++)flowers(x+R(-.5,.5),z+R(-.5,.5),[[1,.88,.36],[.64,.53,1],[1,.78,.81]][i%3])
- }
+ woodlandTile(t);grassBanks(t);
+
+
+
+
+
+
+
+
+
  // Timber hides, split-rail markers and rock cairns at the named destinations.
  for(let [i,[name,x,z]] of outposts.entries()){
   if(floor(x/32)*32!==t.x||floor(z/32)*32!==t.z)continue;
@@ -996,6 +1383,7 @@ function streamWorld(force=false){
  }
  if(changed){outerBatches=[...tiles.values()].flatMap(t=>t.parts||[]);shadowDirty=true}
  if(changed)retireFarChanges()
+ streamFloor(force);
 }
 
 const tarn=(x,z)=>hypot((x-2)*.66,z+96)-19+(fb(x*.085,z*.085)-.5)*4.1+.78*sin(.28*x-.14*z);
@@ -1065,6 +1453,7 @@ class Mesh{
 }
 let groups=new Map(),batches=[],land=new Mesh(),animals=new Mesh(),motes=new Mesh();
 function cell(x,z,type){
+  if(sproutMesh)return sproutMesh;
   let i=floor(x/14),j=floor(z/14),key=(i+32)*4000+(j+32)*10+type;
   if(!groups.has(key)){let m=new Mesh();m.x=i*14+7;m.z=j*14+7;m.kind=type;groups.set(key,m)}
   return groups.get(key)
@@ -1072,7 +1461,7 @@ function cell(x,z,type){
 const ao=document.createElement('canvas');ao.width=ao.height=1536;
 const ac=ao.getContext('2d');ac.fillStyle='white';ac.fillRect(0,0,1536,1536);ac.translate(768,768);ac.scale(1536/288,1536/288);
 const spot=document.createElement('canvas');spot.width=spot.height=64;let sc=spot.getContext('2d'),gr=sc.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'#000e');gr.addColorStop(.45,'#0005');gr.addColorStop(1,'#0000');sc.fillStyle=gr;sc.fillRect(0,0,64,64);
-function contact(x,z,r,str=1){ac.globalAlpha=str;ac.drawImage(spot,x-r,z-r,2*r,2*r)}
+function contact(x,z,r,str=1){if(sproutMesh||changingTile)return;ac.globalAlpha=str;ac.drawImage(spot,x-r,z-r,2*r,2*r)}
 let obstacles=[],trees=[],stones=[],bedStones=[];
 // The lake floor can support a diver without projecting solid walls up to the surface.
 const solids=new Map(),bed=new Map(),emptyCell=[];
@@ -1203,6 +1592,7 @@ function pine(x,z,h,r,deciduous=false,outer=false){
   const simple=part(8);
   // Preserve deterministic forest and trail placement across detail levels.
   let saveRand=random;random=rand(floor(1091+x*313+z*2003));wood(simple,a,b,r,.01,4,[v,v,v]);random=saveRand;
+  if(outer&&h>7)barkSpurs(m,a,b,r,x,z);
   if(!small&&dist<69){
     let root=part(2);
     for(let j=0;j<6;j++){
@@ -1243,7 +1633,7 @@ function pine(x,z,h,r,deciduous=false,outer=false){
   if(!cut)record.spans=[...ranges.values()].map(finishRange);
 }
 function fern(x,z,size){
-  let y=terrain(x,z),m=cell(x,z,2),offset=R(0,TAU);
+  let y=sproutMesh?floorSample(x,z)[0]:terrain(x,z),m=cell(x,z,2),offset=R(0,TAU);
   contact(x,z,size*.95,.6);
   for(let i=0;i<10;i++){
     let a=offset+2.4*i,k=i/10,L=size*R(.69,1),c=R(.72,1.1),w=L*.41;
@@ -1265,11 +1655,12 @@ function bush(x,z,s){
   }
 }
 function flowers(x,z,color){
-  let y=terrain(x,z),m=cell(x,z,3),h=R(.21,.48),p=[x+R(-.084,.084),y+h,z+R(-.06,.06)];
+  let y=sproutMesh?floorSample(x,z)[0]:terrain(x,z),m=cell(x,z,3),h=sproutMesh?R(.286,.648):R(.21,.48),p=[x+R(-.084,.084),y+h,z+R(-.06,.06)];
   bloom(p);
   wood(m,[x,y-.02,z],p,.006,.003,3,[.6,.95,.42]);
+  if(sproutMesh){daisy(m,x,y,z,p,color);return}
   for(let j=0;j<6;j++){
-    let a=j*TAU/6,k=m.n,tip=add(p,[.043*cos(a),R(.006,.029),.043*sin(a)]),w=[.016*sin(a),0,-.016*cos(a)];
+    let a=j*TAU/6,k=m.n,petal=sproutMesh?.061:.043,width=sproutMesh?.024:.016,tip=add(p,[petal*cos(a),R(.006,.029),petal*sin(a)]),w=[width*sin(a),0,-width*cos(a)];
     if(hypot(x,z)<122){
       for(let i=0;i<=4;i++){
         let f=i*.25,mid=add(p,mul(sub(tip,p),f)),wide=mul(w,.18+.72*sin(PI*f*.93));
@@ -1536,6 +1927,7 @@ uniform int pass;
 uniform float pointSize;
 uniform float gust;
 uniform vec3 brush,foot;
+uniform float coverRange;
 out vec3 p,n,c;out vec2 uv;flat out int m;
 out float coverage;
 void main(){
@@ -1545,6 +1937,16 @@ void main(){
    vec2 shift=vec2(.038,.027)+vec2(.085,.068)*sin(time*1.46+vec2(p.x*.62+p.z,p.z*.63+p.x)+p.y*.97);
    vec3 delta=p-eye;
    p.y-=.39*uv.y*(1.-smoothstep(.15,.95,length(delta)));p.xz+=uv.y*(shift+normalize(delta.xz+.0001)*.54*(1.-smoothstep(.0,1.26,length(delta))));
+ }
+ if(m==18){
+    float bend=uv.y*uv.y;
+    float gustWave=sin(dot(p.xz,vec2(.61,.88))+time*1.7)+.48*sin(time*2.6+3.*p.x);
+    p.xz+=vec2(.19,.073)*bend*(gustWave+gust*2.);
+    vec2 dir=p.xz-foot.xz;
+    float push=1.-smoothstep(.12,.74,length(dir));
+    p.xz+=dir*push*uv.y*2.4;
+    p.y-=uv.y*push*.55;
+    p.y-=(uv.y+.03)*smoothstep(.68*coverRange,coverRange,length(eye.xz-p.xz));
  }
  if(m>=3&&m<=6){
    float wind=sin(p.x*.71+p.z*.82+time*1.6)+.41*sin(p.x*3.+time*2.6+p.y*.8);
@@ -1576,6 +1978,12 @@ void main(){
 const leaves=`
 in vec3 p,n,c;in vec2 uv;flat in int m;
 uniform sampler2D flora,farPine;
+uniform sampler2D floorShade;
+uniform vec2 floorOrigin;
+float contactShade(){
+ vec2 q=(p.xz-floorOrigin)/128.;
+ return mix(texture(floorShade,clamp(q+.5,0.,1.)).r,1.,smoothstep(.375,.494,max(abs(q.x),abs(q.y))));
+}
 vec4 sampleLeaf(){
  if(m==7)return texture(farPine,uv);
  vec2 offset=vec2((m-3)%2,(m-3)/2);
@@ -1619,6 +2027,7 @@ void main(){
    base=mix(tile(q*.56,vec2(0,1)),tile(q*.74,vec2(1))*.82,turf);
    base=mix(base,tile(q*.38,vec2(1,0))*.74,max(1.-smoothstep(.4,.72,N.y),smoothstep(42.,65.,p.y)));base=mix(base,vec3(.69,.77,.82),smoothstep(70.,99.,p.y)*smoothstep(.51,.87,N.y)*.79);
    base*=.22+.78*mix(texture(aoMap,clamp(p.xz/288.+.5,.001,.999)).r,1.,smoothstep(128.,143.,length(p.xz)));
+   base*=.31+.69*contactShade();
  }else if(m==1)base*=tile(uv,vec2(0));
  else if(m==2){
    vec3 w=pow(abs(N),vec3(3.));w/=w.x+w.y+w.z;
@@ -1704,6 +2113,7 @@ void main(){
    if(m==6)base*=.82;
    if(m==4)base=base*vec3(.92,.83,.93);
    if(m==7)base*=1.3;
+   base*=1.+smoothstep(54.,125.,length(p.xz))*(m==6?.045:m==5?.14:m==4?.092:.025);
    N=normalize(N+vec3(0,.72,0));
    trans=(m==3?.31:.57)*(.54+.8*pow(max(0.,dot(d,sun)),4.));
  }else if(m==0){
@@ -1722,6 +2132,16 @@ void main(){
    base*=.74+.26*smoothstep(-.12,.34,p.y);
    ao=mix(texture(aoMap,clamp(p.xz/288.+.5,.001,.999)).r,1.,smoothstep(128.,143.,length(p.xz)));
    ao=.21+.79*ao;
+   ao*=.36+.64*contactShade();
+   float remote=smoothstep(48.,108.,length(p.xz))*smoothstep(0.,1.4,p.y);
+   float herbs=remote*(1.-rock)*(1.-track);
+   float litters=fbm(p.xz*.178+vec2(13.,71.));
+   base*=mix(vec3(1.),mix(vec3(1.24,1.01,.82),vec3(.87,1.24,1.04),smoothstep(.34,.63,litters)),herbs);
+   base=mix(base,green*vec3(.85,1.04,.78),.35*herbs*smoothstep(.32,.7,litters));
+   base*=1.+.115*remote;
+   float prairie=1.-smoothstep(-14.,8.,min(length(p.xz-vec2(-407.,62.))-176.,length(p.xz-vec2(105.,587.))-102.));
+   base=mix(base,mix(vec3(.264,.323,.103),vec3(.472,.422,.191),litters)*(.59+.61*detail+.22*fleck),prairie*herbs*.74);
+   base=mix(base,soil*vec3(.57,.54,.47),remote*track*(1.-rock)*.59*smoothstep(.48,.78,litters));
    spec=.045;
  }else if(m==1){
    vec3 bark=mat(uv,vec2(0));
@@ -1759,6 +2179,7 @@ void main(){
    amb=mix(amb,(.334+.784*pow(gi,vec3(.71)))*vec3(.84,.91,.98)*bounce,traceMix*gridWeight(p));
  }
  if(leaf)amb*=.85;
+  if(m==18){amb*=1.12;ndl=.24+.51*ndl;}
  vec3 direct=vec3(1.53,1.20,.73)*light*(leaf?(.38*ndl+trans):pow(ndl,.79));
  float glint=spec*pow(max(0.,dot(N,normalize(sun-d))),19.)*light;
  vec3 col=(base*(amb+direct)+vec3(1.,.89,.68)*glint)*ao;
@@ -2162,6 +2583,7 @@ function drawScene(pass){
    }
    b.draw()
  }
+ drawFloor(pass);
  drawWeathering(pass);
  if(pass===0)waterDecor();
  props.draw();
@@ -2202,7 +2624,7 @@ function resize(){
 function render(){
  axes();
  const w=canvas.width,h=canvas.height;
- cam={...atlas,gust:windPulse,shadeCenter,foot:body,brush,sx,sy,sun,shadowMap:shadow.depth,pcf:shadow.w,time:t,eye,U:right,V:vert,F:forward,lens:Math.tan(fov*PI/360),aspect:w/h,pointSize:main.h*.01};
+ cam={...atlas,floorOrigin,coverRange:[17,23,31,39][cfg.quality],gust:windPulse,shadeCenter,foot:body,brush,sx,sy,sun,shadowMap:shadow.depth,pcf:shadow.w,time:t,eye,U:right,V:vert,F:forward,lens:Math.tan(fov*PI/360),aspect:w/h,pointSize:main.h*.01};
  if((shadowDirty&&queue.length===0)||hypot(body[0]-shadeCenter[0],body[2]-shadeCenter[2])>43){
    shadeCenter=[...body];cam.shadeCenter=shadeCenter;shadowDirty=false;shadow.bind();drawScene(2)
  }
@@ -2366,9 +2788,11 @@ function move(dt){
    if(!boundary)hint('Reserve boundary · Head back toward the lake',2500);boundary=true
  }else if(d<reserveRadius-2)boundary=false;
  let floorY=terrain(x,z);
- for(let [ox,oz,r,h] of nearby(solids,x,z)){
-   if(abs(x-ox)>r+.28||abs(z-oz)>r+.28||floorY+jump>h-.14)continue;
+ let board=-Infinity;
+ for(let [ox,oz,r,h,,log] of nearby(solids,x,z)){
+   if(abs(x-ox)>r+.28||abs(z-oz)>r+.28||!log&&floorY+jump>h-.14)continue;
    let dx=x-ox,dz=z-oz,dist=hypot(dx,dz)||.0001;
+   if(log&&dist<r+.24&&h<=body[1]+jump+.47){board=max(board,h-.085*smooth(r,r+.24,dist));continue}
    if(dist<r+.24){x=ox+dx*(r+.24)/dist;z=oz+dz*(r+.24)/dist}
  }
  floorY=terrain(x,z);
@@ -2378,6 +2802,7 @@ function move(dt){
   if(hit.blocked){x=body[0];z=body[2];floorY=terrain(x,z);hit=debrisFloor(x,z,floorY,stance+.09,body[1]+jump)}
   bootWood=hit.top>floorY+.04;floorY=hit.top
  }
+ if(board>floorY){floorY=board;bootWood=true}
  let was=swimming;swimming=floorY< -1.32&&jump<.01;
  if(swimming!==was){
    if(!swimming)stance=1.65;
@@ -2812,7 +3237,7 @@ function bloom(p){
  let key=keyAt(p[0],p[2],8);
  if(!flowersByCell.has(key))flowersByCell.set(key,[]);
  let arr=flowersByCell.get(key);
- if(arr.length<48)arr.push(p)
+ if(arr.length<48){arr.push(p);if(sproutMesh)sproutMesh.blooms.push(p)}
 }
 function nectar(a){
  let nearest=Infinity,choice=null;
