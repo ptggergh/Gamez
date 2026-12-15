@@ -293,7 +293,7 @@ kbd{font:600 11px Arial;border:1px solid #fffc;border-radius:5px;padding:3px 5px
 <div class="item">Crouch / Dive<em>Hold C</em></div>
 <div class="item">Pause / Settings<em>Esc / P</em></div>
 <div class="item">Hide controls / Zoom<em>H / Hold Z</em></div>
-<p class="note">On touchscreens, move with the left stick and swipe to look. Push the stick to its edge to run. Hold ↓ in deep water to dive.</p>
+<p class="note">On touchscreens, move with the left stick and swipe to look. Push the stick to its edge to run. Hold ↓ in deep water to dive. The camera holds your depth underwater.</p>
 </section>
 <section id="journal" hidden>
  <div id="atlasWrap"><div><img id="trailMap" alt="Topographic map of the reserve. Your position and direction are marked in coral.">
@@ -734,7 +734,7 @@ function wake(index){let r=rings[index];return r?[r[0],r[1],clock-r[2]]:[0,0,100
 function startLeap(local){
  let choice=null,best=0;
  for(let a of local){
-  if(!a.fish||a.leap||a.hiddenUntil>clock)continue;
+  if(!a.fish||a.id>=72||a.school||a.y< -3.7||a.leap||a.hiddenUntil>clock)continue;
   let dx=a.x-body[0],dz=a.z-body[2],d=hypot(dx,dz);
   if(d>40||d<1)continue;
   let score=(1+clamp((dx*forward[0]+dz*forward[2])/d)*2.6)*dice(.6,1.2)/(4+d);
@@ -1469,6 +1469,54 @@ vec3 sky(vec3 d){
 vec3 fogColor(vec3 d){
  return vec3(.527,.664,.688)+vec3(.49,.32,.15)*pow(max(0.,dot(d,sun)),6.);
 }
+// Refracted daylight travels down through the moving wave field.
+vec3 lakeSun(){return normalize(vec3(.301,.694,-.7));}
+float caustic(vec2 p){
+ vec2 q=p*1.55;
+ q+=.33*vec2(sin(2.36*q.y+time*.84)+.44*cos(q.x*3.-time),cos(1.92*q.x-time*.78)+.41*sin(q.y*3.+time));
+ vec2 f=fract(q),g=floor(q);
+ float a=8.,b=8.;
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+  vec2 cell=vec2(i,j),s=(g+cell)*7.;
+  vec2 off=vec2(noise(s),noise(s+vec2(3.,7.)));
+  vec2 delta=cell+.5+.335*sin(off*6.283+time*.58)-f;
+  float k=dot(delta,delta);
+  b=min(b,max(a,k));a=min(a,k);
+ }
+ float line=b-a;
+ return .67*exp(-line*24.)+.23*exp(-line*6.);
+}
+vec3 lakeLight(vec3 p,vec3 n,vec3 base,vec3 lit,int m,vec2 uv){
+ vec3 L=lakeSun();
+ vec2 surface=p.xz-p.y*L.xz/L.y;
+ float reach=exp(p.y*.073);
+ float beam=lightAt(vec3(surface,.046).xzy)*.39+.61;
+ float sparkle=caustic(surface*.76)*(.48+.52*smoothstep(.1,.76,noise(surface*.66+time*.08)));
+ float slope=sat(dot(n,L));
+ if(m==0){
+  float grain=fbm(p.xz*24.);
+  float eddy=fbm(p.xz*1.41);
+  float ripples=sin(p.z*25.+eddy*12.+1.2*sin(p.x*4.));
+  vec3 sand=vec3(.65,.551,.376)*(.49+.93*grain+.064*ripples);
+  vec3 silt=vec3(.225,.297,.123)*(.65+grain*.58);
+  sand=mix(sand,silt,smoothstep(.52,.775,eddy+.078*grain));
+  base=mix(base,sand*(.51+.85*base),(.33+.67*smoothstep(.22,.89,n.y))*.91);
+ }else if(m==2){
+  float moss=smoothstep(.31,.72,fbm(p.xz*3.1+p.y)+.26*n.y-.15);
+  base=mix(base*1.12,base*vec3(.74,1.19,.39)+vec3(.049,.072,.015),moss);
+ }else if(m==15){
+  slope=.33+.4*abs(dot(n,L));base*=vec3(1.21,.86,1.15);base*=.76+.31*sin(uv.x*3.14159)+.14*smoothstep(.38,.49,min(uv.x,1.-uv.x));
+ }
+ vec3 glow=base*(vec3(.53,.626,.664)*(.78+.22*n.y)+vec3(1.12,1.04,.72)*reach*(.22+slope)*beam*(.71+1.88*sparkle));
+ if(m==16){
+  float edge=1.-abs(dot(normalize(p-eye),n));
+  return mix(vec3(.09,.265,.29),vec3(.83,.95,.93),pow(edge,3.))+pow(max(0.,dot(reflect(normalize(p-eye),n),L)),18.);
+ }
+ return (mix(lit,glow,.86)+vec3(.28,.322,.22)*sparkle*reach*beam*(.43+slope))*mix(vec3(.73,.92,1.),vec3(1.06,1.,.91),reach);
+}
+
+
+
 `;
 const vs=`#version 300 es
 `+common+`
@@ -1485,6 +1533,11 @@ out float coverage;
 void main(){
  p=pos;n=norm;uv=data.xy;m=int(data.z+.5);c=color;
  coverage=fract(data.z)*2.66666667;
+ if(m==15){
+   vec2 shift=vec2(.038,.027)+vec2(.085,.068)*sin(time*1.46+vec2(p.x*.62+p.z,p.z*.63+p.x)+p.y*.97);
+   vec3 delta=p-eye;
+   p.y-=.39*uv.y*(1.-smoothstep(.15,.95,length(delta)));p.xz+=uv.y*(shift+normalize(delta.xz+.0001)*.54*(1.-smoothstep(.0,1.26,length(delta))));
+ }
  if(m>=3&&m<=6){
    float wind=sin(p.x*.71+p.z*.82+time*1.6)+.41*sin(p.x*3.+time*2.6+p.y*.8);
    p.xz+=vec2(.043,.017)*(wind+gust*(2.25+sin(p.z+time*3.)))*(1.-uv.y)*(m<=4?1.75:.68);
@@ -1501,6 +1554,7 @@ void main(){
  }else if(m==9){
    p+=vec3(time*.29+sin(time*.39+uv.x*45.),time*.053+cos(uv.y*15.+time*.67)*.6,sin(time*.53+uv.x*42.));
    p=eye+mod(p-eye+vec3(22.,13.,22.),vec3(44.,26.,44.))-vec3(22.,13.,22.);
+   if(eye.y<0.)p=eye+mod(p-eye+vec3(10.,6.,10.),vec3(20.,12.,20.))-vec3(10.,6.,10.);
  }
  if(pass==3)gl_Position=vec4(animalProjection(p),1.);else if(pass==2)gl_Position=vec4(shadowPos(p),1.);
  else{
@@ -1569,6 +1623,7 @@ void main(){
  vec3 col=base*(amb+vec3(1.33,1.12,.73)*sunlit*(trans>0.?trans+.25*max(0.,dot(N,sun)):pow(max(0.,dot(N,sun)),.8)));
  if(m==13)col=brass(c,N,normalize(-delta));
  if(m==14){vec3 R=reflect(normalize(p-eye),N);col=mix(vec3(.088,.21,.212),vec3(.78,.86,.87),smoothstep(-.53,.98,R.y))+.58*pow(max(0.,dot(R,sun)),12.);}
+ if(p.y<0.)col=lakeLight(p,N,base,col,m,uv);
  col=mix(col,fogColor(delta/max(dist,.01)),1.-exp(-.0077*max(0.,dist-3.)));
  result=vec4(col,m==12?33./255.:1.);
 }
@@ -1678,6 +1733,7 @@ void main(){
  }else if(m==9){
    if((p.y<.1)!=(eye.y<0.))discard;
    float a=(1.-smoothstep(.04,.5,length(gl_PointCoord-.5)))*(.3+.7*lightAt(p))*(1.-smoothstep(10.,22.,dist))*smoothstep(.6,2.,dist);
+   if(eye.y<0.){result=vec4(.8,.92,.78,a*.36*(1.-smoothstep(5.,10.,dist)));return;}
    result=vec4(1.,.92,.64,a*.8);return;
  }
  // Recover fine relief from the scanned albedo in the tangent plane.
@@ -1700,11 +1756,11 @@ void main(){
  vec3 col=(base*(amb+direct)+vec3(1.,.89,.68)*glint)*ao;
  if(m==13)col=brass(c,N,-d);
  if(m==14){vec3 R=reflect(normalize(p-eye),N);col=mix(vec3(.088,.21,.212),vec3(.78,.86,.87),smoothstep(-.53,.98,R.y))+.58*pow(max(0.,dot(R,sun)),12.);}
- if(p.y<0.){
-   float wav=abs(noise(p.xz*3.+time*.57)-noise(p.zx*3.8-time*.42));
-   col*=1.+1.42*(1.-smoothstep(0.,.082,wav))*exp(p.y*.24);
-   col+=vec3(.044,.083,.071)*(.64+.36*light);
- }
+ if(p.y<0.)col=lakeLight(p,N,base,col,m,uv);
+
+
+
+
  float haze=1.-exp(-.0092*max(0.,dist-3.)*(.75+.31*exp(-max(0.,p.y)*.12)));
  col=mix(col,fogColor(d),haze);
  result=vec4(col,m==12?33./255.:1.);
@@ -1804,7 +1860,7 @@ vec3 medium(vec3 c,float d){
 }
 void main(){
  vec2 uv=tex;
- if(under)uv+=vec2(sin(uv.y*29.+time*2.),cos(uv.x*17.+time*1.7))*.0019;
+ if(under)uv+=vec2(sin(uv.y*12.+time*.81),cos(uv.x*9.+time*.7))*.00028;
  vec4 drop=vec4(.5,.5,0.,0.);
  if(wet){drop=texture(wetMap,uv);uv+=(drop.xy-.5)*.065*drop.a;}
  vec2 q=2.*uv-1.;
@@ -1842,16 +1898,43 @@ void main(){
        col+=vec3(1.,.87,.56)*(2.3* sparkle+.032*sunlit);
        col=mix(col,fogColor(d),1.-exp(-hit*.004));
      }else{
-       col=mix(vec3(.043,.26,.27),below*1.39,smoothstep(.62,.72,dot(N,d)));
+       float cosI=dot(N,d);
+       vec3 silver=mix(vec3(.082,.265,.354),vec3(.346,.579,.544),smoothstep(-.04,.055,N.z+N.x+.05*(noise(P.xz*vec2(4.,16.)+N.zx*6.+time*.4)-.5)+.046*(noise(P.xz*vec2(7.,25.)-time*.52)-.5)));
+       vec3 windowLight=mix(below*1.24,sky(normalize(vec3(d.x,.34,d.z))),.24);
+       col=mix(silver,windowLight,smoothstep(.616,.719,cosI));
+       col+=vec3(1.,.94,.68)*(.67*pow(sat(dot(d+vec3(N.x,0.,N.z),lakeSun())),134.));
      }
    }
  }
  if(under){
-   col=medium(col,dist)*vec3(.72,1.09,1.16);
-   float shaft=noise(vec2(d.x*16.+time*.21,d.z*11.));
-   col+=vec3(.047,.13,.12)*smoothstep(.12,.84,shaft)*smoothstep(-.61,.67,d.y);
-   col+=vec3(.09,.15,.13)*pow(sunDot,14.);
-   col+=vec3(.035,.12,.13)*max(d.y,0.)*shaft;
+   // Use the travel distance of each camera ray, including upward paths that end at the surface.
+   vec3 L=lakeSun();
+   float reach=exp(eye.y*.053),upward=smoothstep(-.74,.87,d.y);
+   vec3 trans=exp(-vec3(.126,.073,.064)*dist);
+   vec3 water=mix(vec3(.019,.182,.292),vec3(.126,.473,.562),reach*upward);
+   water+=vec3(.047,.091,.064)*reach;
+   col=mix(water,col*vec3(1.16,1.091,1.06),trans);
+   float alignment=max(0.,dot(L,d)),span=min(24.,dist);
+   float scatter=0.;
+   if(shafts>0){
+    float steps=shafts<18?5.:9.;
+    for(int j=0;j<9;j++){
+      if(float(j)>=steps)break;
+      vec3 at=eye+d*(float(j)+.47+.11*jitter)*span/steps;
+      vec2 src=at.xz-at.y*L.xz/L.y;
+      float band=noise(src*.87+time*.086)*.69+noise(src*2.52-time*.11)*.31;
+      scatter+=(.29+.71*lightAt(vec3(src,.05).xzy))*smoothstep(.28,.75,band)*exp(at.y*.075);
+    }
+    scatter/=steps;
+   }
+   col+=vec3(.84,.965,.73)*scatter*(1.-exp(-span*.115))*(.257+.53*pow(alignment,6.));
+   col+=vec3(1.,.92,.67)*reach*(.112*pow(alignment,11.)+.18*pow(alignment,88.));
+
+
+
+
+
+
  }else{
    float fog=0.,l=min(dist,48.);
    if(shafts>0){
@@ -2072,6 +2155,7 @@ function drawScene(pass){
    b.draw()
  }
  drawWeathering(pass);
+ if(pass===0)waterDecor();
  props.draw();
  if(pass!==2){
    animals.draw();drawWildlife(uniforms);
@@ -2164,6 +2248,7 @@ async function init(){
 
 // A small flock circles the water. Articulated wings fold in the recovery stroke.
 function wildlife(){
+ waterPatches();
  let m=animals;m.n=m.k=0;
  for(let i=0;i<14;i++){
    let a=t*(.288+i*.006)+i*.155+sin(t*.43+i)*.092+(i>4?3.14:0)-.42;
@@ -2187,6 +2272,7 @@ function wildlife(){
  for(let j=0;j<m.n;j++)m.v[j*12+8]=12;
  extras(m);assembleWildlife();
  drawParticles(m);
+ airPearls(m);
  m.upload(true)
 }
 // The lens normal map carries refraction, a bright rim and a fading wet trail.
@@ -2249,7 +2335,7 @@ function discover(){
    if(!found.has(name)&&(name==='Loon Lake'?tarn(body[0],body[2])<r:hypot(body[0]-x,body[2]-z)<r)){
      found.add(name);save();clearTimeout(toastID);
      $('toast').innerHTML='<small>'+(found.size===stops.length?'All places found':'Discovered &nbsp; '+found.size+' / '+stops.length)+'</small>'+name;
-     $('toast').style.opacity=quiet?0:1;toastID=setTimeout(()=>$('toast').style.opacity=0,3200)
+     $('toast').style.opacity=quiet||gear?0:1;toastID=setTimeout(()=>$('toast').style.opacity=0,3200)
    }
  }
 }
@@ -2287,7 +2373,7 @@ function move(dt){
  let was=swimming;swimming=floorY< -1.32&&jump<.01;
  if(swimming!==was){
    if(!swimming)stance=1.65;
-   if(swimming){swimY=clamp(eye[1],-.5,.37);if(!dived)hint(mobile?'Hold ↓ to dive. Release to float up.':'Hold C to dive. Release to float up.',3700)}
+   if(swimming){swimY=clamp(eye[1],-.5,.37);if(!dived)hint(mobile?'Hold ↓ to dive. Open the camera to hold your depth.':'Hold C to dive. Use G underwater to hold your depth while aiming.',3700)}
    splashSound(.19)
  }
  let stride=hypot(x-body[0],z-body[2]);
@@ -2307,8 +2393,9 @@ function move(dt){
  let high=body[1]+stance+jump-landed+sin(step*2)*bob*(run?.042:.028)+.006*sin(t*2.61);
  if(swimming){
    let deep=crouch&&!key.Space;
-   swimY=clamp(swimY+dt*(deep?-1.98:key.Space?3.42:1.6),min(.295,bedHeight(x,z,floorY)+.5),.295);
+   swimY=clamp(swimY+dt*(deep?-1.98:key.Space?3.42:under&&gear?0:1.6),min(.295,max(floorY,poolFloor(x,z))+.53),.295);
    high=swimY+.04*sin(t*2.8)+bob*.06*sin(step*2);
+   if(gear&&under&&!deep&&!key.Space)high=swimY+.009*sin(t*1.56);
  }
  let side=bob*sin(step)*.034;
  eye=[x+side*cos(yaw),high,z+side*sin(yaw)];
@@ -2432,9 +2519,16 @@ function splashSound(v){if(audio&&cfg.sound){hiss(351,v,.57);hiss(2100,v*.49,.41
 function soundUpdate(){
  if(!audio||!cfg.sound)return;
  let now=audio.currentTime;
- filter.frequency.setTargetAtTime(under?370:15000,now,.09);
+ filter.frequency.setTargetAtTime(under?610:15000,now,.09);
  surf.setTargetAtTime(.004+.075*(1-smooth(0,15,waterEdge(eye[0],eye[2])))*(.85+.15*sin(.83*t)),now,.27);
  wind.setTargetAtTime(.07+windPulse*.21+.019*sin(t*.43)+.013*sin(t*1.02),now,.4);
+ if(active&&under&&t>(soundUpdate.bubble||0)){
+    soundUpdate.bubble=t+dice(2.6,6.2);
+    transient(.94,dice(.065,.143),dice(-.67,.67),grain=>{
+      for(let j=0;j<6;j++)grain(j*.073+dice(0,.039),dice(.085,.24),dice(255,804),dice(.13,.41),.86);
+      grain(.039,.87,134,.44)
+    })
+ }
  if(t<nextChirp||!active||under||!audio.createStereoPanner)return;
  nextChirp=t+R(1.6,4.8);
  let freq=R(1870,3280),pan=audio.createStereoPanner();pan.pan.value=R(-.81,.81);pan.connect(filter);
@@ -2599,6 +2693,113 @@ for(let [j,[name,tier,place,h,clue]] of additions.entries()){
  if(id===70){x=-570;z=-665}if(id===71){x=54;z=-627}
  guide.push({name,tier,region:regions.push(region)-1,x,z,h,clue,id,w:h*1.3,group:5,fish:id===71,float:id===70,perch:id>=67&&id<=69})
 }
+chapters.push('Beneath the surface');
+for(let [name,tier,x,z,h,clue] of [
+ ['Yellow perch',0,1,-4,.223,'Watch for striped schools among the pondweed just beyond the trailhead.'],
+ ['Northern pike',2,7,-11,.69,'A long, spotted ambush hunter. Look below the shoals, where the light fades.'],
+ ['Painted turtle',1,-2,-2,.305,'Look among the lily pads. Wait for it to paddle up for air.'],
+ ['Freshwater crayfish',1,2,.9,.143,'Search the gravel at the foot of the slope below the trailhead.']
+])guide.push({id:guide.length,name,tier,x,z,h,region:8,group:6,fish:true,clue,w:h*1.5});
+
+function stockPools(){
+ const rng=rand(142011),pick=(a,b)=>lerp(a,b,rng());
+ function addFish(id,x,z,depth,school=null){
+   let h=guide[id].h*pick(.72,1.17),p=pick(0,TAU);
+   if(terrain(x,z)>-.94||hypot(x,z)>1018)return;
+   let a={...guide[id],x,z,h,home:[x,z],seed:rng()*740,phase:p,pace:.24,angle:school?school.angle+pick(-.22,.22):p,goal:p,next:0,cool:0,action:'walk',lower:0,fly:0,school,depth};
+   if(school)school.members.push(a);
+   beasts.push(a);return a
+ }
+ function school(x,z,depth,count,id=72){
+  let group={members:[],angle:pick(-PI,PI),x,z,seed:pick(0,25)};
+  for(let k=0;k<count;k++)addFish(id,x+pick(-1.93,1.93),z+pick(-1.34,1.34),clamp(depth+pick(-.095,.095),.14,.88),group)
+ }
+ function colony(x,z,n){
+   if(terrain(x,z)>-1.25)return;
+   school(x,z,pick(.31,.83),n);
+   for(let i=0;i<7;i++)addFish([56,59,75,75,58,74,73][i],x+pick(-5,5),z+pick(-5,5),pick(.24,.88))
+ }
+ school(.35,-3,.46,13);school(7,-9,.79,12);school(-3,-9,.39,9,59);
+ for(let j=0;j<23;j++){
+  let x=pick(-8,16),z=pick(-21,1.3);addFish([56,57,58,59,74,75][j%6],x,z,pick(.18,.87))
+ }
+ for(let p of [[-2,1.5],[3,-3],[-1,-5],[7,-7],[4,-11]])addFish(75,...p,1);
+ for(let p of [[1,-97],[-9,-91],[14,-102],[-7,-106]])colony(...p,11);
+ for(let [x,z,w,h] of basins){
+   let nx=w>80?2:1,nz=h>80?2:1;
+   for(let i=-nx;i<=nx;i++)for(let j=-nz;j<=nz;j++)colony(x+i*w*.64/nx,z+j*h*.64/nz,8);
+   for(let i=0;i<44;i++)addFish([56,57,58,59,71,74,75][i%7],x+pick(-.85,.85)*w,z+pick(-.82,.82)*h,pick(.15,.92))
+ }
+ for(let z=-610;z<675;z+=17)colony(riverX(z),z,8);
+ for(let a of beasts)if(a.fish){
+  a.depth??=a.id===58?.76:a.id===73?.69:pick(.22,.58);
+  let bed=poolFloor(a.x,a.z);
+  a.y=a.id===75?bed+.078*a.h:min(-.23,max(bed+.18,bed*a.depth));a.den=a.y
+ }
+}
+// Local steering combines separation, alignment, attraction and a flight response.
+function swimAnimal(a,dt,local){
+ let {x,y,z,id,school,seed}=a,time=clock+seed,crab=id===75,turtle=id===74,pike=id===73;
+ let d=hypot(x-eye[0],y-eye[1],z-eye[2]),flee=under&&d<(crab?.56:turtle?1.42:pike?1.6:1.21)+.18*hypot(vel[0],vel[2]);
+ let speed=crab?.079:turtle?.34:school?.68:pike?.39:.71;
+ let hx=a.home[0]-x,hz=a.home[1]-z;
+ if(clock>a.next){
+   a.next=clock+dice(1.6,4.2);a.goal=a.angle+dice(-1.14,1.14);
+   a.pause=dice()<(crab?.48:pike?.56:.1)
+ }
+ let ax=cos(a.goal),az=sin(a.goal),targetY=null;
+ a.action=crab?'feed':'walk';
+ if(school){
+  let u=0,v=0,c=0,b=0;
+  for(let q of school.members){
+   if(q===a||q.hiddenUntil>clock||q.leap)continue;
+   let dx=q.x-x,dz=q.z-z,r=dx*dx+dz*dz+.005;
+   if(r<.48){let w=.76*(.48-r)/r;ax-=dx*w;az-=dz*w}
+   u+=dx;v+=dz;c+=cos(q.angle);b+=sin(q.angle)
+  }
+  let drive=school.angle+.61*sin(clock*.51+school.seed);
+  let n=school.members.length;
+  ax+=1.08*cos(drive)+(1.7*u+1.6*c)/n;az+=1.08*sin(drive)+(1.7*v+1.6*b)/n;
+  a.action='school';
+ }else if(a.pause){speed*=.21;if(pike)a.action='stalk'}
+ if(hypot(hx,hz)>(crab?1:turtle?4:school?5:8)){ax+=hx*.68;az+=hz*.68}
+ if(pike||school){
+  let best=pike?5.6:2.65;
+  for(let q of local){
+   if((pike?!q.school:q.id!==73)||q.hiddenUntil>clock)continue;
+   let r=hypot(q.x-x,q.z-z,q.y-y);if(r>best)continue;best=r;
+   if(pike){
+    if(clock<a.cool)continue;
+    ax=q.x-x;az=q.z-z;targetY=q.y;speed=r<2.6?2.17:.62;a.action=r<2.6?'chase':'stalk';
+    if(r<.27){a.cool=clock+9;a.pause=true;a.action='feed'}
+   }else{flee=true;ax=x-q.x;az=z-q.z}
+  }
+ }
+ if(flee){
+   if(under&&d<1.62){ax=x-eye[0];az=z-eye[2]}
+   speed=crab?.45:turtle?.98:2.43;a.action='flee'
+ }
+ let ang=Math.atan2(az,ax),lead=.54+.32*a.h;
+ if(terrain(x+cos(ang)*lead,z+sin(ang)*lead)>-.88){ang=Math.atan2(hz,hx);a.goal=ang}
+ let limit=dt*(flee?5.4:pike?1.5:2.5);
+ a.angle+=clamp(wrapAngle(ang-a.angle),-limit,limit);
+ a.pace=lerp(a.pace,speed,1-exp(-dt*5));
+ let X=x+cos(a.angle)*a.pace*dt,Z=z+sin(a.angle)*a.pace*dt;
+ let bed=hypot(X,Z)>1018?1:poolFloor(X,Z);
+ if(bed<-.56&&(crab?abs(bed-y)<.18:bed<y+.12)){
+  a.x=X;a.z=Z
+ }else{a.goal+=1.6;bed=poolFloor(x,z)}
+ let floorY=bed+(crab?.078*a.h:.14+a.h*.28);
+ let aim=targetY??(bed*a.depth+.22*sin(time*.84));
+ if(turtle){let air=smooth(.79,.984,cos(.233*time));aim=lerp(aim,-.085,air);if(air>.86)a.action='breathe'}
+ if(crab)aim=floorY;
+ let dy=clamp(aim-y,-dt*.84,dt*.84);
+ a.y=clamp(y+dy,floorY,turtle?-.088:-.21);
+ a.tilt=lerp(a.tilt||0,crab?0:clamp(Math.atan2(a.y-y,.0001+dt*a.pace),-.54,.54),1-exp(-6*dt));
+ a.phase+=dt*(3.2+a.pace*6.1)
+}
+
+
 const beasts=[],herb=i=>i<=5||i>=60&&i<=62, hunter=i=>[6,7,8,9,10,11,63,64].includes(i),
  hopper=i=>[12,22,23,47,66].includes(i),raptor=i=>[35,67,68,69].includes(i),
  bird=i=>i>=24&&i<=35||i>=38&&i<=45||i>=67&&i<=70;
@@ -2661,6 +2862,7 @@ function populate(){
   if(i===0){a.next=2;a.action='walk';a.y=terrain(a.x,a.z)}
   beasts.push(a)
  }
+ stockPools();
  random=old;props.upload()
 }
 function sighting(){return 0}
@@ -2694,6 +2896,7 @@ function soaring(a,dt,d){
 function tickAnimal(a,dt,d,local){
  const i=a.id,s=a.seed+clock,H=a.h;
  if(a.leap){jumpFish(a,dt);return}
+ if(a.fish){swimAnimal(a,dt,local);return}
  if(a.perch){soaring(a,dt,d);return}
  if(a.bug){
   a.x=a.home[0]+sin(s*1.14)*1.42;a.z=a.home[1]+cos(.73*s)*1.26;
@@ -2714,7 +2917,7 @@ function tickAnimal(a,dt,d,local){
  let flee=d<(key.KeyC||resting?1.1:i===0?2.35:hunter(i)?2.3:4.3)&&!a.fish&&i!==46;
  if(shock&&clock<shock.until&&!a.fish&&hypot(a.x-shock.x,a.z-shock.z)<21){threat=shock;flee=false}
  if((i===7||i===6)&&a.cool<clock&&!prey&&a.y<4){
-  for(let b of local)if(b.fish&&!b.leap&&b.y> -1.65&&!(b.hiddenUntil>clock)){
+  for(let b of local)if(b.fish&&b.id<74&&!b.leap&&b.y> -1.65&&!(b.hiddenUntil>clock)){
     let q=(a.x-b.x)**2+(a.z-b.z)**2;
     if(q<best&&q<140&&terrain(b.x,b.z)>-2.4){prey=b;best=q}
   }
@@ -2768,7 +2971,7 @@ function tickAnimal(a,dt,d,local){
 let previousLife=0;
 function simulate(){
  let dt=clamp(clock-previousLife,0,.12);previousLife=clock;
- let local=beasts.filter(a=>abs(a.x-body[0])<88&&abs(a.z-body[2])<88);
+ let local=beasts.filter(a=>abs(a.x-body[0])<(a.fish?41:88)&&abs(a.z-body[2])<(a.fish?41:88));
  if(dt&&clock>=nextLeap)nextLeap=clock+(startLeap(local)?dice(14,39):3);
  if(dt)for(let a of local)if(!(a.hiddenUntil>clock))tickAnimal(a,dt,hypot(a.x-body[0],a.z-body[2]),local);
  for(let a of guide)a.pos={dist:Infinity};
@@ -2789,6 +2992,7 @@ function pigment(hex){
  return palette.get(hex)
 }
 const coats=('b86d39 967455 9b7044 5a4438 dcd6c3 94785d 302824 785335 827d73 b78758 a58c70 cb6226 9e826b 92562b 867e74 8b7662 766b60 29252a 674e3c 817060 805027 f7eee2 9f8a70 e6dfd3 625853 655e56 3575ab e6b624 22242c 204887 987655 28272a 785d44 eee9df 908075 503627 60432b 705039 897963 844d34 74848e 978d80 78624b f2ede3 28292c 4a6b81 485931 749343 da7624 f6c94f 76bce3 32252c 359ec6 b3cd85 e8b933 d82a1c 708e86 b63e31 686e60 88734d 68452d bd8445 886850 a38a67 b18a67 a75021 a58b69 573820 664b37 465062 f6f2e9 839681').split(' ');
+coats.push('c5a23e','526234','474522','9e4d2a');
 // Source patches for the flank or mantle, in the embedded field guide artwork.
 // UVs are rig-relative, so markings stay attached as the animal moves.
 const pelts=[
@@ -2911,7 +3115,7 @@ function sculpt(a,m=hide,preview=false){
      nn=clamp(((r[0]-l[0])*nx+(r[2]-l[2])*nz-(sw*v*v+sh*u*u*ratio)*len)/max(.002,l[1]-r[1]),-5,5)
     }
     let inv=1/(hypot(nx,nn,nz)||1);
-    vertex(px,py,pz,nx*inv,nn*inv,nz*inv,px*.81+pz*.77+py*.31,py*.72-bounce+pz*.63-px*.39,cc);
+    vertex(px,py,pz,nx*inv,nn*inv,nz*inv,mat>=1024?px:px*.81+pz*.77+py*.31,mat>=1152?pz:mat>=1024?py:py*.72-bounce+pz*.63-px*.39,cc);
     if(j){let n=start+j*div+k,next=start+j*div+(k+1)%div;m.quad(n-div,next-div,n,next)}
    }
   }
@@ -2995,8 +3199,103 @@ function sculpt(a,m=hide,preview=false){
 
  const swing=a.phase,weight=clamp(a.pace/max(.1,H*.29)),dip=a.lower,fast=a.action==='chase'||a.action==='flee',
   hop=hopper(i),bounce=(hop?.14*max(0,sin(swing)):.018*sin(swing*2))*weight+.003*sin(s*3);
+ if(i===74){
+  const shell=pigment('393925'),rim=pigment('b05a27'),olive=pigment('555930'),stripe=pigment('dec953');
+  let sweep=sin(a.phase)*.22;
+  mat=i+20+1152;oval(-.051,0,0,.496,.191,.356,shell,detail);mat=i+20;
+  oval(-.051,-.078,0,.511,.082,.365,rim,detail);
+  oval(-.052,-.111,0,.468,.061,.342,pigment('cda359'),detail);
+  if(preview)for(let j=-2;j<=2;j++){
+   let x=j*.168,y=.189*sqrt(max(0,1-(x/.488)**2));
+   oval(x-.05,y-.018,0,.106,.026,.116,pigment('525335'),9);
+  }
+  skin([[.215,0,0,.113],[.441,.018,0,.08],[.55,.049,0,.082],[.638,.061,0,.102,.089],[.758,.056,0,.035,.024],[.774,.05,0,.002]],olive,detail);
+  tube([-.46,-.076,0],[-.678,-.087,sweep*.39],.064,.006,olive);
+  for(let b of [-1,1]){
+   for(let j=-3;j<=3;j++){
+    let x=j*.114,f=sqrt(1-(x/.513)**2);
+    oval(x-.055,-.067,.346*b*f,.037,.039,.019,pigment('e27638'),6);
+    if(preview)oval(x-.05,.106*f,.239*b*f,.062,.027,.041,shade(shell,1.32),8)
+   }
+   for(let k of [-1,1]){
+    let dx=sweep*b*k*.54,X=k*.273+dx,Z=(.45-.21*abs(dx))*b;
+    skin([[k*.253,-.037,.211*b,.074],[(X+k*.253)*.5,-.088,(Z+.211*b)*.5,.061,.049],[X,-.121,Z,.056,.047],[X-.17,-.163,Z+b*.104,.068,.034],[X-.233,-.181,Z+b*.121,.009]],olive,8);
+    tube([X,-.09,Z],[X-.17,-.145,Z+b*.114],.007,.004,stripe,5);
+    if(near)for(let j=0;j<3;j++)tube([X-.21,-.178,Z+b*(.07+j*.034)],[X-.255,-.19,Z+b*(.062+j*.04)],.008,.001,cream,4)
+   }
+   for(let h of [-.024,.027])skin([[.35,.018+h,.079*b,.009],[.53,.059+h,.077*b,.011],[.633,.048+h,b*.1,.007],[.728,.056+h,.058*b,.003]],stripe,5);
+   eyeAt(.668,.093,.087*b,.024,b,stripe)
+  }
+  return
+ }
+ if(i===75){
+  let red=pigment('733821'),russet=pigment('93462a'),back=pigment('682f1d'),beat=a.phase*1.4;
+  oval(.092,.105,0,.273,.122,.158,red,detail);
+  for(let j=0;j<6;j++)oval(-.125-j*.077,.109-.01*j,.034*sin(beat)*j/6,.094,.099-.009*j,.153-.012*j,j%2?red:back,9);
+  for(let b of [-1,1]){
+   oval(-.592,.047,.093*b,.119,.022,.068,russet,7);
+   let wave=.048*sin(beat*.73)*b;
+   for(let j=0;j<4;j++){
+    let x=.153-.108*j,u=x+.07*sin(beat+j*2+b),p=[u,.128,.262*b];
+    tube([x,.091,.097*b],p,.024,.019,red,5);
+    tube(p,[u-.106,-.061+.045*cos(beat+j*2+b),.354*b],.022,.006,russet,5)
+   }
+   tube([.174,.09,b*.115],[.312,.135,b*.303],.046,.038,red);
+   tube([.312,.135,b*.303],[.491+wave,.12,b*.264],.045,.058,russet);
+   oval(.536+wave,.123,b*.266,.111,.052,.079,red,9);
+   for(let v of [-1,1])tube([.554+wave,.133,b*(.27+v*.047)],[.744+wave,.119,b*(.258+v*.018)],.041,.006,russet,6);
+   skin([[.286,.13,.069*b,.012],[.512,.284,.159*b,.007],[.946,.324+wave,.279*b,.002]],russet,5);
+   tube([.203,.143,.072*b],[.296,.226,.099*b],.032,.022,red,6);
+   eyeAt(.3,.23,.104*b,.03,b)
+  }
+  return
+ }
+ if(i===72||i===73){
+  let perch=i===72,tail=.153*sin(a.phase),w=perch?.141:.108,h=perch?.233:.134;
+  let band=pigment(perch?'353921':'627443'),belly=pigment(perch?'f8d98b':'dbcb97'),fin=pigment(perch?'dd5a1b':'99703d');
+  let rows=[];
+  for(let j=0;j<=24;j++){
+   let f=j/24,x=lerp(-.67,.69,f),rear=max(.0,-x/.67),q=sin(PI*f);
+   let radius=perch?.21+.79*q**.84:.41+.59*q;
+   if(!perch&&x>.36)radius*=.59+.41*(1-smooth(.36,.56,x));
+   if(j===24)radius=.052;
+   let c=perch?mix(hair,band,x<.407?.78*max(0,cos(f*42))**2:0):hair;
+   rows.push([x,.008,tail*rear*rear,w*radius,h*radius,c])
+  }
+  mat=i+20+1024;axial=true;skin(rows,hair,near?16:8,2);axial=false;mat=i+20;
+  function sail(p,pts,c){
+   let j=m.n;vertex(...p,0,.42,.91,0,0,c);
+   for(let k=0;k<pts.length;k++){vertex(...pts[k],0,.42,.91,0,0,shade(c,k%2?.68:1));if(k)m.tri(j,j+k,j+k+1)}
+   if(close)for(let end of pts)tube(p,end,.004,.001,shade(c,.66),4)
+  }
+  let tips=[];
+  for(let v=-6;v<=6;v++){let u=v/6;tips.push([-.807-.133*abs(u)**1.4,u*(perch?.211:.166),tail*1.35])}
+  sail([-.52,0,tail*.59],tips,mix(fin,band,.59));
+  for(let j=0;j<(perch?2:1);j++){
+   let x=(perch?.073:-.293)-j*.28,pts=[];
+   for(let k=0;k<=10;k++)pts.push([x+.081-k*.036,h*.78+(k===0||k===10?-.036:(k%2?.166:.136))*sin(PI*k*.096),tail*max(0,-x)**2]);
+   sail([x,.54*h,0],pts,mix(band,belly,.24))
+  }
+  for(let b of [-1,1]){
+   let X=perch?.474:.411;
+   eyeAt(X,.048,b*(perch?.083:.085),perch?.041:.026,b,pigment('dcb552'));
+   skin([[X+.011,-.046,b*.086,.004],[.554,-.041,b*(perch?.074:.065),.005],[.639,-.026,b*(perch?.047:.05),.005],[.69,-.018,0,.002]],ink,6);
+   sail([.243,-.018,b*w],[[.019,-.074,b*.186],[.057,-.123,b*.208],[.106,-.152,.185*b],[.172,-.127,.142*b]],mix(fin,belly,.24));
+   sail([-.058,-h*.74,b*.053],[[-.267,-h*.8,b*.06],[-.216,-h*1.32,b*.08],[-.165,-h*1.25,b*.09]],fin);
+   if(near){
+    skin([[.347,.131*h/.22,b*w*.61,.002],[.32,0,b*w*.857,.007],[.381,-.47*h,b*w*.676,.003]],band,5);
+    if(!perch&&preview)for(let j=0;j<22;j++){
+      let r=rows[3+j%15],v=sin(j*22.86)*.58;
+      oval(r[0],v*r[4],r[2]+b*r[3]*sqrt(1-v*v),.027,.009,.004,belly,5)
+    }
+   }
+  }
+  return
+ }
+
+
  if(a.fish){
-  let tail=.197*sin(s*(a.leap?16:5.4)),fin=mix(hair,ink,.22),silver=mix(hair,cream,.33);
+  let tail=.197*sin(a.leap?s*16:a.phase),fin=mix(hair,ink,.22),silver=mix(hair,cream,.33);
   region=[-.68,.224,.46,-.199];
   axial=true;
   skin([[-.71,0,tail*.87,.011,.042],[-.61,0,tail*.61,.052,.085],[-.51,.003,tail*.45,.068,.092],[-.27,0,tail*.17,.122,.172],[.04,0,0,.149,.201],[.317,0,0,.122,.161],[.49,.002,0,.096,.116],[.634,-.01,0,.057,.064],[.699,-.019,0,.021,.025],[.704,-.018,0,.001]],hair,detail,2);
@@ -3525,6 +3824,7 @@ void main(){
    float tread=smoothstep(.11,.2,abs(fract(q.y*6.+.39*abs(q.x))-.5));
    result=vec4(.061,.036,.014,c.r*shape*(.45+.55*tread));return;
  }
+ if(m==17){float r=length(uv*2.-1.);result=vec4(.52,.459,.292,c.r*(1.-smoothstep(.03,1.,r)));return;}
  if(m==11){
    float r=length(uv*2.-1.);
    result=vec4(.014,.018,.011,.56*(1.-smoothstep(.05,.99,r)));return;
@@ -3532,7 +3832,7 @@ void main(){
  int id=(m%128)-20,layer=m/128;
  bool mammal=id<24||id==36||id==37||(id>=60&&id<=66);
  bool feathers=(id>=24&&id<36)||(id>=38&&id<=45)||(id>=67&&id<=70);
- bool fish=(id>=56&&id<60)||id==71;
+ bool fish=(id>=56&&id<60)||id>=71;
  vec3 N=normalize(n),V=normalize(eye-p);
  float dist=length(p-eye);
  bool mapped=layer>=1&&layer<=5;
@@ -3546,7 +3846,39 @@ void main(){
   coat=mix(c,patchColor.rgb,(id>=48&&id<=53?1.:coverage)*mapAmount*smoothstep(.6,.98,patchColor.a));if(id>=48&&id<=53&&id!=52&&patchColor.a<.34)discard;
  }
  float grain=0.;
- if(fish&&mapped){
+ if(layer==9){
+   vec2 q=uv*vec2(6.9,7.5);
+   q.x+=.5*mod(floor(q.y),2.);
+   vec2 cell=abs(fract(q)-.5);
+   float border=max(cell.y,.88*cell.x+.32*cell.y);
+   float rings=.72+.12*sin(border*61.+strand(uv*22.)*4.)+.26*strand(uv*29.);
+   coat=mix(vec3(.322,.291,.105)*rings,vec3(.099,.088,.032),smoothstep(.405,.48,border));
+ }
+ if(layer==8){
+  vec2 st=uv;
+  float ridge=strand(st*vec2(17.,48.))-.5;
+  float gland=strand(st*vec2(53.,125.))-.5;
+  float flanks=1.-smoothstep(.31,.55,st.x);
+  if(id==72){
+   float stripe=.5+.5*cos(st.x*33.+2.6*st.y+ridge*.64+gland*.31);
+   float ink=smoothstep(.62,.98,stripe)*smoothstep(-.182,-.022,st.y+ridge*.056);
+   vec3 ochre=mix(vec3(.84,.69,.32),vec3(.29,.335,.139),smoothstep(-.023,.189,st.y));
+   coat=mix(ochre,vec3(.123,.155,.096),ink*.84*flanks);
+  }else{
+   float mottling=strand(st*vec2(22.,42.)+ridge*.63);
+   coat=mix(vec3(.264,.315,.154),vec3(.78,.71,.349),flanks*smoothstep(.59,.819,mottling));
+   coat*=1.-.32*smoothstep(.02,.121,st.y);
+  }
+  coat=mix(coat,vec3(.84,.786,.611),smoothstep(.1,.85,-N.y)*.94);
+  coat*=.94+gland*.28+ridge*.133;
+  coat*=1.-.21*(1.-smoothstep(.0,.0035,abs(st.y+.006+.018*st.x)))*flanks;
+  q=st*.54;
+ }
+ if((id==74||id==75)&&layer==0){
+  coat*=.86+.27*strand(uv*92.)+.09*strand(uv*32.);
+ }
+
+ if(fish&&(mapped||layer==8)){
   vec2 grid=q*vec2(163.,195.);
   float fade=1.-smoothstep(.32,1.2,length(fwidth(grid)));
   grid.x+=.5*mod(floor(grid.y),2.);
@@ -3587,7 +3919,10 @@ void main(){
  else if(feathers) sheen=.065*pow(max(0.,dot(N,normalize(V+sun))),13.);
  vec3 color=coat*(indirect+direct)+lit*sheen*vec3(1.,.88,.66);
  if(layer==6)color+=vec3(.09,.12,.16)*pow(max(0.,reflect(incoming,N).y),4.);
- if(p.y<0.)color*=vec3(.82,1.04,1.11);
+ if(p.y<0.){
+  color=lakeLight(p,N,coat,color,m,uv);
+  if(fish&&layer!=6)color+=vec3(.067,.101,.091)*pow(1.-abs(dot(N,V)),3.)+.16*pow(max(0.,dot(N,normalize(V+lakeSun()))),44.);
+ }
  float haze=1.-exp(-.0092*max(0.,dist-3.)*(.75+.31*exp(-max(0.,p.y)*.12)));
  result=vec4(mix(color,fogColor(incoming),haze),float(id+5+(fish&&p.y>0.?96:0))/255.);
 }
@@ -3632,6 +3967,7 @@ function assembleWildlife(){
  let local=simulate();axes();
  for(let a of local){
   let {x,y,z,h,dist}=a;
+   if(a.fish&&(dist>(under?(gear?34:24):21)||!under&&y< -2&&dist>11||!under&&y<-.19&&dist>17))continue;
   if(a.hiddenUntil>clock||dist>min(85,16+h*39+(gear?23:0))||a.id===24&&clock<feederUntil&&callId!==24)continue;
   const dx=x-eye[0],dz=z-eye[2],dy=y+h*.46-eye[1],along=dx*forward[0]+dz*forward[2]+dy*forward[1];
   if(dist>min(11,2+h*5)&&(along< -h*2||abs(dx*right[0]+dz*right[2])>max(0,along)*Math.tan(fov*PI/360)*(canvas.width/canvas.height)+h*2))continue;
@@ -3645,6 +3981,7 @@ function assembleWildlife(){
   }
  }
  drawTracks(softShadow);
+ drawSilt(softShadow);
  for(let m of [hide,softShadow])if(m.k)m.upload(true)
 }
 function drawWildlife(uniforms){
@@ -3825,6 +4162,7 @@ function trailGuide(){
 }
 function fieldUI(){
  let play=active&&!openBook;
+ $('toast').hidden=!!gear;
  $('tools').hidden=!play||quiet;$('finder').hidden=!play||!gear;
  $('action').hidden=!play||!!gear||!nearProp||quiet;
  $('tracker').hidden=!play||targetId<0||quiet;
@@ -3855,7 +4193,7 @@ function setFrame(){
 function setFocus(id){
  focusId=id;
  let a=guide[id];
- $('subject').textContent=a?a.name+'  ·  '+tiers[a.tier]+(a.pos&&a.pos.action?('  ·  '+({feed:'Feeding',fly:'In flight',chase:'Hunting',stalk:'Stalking',walk:a.fish||a.float?'Swimming':'Walking',flee:'Fleeing',perch:'Perched',rest:'Resting'}[a.pos.action]||'')):''):'Landscape';
+ $('subject').textContent=a?a.name+'  ·  '+tiers[a.tier]+(a.pos&&a.pos.action?('  ·  '+({feed:'Feeding',leap:'Leaping',school:'Schooling',breathe:'Surfacing',fly:'In flight',chase:'Hunting',stalk:'Stalking',walk:a.fish||a.float?'Swimming':'Walking',flee:'Fleeing',perch:'Perched',rest:'Resting'}[a.pos.action]||'')):''):'Landscape';
  $('frame').classList.toggle('focused',!!a);
  $('subject').classList.toggle('unseen',!!a&&!has(id))
 }
@@ -4002,7 +4340,7 @@ function assignments(){
    all('On the surface','Find all five swimming waterbirds.',[38,39,42,43,44]),
    all('Soft as snow','Photograph the ermine, snowy owl and snowshoe hare.',[21,33,23]),
    all('Forest families','Photograph both bears and the two wild cats.',[6,7,9,10]),
-   ...chapters.map((title,i)=>all(title,'Complete all twelve portraits in this chapter.',guide.filter(a=>a.group===i).map(a=>a.id))),
+   ...chapters.map((title,i)=>all(title,'Photograph every species in this chapter.',guide.filter(a=>a.group===i).map(a=>a.id))),
    all('Once in a blue moon','Find every legendary animal. Track their movements in the field.',guide.filter(a=>a.tier===3).map(a=>a.id)),
    ['Postcards','Keep six different landscape photos. Take a photo without a focused animal.',min(6,ordered().filter(p=>p.id<0).length),6],
    ['Naturalist','Discover five places in the trail log.',min(found.size,5),5],
@@ -4040,19 +4378,19 @@ function trackButton(a){
 function download(){return '<button class="track" data-save="1">'+icon('downloadIcon')+'Save photo</button>'}
 function showSpecies(){
  let a=guide[selection],group=a.group,owned=has(selection),current=prints.get('animal-'+selection),list=guide.filter(b=>b.group===group);
- $('verso').innerHTML=chapterHeading(chapters[group],group,chapters.length)+'<div class="speciesGrid">'+list.map(b=>'<button title="'+b.name+'" data-animal="'+b.id+'" class="animalCell '+(b.id===selection?'chosen ':'')+(has(b.id)?'collected':'')+'"><img src="'+thumbs[b.id]+'" alt=""><span>'+b.name+'</span>'+(has(b.id)?'<b>✓</b>':'')+'</button>').join('')+'</div><div class="bookLine">'+list.filter(b=>has(b.id)).length+' of 12 photographed<div class="pips">'+chapters.map((c,i)=>'<i class="'+(i===group?'current':'')+'"></i>').join('')+'</div></div>';
+ $('verso').innerHTML=chapterHeading(chapters[group],group,chapters.length)+'<div class="speciesGrid">'+list.map(b=>'<button title="'+b.name+'" data-animal="'+b.id+'" class="animalCell '+(b.id===selection?'chosen ':'')+(has(b.id)?'collected':'')+'"><img src="'+thumbs[b.id]+'" alt=""><span>'+b.name+'</span>'+(has(b.id)?'<b>✓</b>':'')+'</button>').join('')+'</div><div class="bookLine">'+list.filter(b=>has(b.id)).length+' of '+list.length+' photographed<div class="pips">'+chapters.map((c,i)=>'<i class="'+(i===group?'current':'')+'"></i>').join('')+'</div></div>';
  $('recto').innerHTML='<small>Species '+pad(a.id+1)+' &nbsp; / &nbsp; '+(owned?'Photographed':'To photograph')+'</small>'+
  (owned?displayPrint(current):'<div class="specimen art"><img alt="'+a.name+'" src="'+thumbs[a.id]+'"></div>')+
  '<div class="rowTitle"><h2>'+a.name+'</h2><span class="tier t'+a.tier+'">'+tiers[a.tier]+'</span></div>'+
  '<small>'+regions[a.region]+'</small><p class="clue">'+a.clue+'</p>'+
- (owned?'<p class="clue">'+stamp(current)+'</p>':'<p class="clue">'+(a.fish?'Hold C to dive, then press G to use the camera.':a.tier>=2?'Track this animal and approach slowly.':'Use G for the camera. Frame the animal and press F.')+'</p>')+
+ (owned?'<p class="clue">'+stamp(current)+'</p>':'<p class="clue">'+(a.fish?(touchDevice?'Hold ↓ to dive. Open the camera to hold your depth. Use ↑ to surface.':'Hold C to dive. Open the camera with G to hold your depth. Space takes you up.'):a.tier>=2?'Track this animal and approach slowly.':'Use G for the camera. Frame the animal and press F.')+'</p>')+
  '<div class="bookButtons">'+trackButton(a)+(owned?download():'')+'</div>'
 }
 function showTasks(){
  let items=assignments(),page=floor(objective/7),done=items.filter(row=>row[2]>=row[3]).length;
  $('verso').innerHTML=chapterHeading('Objectives',page,Math.ceil(items.length/7))+'<div>'+items.slice(page*7,page*7+7).map(([title,desc,n,max],i)=>'<button style="width:100%" class="task '+(n>=max?'complete ':'')+(objective===page*7+i?'selected':'')+'" data-goal="'+(page*7+i)+'"><i>'+(n>=max?'✓':'')+'</i><span>'+title+'</span><b>'+n+' / '+max+'</b></button>').join('')+'</div><div class="bookLine">'+done+' of '+items.length+' completed</div>';
  let [title,desc,n,max,id]=items[objective];
- $('recto').innerHTML='<small>Field assignment '+pad(objective+1)+'</small><div class="specimen art"><img src="'+thumbs[id??[0,29,24,25,38,43,42,56,4,13,47,33,48,56,4,44,23,10,1,15,34,39,49,35,50,5,31,11,60,67,63,62,35,70,0][objective]]+'" alt=""></div><h2>'+title+'</h2><p class="clue">'+desc+'</p><div class="bookLine">'+(n>=max?'✓ Complete':'In progress')+'<b>'+n+' / '+max+'</b></div>'+(id!==undefined?trackButton(guide[id]):'<button class="track" data-return="1">Back to the forest</button>')
+ $('recto').innerHTML='<small>Field assignment '+pad(objective+1)+'</small><div class="specimen art"><img src="'+thumbs[id??[0,29,24,25,38,43,42,56,4,13,47,33,48,56,4,44,23,10,1,15,34,39,49,35,50,5,31,72,11,60,67,63,62,35,70,0][objective]]+'" alt=""></div><h2>'+title+'</h2><p class="clue">'+desc+'</p><div class="bookLine">'+(n>=max?'✓ Complete':'In progress')+'<b>'+n+' / '+max+'</b></div>'+(id!==undefined?trackButton(guide[id]):'<button class="track" data-return="1">Back to the forest</button>')
 }
 function showAlbum(){
  let rolls=ordered(),page=floor(albumIndex/12),p=rolls[albumIndex];
@@ -4072,7 +4410,7 @@ function paintBook(turn=false){
 }
 function changePage(d){
  if(mode==='species')selection=((floor(selection/12)+d+chapters.length)%chapters.length)*12;
- if(mode==='tasks')objective=((floor(objective/7)+d+5)%5)*7;
+ if(mode==='tasks'){let total=Math.ceil(assignments().length/7);objective=((floor(objective/7)+d+total)%total)*7}
  if(mode==='album'){let n=max(1,Math.ceil(ordered().length/12));albumIndex=((floor(albumIndex/12)+d+n)%n)*12}
  paintBook(true)
 }
@@ -4442,6 +4780,169 @@ function drawTracks(m){
  }
 }
 
+
+
+
+// A soft, local trail of disturbed sand, drawn with the contact shadow pass.
+const siltTrail=[];
+let stirAt=0;
+function drawSilt(m){
+ if(!under){siltTrail.length=0;return}
+ if(active&&clock>stirAt&&hypot(vel[0],vel[2])>.9&&eye[1]-body[1]<1.07){
+   stirAt=clock+.084;
+   for(let i=0;i<4;i++){
+    let x=body[0]+dice(-.36,.36),z=body[2]+dice(-.36,.36);
+    siltTrail.push({x,z,y:poolFloor(x,z)+.08,t:clock,r:dice(.096,.29),seed:dice(0,14)})
+   }
+ }
+ for(let i=siltTrail.length-1;i>=0;i--){
+   let q=siltTrail[i],age=clock-q.t;if(age>3.1){siltTrail.splice(i,1);continue}
+   let p=[q.x+.132*age+.11*sin(q.seed+age),q.y+.237*age-.043*age*age,q.z+.06*age*cos(q.seed)];
+   let r=q.r*(.4+.94*age),k=m.n,a=.137*(1-smooth(.13,3,age))*smooth(0,.17,age);
+   for(let x of [-1,1])for(let y of [-1,1])m.vertex(add(p,add(mul(right,x*r),mul(vert,y*r))),up,(x+1)/2,(y+1)/2,17,[a,0,0]);
+   m.quad(k,k+1,k+2,k+3)
+ }
+}
+
+// Stable 9 m habitat patches are streamed around the swimmer, independently of forest LOD.
+const wetland=new Map();
+let lastWaterCell='',aquaQueue=[];
+function plantedPatch(i,j){
+ let x0=i*9,z0=j*9,m=new Mesh(),old=random;
+ let patch={m,x:x0+4.5,z:z0+4.5,vents:[],rocks:[]};
+ random=rand(Math.imul(i+581,73856093)^Math.imul(j+188,19349663));
+ let depth=-terrain(patch.x,patch.z),rich=fb(.064*patch.x,.064*patch.z);
+ function stone(x,z,r){
+   let y=terrain(x,z);if(y>-.4)return;
+   let h=r*R(.36,.87),w=r*R(.63,1.17),a=R(0,TAU),v=R(.61,1.34);
+   y-=h*.15;
+   if(y+h>-.09)return;
+   ellipsoid(m,[x,y,z],[r,h,w],[v*1.08,v,v*.91],2,r>.48?10:5,a,.22);
+   if(h>.14)patch.rocks.push([x,y,z,h,r,w,cos(a),sin(a)])
+ }
+ // Gravel fans, mossy shelves and isolated larger glacial stones.
+ for(let n=0;n<6;n++){
+   let x=x0+R(0,9),z=z0+R(0,9),y=terrain(x,z);
+   if(y>-.32)continue;
+   let r=n===0?R(.55,1.65):R(.12,.53);
+   stone(x,z,r);
+   for(let k=0;k<11;k++){
+    let a=R(0,TAU),d=R(r,r+1.29);
+    stone(x+cos(a)*d,z+sin(a)*d,.035+R()**2*r*.59)
+   }
+   if(n===1&&y< -2.3)patch.vents.push([x+.89,terrain(x+.89,z),z])
+ }
+ function ribbon(x,y,z,h,w,bend,ang,col,sway=0){
+   let dx=cos(ang),dz=sin(ang),k=m.n,turn=R(-1.28,1.28);
+   for(let n=0;n<=5;n++){
+    let f=n/5,a=ang+turn*f,b=bend*f*f,mid=[x+b*dx,y+h*(f-.095*f*f),z+b*dz];
+    let width=w*(.36+.74*sin(PI*pow(f,.83)))*(1-f**6)+.0006;
+    let normal=unit([-cos(a),2*bend*f/h,-sin(a)]),tint=mul(col,.32+.94*sqrt(f));
+    for(let v of [-1,1])m.vertex(add(mid,[v*width*sin(a),0,-v*width*cos(a)]),normal,(v+1)*.5,sway+f*h,15,tint);
+    if(n)m.quad(k-2,k-1,k,k+1);k+=2
+   }
+ }
+ let count=floor(9+rich*28);
+ for(let n=0;n<count;n++){
+   let x=x0+R(0,9),z=z0+R(0,9),y=terrain(x,z);
+   if(y>-.29)continue;
+   const reed=fb(x*.29,z*.29),deep=smooth(4,14,-y);
+   if(reed<.347+deep*.122)continue;
+   let length=min(-y*.89,R(.45,1.68)*(.69+.66*reed)*(1-.68*deep));
+   let c=R(),col=c<.18?[.44,.29,.094]:c<.46?[.41,.55,.102]:[.163,.407,.119];
+   let nTuft=reed>.5?3:1;
+   for(let g=0;g<nTuft;g++){
+     let X=x+R(-.49,.49),Z=z+R(-.49,.49),Y=terrain(X,Z)-.092;
+     for(let k=0;k<8;k++){
+       let L=min(-Y*.89,length*R(.43,1.28));
+       if(L<.13)continue;
+       ribbon(X,Y,Z,L,R(.008,.027),L*R(.19,.86),k*2.4+g,mul(col,R(.67,1.31)))
+     }
+   }
+   // Pondweed shoots with opposing, lance-shaped leaves.
+   if(n%3===0){
+    let L=length*1.04,th=R(0,TAU);
+    ribbon(x,y-.093,z,L,.011,.08,th,[.19,.34,.09]);
+    for(let k=1;k<10;k++){
+      let f=k*.084;
+      for(let side of [0,PI])ribbon(x+.08*f*f*cos(th),y-.09+L*(f-.095*f*f),z+.08*f*f*sin(th),.14*L,.034*L,R(.15,.26)*L,k*2.42+side,[.31,.49,.087],L*f)
+    }
+   }
+   if(-y<1.97&&-y>.49&&n%6===0){
+    for(let k=0;k<5;k++){
+     let X=x+R(-.55,.55),Z=z+R(-.55,.55),Y=terrain(X,Z);
+     if(Y>-.24)continue;
+     let r=R(.106,.24),ang=R(0,TAU),c=[.17,.36,.069],p=[X,.012,Z];
+     wood(m,[X-.13,Y-.09,Z],p,.009,.005,4,[.23,.3,.071],false,8);
+     let o=m.n;m.vertex(p,up,0,0,8,c);
+     for(let a=0;a<=19;a++){
+      let t=ang+a*.311;
+      m.vertex([X+cos(t)*r,.019+.008*sin(5*t),Z+sin(t)*r],up,0,0,8,mul(c,R(.77,1.14)));
+      if(a)m.tri(o,o+a,o+a+1)
+     }
+    }
+   }
+ }
+ // Waterlogged limbs and washed-out roots, leaning down the bed.
+ if(depth>1.4&&R()<.34){
+   let [x,z]=[patch.x,patch.z],a=R(0,TAU),b=R(2,4.2),u=cos(a),w=sin(a);
+   let base=[x,-depth-.07,z],end=[x+u*b,min(-.32,terrain(x+u*b,z+w*b)+.36),z+w*b];
+   let bark=[.7,.59,.43];
+   wood(m,base,end,.261,.086,10,bark);
+   for(let k=0;k<10;k++){
+    let f=R(.05,.92),p=add(base,mul(sub(end,base),f)),ang=a+(k%2?-1:1)*R(.46,2.19),d=R(.45,1.58);
+    let t=add(p,[d*cos(ang),R(.19,.93),d*sin(ang)]);t[1]=min(t[1],-.18);
+    wood(m,p,t,.083,.031,6,bark);
+    wood(m,t,[t[0]+.28*u,min(-.09,t[1]+.27),t[2]+.28*w],.034,.009,5,bark)
+   }
+ }
+ random=old;if(m.k)m.upload();return patch
+}
+function poolFloor(x,z){
+ let h=bedHeight(x,z,terrain(x,z));
+ for(let i=floor((x-2)/9);i<=floor((x+2)/9);i++)for(let j=floor((z-2)/9);j<=floor((z+2)/9);j++){
+  let p=wetland.get(i+','+j);if(!p)continue;
+  for(let [a,b,c,v,r,w,cs,sn] of p.rocks){
+   let u=x-a,q=z-c,k=1-((u*cs+q*sn)/r)**2-((q*cs-u*sn)/w)**2;
+   if(k>0)h=max(h,b+v*sqrt(k))
+  }
+ }
+ return h
+}
+function waterPatches(){
+ let x=eye[0],z=eye[2],a=floor(x/9),b=floor(z/9),key=a+','+b;
+ if(key!==lastWaterCell){
+   lastWaterCell=key;aquaQueue=[];
+   for(let [id,p] of wetland)if(hypot(p.x-x,p.z-z)>42){freeMesh(p.m);wetland.delete(id)}
+   if(waterEdge(x,z)<33)for(let i=a-4;i<=a+4;i++)for(let j=b-4;j<=b+4;j++){
+    let d=hypot(i-a,j-b),id=i+','+j;
+    if(d<4.1&&!wetland.has(id)&&waterEdge(i*9+4.5,j*9+4.5)<7)aquaQueue.push({i,j,id,d})
+   }
+   aquaQueue.sort((a,b)=>a.d-b.d)
+ }
+ let now=performance.now();
+ while(aquaQueue.length&&(aquaQueue[0].d<1.6||performance.now()-now<2.6)){
+   let q=aquaQueue.shift();wetland.set(q.id,plantedPatch(q.i,q.j))
+ }
+}
+function waterDecor(){
+ for(let p of wetland.values()){
+  let x=p.x-eye[0],z=p.z-eye[2],d=hypot(x,z);
+  if(d>(under?32:24)||x*forward[0]+z*forward[2]<-8-abs(forward[1])*21)continue;
+  p.m.draw()
+ }
+}
+function airPearls(m){
+ if(!under)return;
+ for(let p of wetland.values())for(let [x,y,z] of p.vents){
+  if(hypot(x-eye[0],z-eye[2])>16)continue;
+  for(let i=0;i<21;i++){
+   let u=(t*.37+i*.78+sin(i*17)*.46)%(-y);
+   let r=.009+.014*(.5+.5*sin(i*27.1));
+   ellipsoid(m,[x+.087*sin(u*4+i)+u*.044,y+u,z+.064*cos(u*5+i*.3)],[r,r*.94,r],[1,1,1],16,5)
+  }
+ }
+}
 
 
 
