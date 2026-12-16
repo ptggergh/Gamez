@@ -198,13 +198,11 @@ function premiumArt(canvas,type){
 if(type==='rigworks'){
  const cover=new Image(),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
  const paint=()=>{
- if(cover.naturalWidth)ctx.drawImage(cover,0,0,w,h);
- const tint=ctx.createLinearGradient(0,h*.42,0,h);
- tint.addColorStop(0,'#08132500');tint.addColorStop(1,'#060e20fa');
+ ctx.fillStyle='#0d1427';ctx.fillRect(0,0,w,h);
+ if(cover.naturalWidth)ctx.drawImage(cover,0,-h*.1,w,h);
+ const tint=ctx.createLinearGradient(0,h*.24,0,h);
+ tint.addColorStop(0,'#08132500');tint.addColorStop(.48,'#081326b8');tint.addColorStop(.85,'#060e20ff');
  ctx.fillStyle=tint;ctx.fillRect(0,0,w,h);
- ctx.font='italic 1000 102px system-ui';ctx.fillStyle='#fff';ctx.fillText('RIG',42,h-47);
- const x=42+ctx.measureText('RIG').width;
- ctx.fillStyle='#63f5c3';ctx.fillText('WORKS',x,h-47);
  };
  cover.onload=paint;cover.onerror=paint;cover.src='games/rigworks/cover.jpg';return
 }
