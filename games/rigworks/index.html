@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e18">
+<title>RIGWORKS • PC Builder | Gamez</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="space.ttf" as="font" type="font/ttf" crossorigin>
+</head>
+<body>
+<main id="app">
+<div id="backdrop"></div>
+<div id="scene"></div>
+<header>
+<a class="brand" href="../../" title="Gamez home"><svg viewBox="0 0 40 42"><path fill="#59f4c5" d="m20 1 18 10-6 3.5-12-6.6-12 6.6v13l-6-3.4V11zm0 12 6.5 3.5-6.5 3.7-6.4-3.7zM2 29l6 3.5 6-3.4V22l6 3.4V41zm24-7 12-6.7v14L25 37v-7l7-4v-1l-6 3.4z"/></svg>RIG<span>WORKS</span></a>
+<div id="stats"></div>
+<div class="tools"><button id="audio" class="plain" title="Sound"></button><button id="help" class="plain" title="How to play"></button></div>
+</header>
+<div id="panel"></div>
+<div id="stage"></div>
+<nav></nav>
+<div id="shade" hidden><section id="modal"></section></div>
+<div id="toast" role="status"></div>
+<div id="loading"><div class="brand">RIG<span>WORKS</span></div><p>Setting up your workshop…</p></div>
+</main>
+<script src="three.min.js"></script>
+<script src="parts.js"></script>
+<script src="sim.js"></script>
+<script src="model.js"></script>
+<script src="district.js"></script>
+<script src="ui.js"></script>
+</body></html>
