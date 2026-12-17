@@ -1,0 +1,195 @@
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, exp=(rate,dt)=>1-Math.exp(-rate*dt),random=(a,b)=>mix(a,b,Math.random()),pick=a=>a[Math.random()*a.length|0]
+const pref={weather:3,density:1,eco:/CrOS/.test(navigator.userAgent)||navigator.hardwareConcurrency<=4,volume:true,metric:false,cam:0,best:0,money:8500,chosen:0,owned:{0:[0,0,0,0]},shake:true}
+try{Object.assign(pref,JSON.parse(localStorage.getItem("cutline.save.v1")||'{}'))}catch{}
+function save(){try{localStorage.setItem("cutline.save.v1",JSON.stringify(pref))}catch{}}
+const key={},MPH=2.236936, LANE=3.78, lanex=n=>(n-1.5)*LANE
+let p,vehicles,sim=0,mode='drive',wet,night,car,spin=0
+function stats(c){
+ const [power,grip,brake,light]=pref.owned[c.id]||[0,0,0,0]
+ return {hp:Math.round(c.hp*(1+.09*power)),kg:Math.round(c.kg*(1-.034*light)),top:c.top*(1+.031*power),mu:(c.body=='e'?1.27:c.body=='u'?.91:1.04)*(1+.058*grip),brakes:8.64+.46*brake,tires:grip}
+}
+function release(){for(const k in key)key[k]=false;document.querySelectorAll('.down').forEach(b=>b.classList.remove('down'))}
+function start(){
+ release();car=cars[pref.chosen];wet=!!(pref.weather%2);night=pref.weather>1;sim=0;spin=0
+ p={...stats(car),x:lanex(1),z:0,v:23,vy:0,yaw:0,r:0,steer:0,g:2,rev:.5,shift:0,gas:0,brake:0,ax:0,ay:0,score:0,earned:0,hpLeft:100,combo:1,time:0,passes:0,near:0,max:1,high:23,shake:0,flash:0,wall:0,hurt:0,cx:lanex(1),crash:0}
+ vehicles=[];[49,116,32,76].forEach((first,lane)=>{
+   let z=first
+   while(z<405){spawn(lane,z);z+=spacing()}
+ })
+ initWorld();clock=performance.now();change('race');audioStart()
+}
+function spacing(){return random(.68,1.37)*[114,81,56,41][pref.density]*mix(1,.78,clamp(p.z/7000))}
+function spawn(lane,z){
+ const c=pick(commuter),base=random(18,26)+(3-lane)*1.3
+ const col=c.panel!=null?c.color:pick([c.color,c.color,'#e5e8ef','#485366','#a1a7af','#343942','#912d30','#ecebe6'])
+ vehicles.push({x:lanex(lane),z,lane,goal:lane,v:base,base,c,col,gradient:0,yaw:0,hit:0,passed:false,near:100,blink:0,check:random(4,16),bias:random(-.18,.18),phase:random(0,6.28)})
+}
+function ai(dt){
+ const tail=[-100,-100,-100,-100],bucket=[[],[],[],[]]
+ for(const a of vehicles){bucket[a.lane].push(a);if(a.goal!=a.lane)bucket[a.goal].push(a)}
+ for(const a of vehicles){
+   const dz=a.z-p.z
+   a.check-=dt;a.hit=Math.max(0,a.hit-dt)
+   if(a.check<0&&a.lane==a.goal){
+     a.check=random(8,23)
+     const g=a.lane+(Math.random()<.5?-1:1)
+     if(bucket[g]&&dz>60&&dz<220&&Math.abs(lanex(g)-p.x)>1.4&&bucket[g].every(o=>Math.abs(o.z-a.z)>29)){
+      a.goal=g;a.blink=1.15;bucket[g].push(a)
+     }
+   }
+   let desired=a.base
+   for(const k of (a.lane==a.goal?[a.lane]:[a.lane,a.goal])){
+    for(const b of bucket[k])if(b.z>a.z&&b.z-a.z<42)desired=Math.min(desired,Math.max(0,b.v+.42*(b.z-a.z-20)))
+   }
+   if(dz<0&&-dz<38&&Math.abs(a.x-p.x)<(car.w+a.c.w)*.52)desired=Math.min(desired,Math.max(0,p.v+(-dz-9)*.48))
+   const dv=desired-a.v
+   a.braking=dv< -1.6;a.v+=clamp(dv,-dt*8,dt*2.5);a.z+=a.v*dt
+   const last=a.x
+   a.blink-=dt
+   const target=lanex(a.blink>0?a.lane:a.goal)+a.bias+.085*Math.sin(sim*.48+a.phase)
+   a.x+=clamp((target-a.x)*dt*1.55,-dt*1.42,dt*1.42)
+   if(Math.abs(target-a.x)<.16&&a.blink<=0)a.lane=a.goal
+   a.yaw=mix(a.yaw,Math.atan2(a.x-last,Math.max(7,a.v)*dt),exp(5,dt))
+   tail[a.goal]=Math.max(tail[a.goal],a.z-p.z)
+ }
+ vehicles=vehicles.filter(a=>a.z>p.z-75&&a.z<p.z+500)
+ for(let j=0;j<4;j++){
+  if(tail[j]<315)spawn(j,p.z+Math.max(tail[j],298)+spacing())
+ }
+}
+// Four separating axes for oriented vehicle footprints.
+function contact(a){
+ const dx=p.x-a.x,dz=p.z-a.z,b=a.c,cp=Math.cos(p.yaw),sp=Math.sin(p.yaw),ca=Math.cos(a.yaw),sa=Math.sin(a.yaw)
+ let depth=1e6,nx,nz
+ for(let [x,z] of [[cp,-sp],[sp,cp],[ca,-sa],[sa,ca]]){
+   let d=x*dx+z*dz
+   const overlap=.49*(car.w*Math.abs(cp*x-sp*z)+car.l*Math.abs(sp*x+cp*z)+b.w*Math.abs(ca*x-sa*z)+b.l*Math.abs(sa*x+ca*z))-Math.abs(d)
+   if(overlap<=0)return
+   if(overlap<depth){depth=overlap;nx=x*Math.sign(d||1);nz=z*Math.sign(d||1)}
+ }
+ const ratio=b.kg/(p.kg+b.kg),diff=p.v-a.v
+ const impact=Math.max(0,-nx*(p.vy-a.v*a.yaw)-nz*diff)
+ const force=(1.12*impact+1.4)*ratio
+ p.x+=nx*depth*ratio;p.z+=nz*depth*ratio;a.x-=nx*depth*(1-ratio);a.z-=nz*depth*(1-ratio)
+ p.vy=clamp(p.vy+force*nx,-10,10);p.v=clamp(p.v+force*nz,0,150)
+ a.v=Math.max(0,a.v-force*nz*(1-ratio)/ratio)
+ if(!a.hit){
+   p.v*=1-clamp(.06+.003*impact,.06,.23);p.r+=nx*.35
+   a.hit=1.6;a.passed=true
+   damage(12+impact*2.65+Math.abs(diff)*.41)
+ }
+}
+function damage(n){
+ if(p.hurt>0)return
+ p.hpLeft=Math.max(0,p.hpLeft-n);p.hurt=.38;p.flash=.32;p.shake=clamp(n/42);p.combo=1;p.time=0
+ beep('hit');notice(p.hpLeft>0?'Impact  −'+Math.ceil(n)+'%':'Wrecked','#ff7759')
+ if(!p.hpLeft)p.crash=.72
+}
+function reward(a){
+ a.passed=true
+ if(p.v<24||p.v-a.v<2||p.hurt>0)return
+ let amount=42,close=a.near<1.15
+ p.passes++
+ if(close){
+   const tight=a.near<.42
+   p.combo=Math.min(16,p.combo+(tight?2:1));p.max=Math.max(p.max,p.combo);p.time=6;p.near++
+   amount=tight?290:155
+ }
+ const score=Math.round(amount*(p.v/31)**.72*p.combo*(wet?1.2:1))
+ p.score+=score;p.earned+=Math.round(score*.35)
+ if(close){notice((a.near<.42?'Razor edge':'Close call')+'  +'+fmt(score),'#d4ff40');beep('pass')}
+}
+function step(dt){
+ if(p.crash>0){
+   p.crash-=dt;p.flash=.2;p.shake*=.96;p.z+=p.v*dt*.2;p.v*=.98
+   if(p.crash<=0)finish()
+   return
+ }
+ sim+=dt
+ p.shake*=Math.exp(-6*dt);p.flash-=dt;p.hurt-=dt;p.wall-=dt
+ const input=(key.d?1:0)-(key.a?1:0)
+ p.gas=mix(p.gas,key.w&&!key.s?1:0,exp(10,dt));p.brake=mix(p.brake,key.s||key[' ']?1:0,exp(14,dt))
+ p.steer=mix(p.steer,input,exp(input?11:18,dt))
+ const v=p.v,limit=p.top/MPH
+ // Gear-specific power curve, tire friction circle, rolling loss and aerodynamic drag
+ const ratios=car.electric?[1]:[.231,.366,.515,.683,.844,1.025],maxGear=ratios.length
+ p.g=Math.min(maxGear,p.g);p.shift-=dt
+ const r=v/(limit*ratios[p.g-1])
+ if(p.shift<=0&&!car.electric){
+   if(r>.985&&p.g<maxGear){p.g++;p.shift=.165}
+   else if(p.g>1&&v<limit*ratios[p.g-2]*.855){p.g--;p.shift=.12}
+ }
+ p.rev=mix(p.rev,clamp(v/(limit*ratios[p.g-1]),.115,1),exp(20,dt))
+ const traction=p.mu*9.81*(wet?.71+p.tires*.011:1),grip=traction*(car.drive=='AWD'?.98:car.drive=='RWD'?.78:.59)
+ let available=p.hp*745.7*(car.electric?.91:.855)/p.kg
+ let power=available*(car.electric?1:clamp(.26+1.17*p.rev-.53*p.rev**4,.36,1))/Math.max(5.2,v)
+ let drive=Math.min(grip,power)*p.gas*(p.shift>0?.18:1)*clamp((limit-v)*1.65)
+ let drag=.5*1.225*(car.body=='u'?.83:car.body=='e'?.595:.662)*v*v/p.kg
+ const braking=Math.min(traction*1.08,p.brakes*(wet?.71:1))*p.brake
+ p.ax=drive-braking-drag-(.145+(1-p.gas)*(car.electric?1.3:.26+p.rev*.73))*clamp(v*1.3)
+ // Assisted bicycle dynamics. The centering term follows the highway heading.
+ const corner=Math.sqrt(Math.max(.09,1-.93*(clamp((drive-braking)/traction)**2)))*traction
+ const response=clamp(1550/p.kg,.76,1.18),wheelbase=car.l*.59
+ const delta=p.steer*Math.min(.54,Math.atan(wheelbase*5.13/(Math.max(v,6)*Math.max(v*.176,4.2))))
+ const target=Math.tan(delta)*v/wheelbase
+ const req=target-p.yaw*(input?5.35:6.18)
+ p.r=mix(p.r,req,exp((wet?10:15)*response,dt))
+ p.yaw=clamp(p.yaw+clamp(p.r,-corner/Math.max(6,v),corner/Math.max(6,v))*dt,-.43,.43)
+ if(v<1)p.yaw*=Math.exp(-dt*3)
+ p.ay=clamp((Math.sin(p.yaw)*v-p.vy)*(wet?10:16)*response,-corner,corner)
+ p.vy+=p.ay*dt
+ p.x+=p.vy*dt;p.v=clamp(v+dt*p.ax,0,limit+.3)
+ const ds=p.v*Math.cos(p.yaw)*dt
+ p.z+=ds;p.high=Math.max(p.high,p.v);p.cx=mix(p.cx,p.x,exp(10,dt))
+ p.score+=ds*clamp((p.v-18)/27)*.53*p.combo;p.earned+=ds*clamp((p.v-15)/24)*.17
+ p.time=Math.max(0,p.time-dt);if(!p.time)p.combo=1
+ const maxX=ROAD-.49*(car.w*Math.cos(p.yaw)+car.l*Math.abs(Math.sin(p.yaw)))
+ if(Math.abs(p.x)>maxX){
+   const side=Math.sign(p.x)
+   if(p.wall<=0&&p.v>1){damage(6+Math.abs(p.vy)*2.7);p.v*=.84;p.wall=1.5}
+   p.vy=-side*Math.max(1,Math.abs(p.vy)*.36);p.x=side*(maxX-.03);p.yaw=-side*.04;p.r=0
+ }
+ ai(dt)
+ for(const a of vehicles){
+   const dz=a.z-p.z
+   if(Math.abs(dz)>9)continue
+   const full=(car.l+a.c.l)*.5,side=Math.abs(a.x-p.x)-(car.w+a.c.w)*.5
+   if(Math.abs(dz)<full+.55&&side<.9)contact(a)
+   if(dz>0&&dz<full+1)a.seen=true
+   if(Math.abs(dz)<full)a.near=Math.min(a.near,Math.max(0,side))
+   if(a.seen&&!a.passed&&dz< -full-.38)reward(a)
+ }
+}
+let ctxAudio,motor,sub,filter,vol,wind,master,noise
+function audioStart(){
+ if(!pref.volume)return
+ try{
+ if(!ctxAudio){
+  let ac=ctxAudio=new AudioContext()
+  master=ac.createGain();master.gain.value=.7;master.connect(ac.destination)
+  motor=ac.createOscillator();sub=ac.createOscillator();filter=ac.createBiquadFilter();vol=ac.createGain()
+  motor.setPeriodicWave(ac.createPeriodicWave(new Float32Array(11),new Float32Array([0,.55,.36,.18,.43,.24,.04,.11,.05,.07,.03])))
+  sub.type='sine';sub.connect(filter);motor.connect(filter);filter.connect(vol);vol.gain.value=0;vol.connect(master);sub.start();motor.start()
+  noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const wave=noise.getChannelData(0)
+  for(let i=0;i<wave.length;i++)wave[i]=random(-1,1)
+  let src=ac.createBufferSource(),low=ac.createBiquadFilter();low.frequency.value=900;src.buffer=noise;src.loop=true;wind=ac.createGain();wind.gain.value=0;src.connect(low);low.connect(wind);wind.connect(master);src.start()
+ }
+ ctxAudio.resume()
+ }catch{}
+}
+function audioTick(){
+ if(!master)return
+ const on=pref.volume&&mode=='race',t=ctxAudio.currentTime
+ if(on){
+  const pitch=car.electric?170+p.v*5:32+Math.max(.12,p.rev)*(car.hp>450?369:240)
+  motor.frequency.setTargetAtTime(pitch,t,.048);sub.frequency.setTargetAtTime(pitch*.5,t,.041);filter.frequency.setTargetAtTime(pitch*(1.4+p.gas*2),t,.05)
+ }
+ vol.gain.setTargetAtTime(on?(car.electric?.017:.045+p.gas*.065)*(p.shift>0?.5:1):0,t,.08);wind.gain.setTargetAtTime(on?(.012+p.v*.002+(wet?.08:0)):0,t,.11)
+}
+function beep(type){
+ if(!master||!pref.volume)return
+ const ac=ctxAudio,t=ac.currentTime,g=ac.createGain(),hit=type==='hit',s=hit?ac.createBufferSource():ac.createOscillator()
+ if(hit){s.buffer=noise;let f=ac.createBiquadFilter();f.frequency.value=520;s.connect(f);f.connect(g)}
+ else{s.frequency.value=type=='pass'?550+18*p.combo:430;s.frequency.exponentialRampToValueAtTime(s.frequency.value*1.5,t+.09);s.connect(g)}
+ g.gain.value=hit?.92:.065;g.gain.exponentialRampToValueAtTime(.0001,t+(hit?.64:.26));g.connect(master);s.start();s.stop(t+.68)
+}

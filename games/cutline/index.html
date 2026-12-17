@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Cutline • Tokyo Expressway</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="cutline.webp"><link rel="preload" href="sky.webp" as="image">
+</head>
+<body>
+<canvas id="road" aria-label="Tokyo Expressway"></canvas>
+<main id="home">
+<div class="back"></div>
+<div class="shade"></div>
+<header>
+<div id="mark" aria-label="Cutline"><i></i><i></i><i></i></div>
+<nav><button data-tab="drive" class="active">Drive</button><button data-tab="garage">Garage</button><button data-tab="upgrades">Upgrades</button></nav>
+<div class="currency"><span id="pb" title="Personal best"></span><span class="funds"></span></div>
+<button aria-label="Sound" class="square sound"></button><button aria-label="Settings" class="square" data-act="settings" data-icon="settings"></button>
+</header>
+<section id="drive">
+<div class="hero">
+<div class="place tag"><span data-icon="pin"></span>Tokyo Expressway</div>
+<svg class="title" aria-label="Cutline" role="img" viewBox="0 0 600 116" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(32,3) skewX(-15)" fill="currentColor">
+<path d="M19 0H88V25H30V85H88V110H0V19Z M94 0H124V85H153V0H183V91L164 110H94Z M189 0H276V25H248V110H217V25H189Z"/>
+<g fill="var(--lime)"><path d="M283 0H314V85H358V110H283Z M364 0H395V110H364Z M402 0H433L463 56V0H492V110H461L431 55V110H402Z M499 0H566V25H529V43H565V65H529V85H566V110H499Z"/></g></g></svg>
+<div id="weather" aria-label="Weather"></div>
+<button class="start" data-act="start"><span data-icon="play"></span>Start Run<i></i></button>
+<div class="traffic"><span data-icon="traffic"></span> Traffic <label><select id="density" aria-label="Traffic density"><option>Light</option><option>Normal</option><option>Heavy</option><option>Rush hour</option></select></label></div>
+</div>
+<footer><button data-act="controls"><span data-icon="key"></span>Controls</button><div class="sep"></div><button data-act="eco" class="eco"><span data-icon="laptop"></span>Chromebook mode<span class="toggle"></span></button>
+<button class="current" data-tab="garage"><div><small id="year"></small><strong id="currentName"></strong></div><span id="class"></span></button></footer>
+</section>
+<section id="bay" hidden>
+<div class="collection"><h1 id="bayTitle"></h1><div id="filters"><input id="search" placeholder="Search 100 cars" aria-label="Search cars"><select id="filter" aria-label="Filter"><option>All cars</option><option>Owned</option><option>Affordable</option><option>Class C</option><option>Class B</option><option>Class A</option><option>Class S</option><option>Class X</option></select></div>
+<div id="list"></div></div>
+<div id="showcase"><div class="model"><div id="make" class="tag"></div><h2 id="model"></h2></div><canvas id="turn" width="1000" height="480" aria-label="Car preview"></canvas><div id="spec"></div><div id="purchase"></div></div>
+</section></main>
+<div id="dash" hidden>
+<div class="hbar"><div><div class="tag">Score</div><div id="score"></div></div>
+<div id="multi"><strong id="combo">1×</strong><div class="meter"><i id="timer"></i></div></div>
+<div class="rbox"><button class="square sound" aria-label="Sound"></button><button data-act="camera" class="square" aria-label="Change camera" data-icon="camera"></button><button class="square" aria-label="Pause" data-act="pause" data-icon="pause"></button></div></div>
+<div id="event"></div><div id="hint"></div>
+<div class="bottom"><div class="trip"><div class="money" id="bank"></div><div id="distance"></div><div id="health"><span data-icon="car"></span><div class="meter"><i id="life"></i></div></div></div>
+<div class="tach"><div><span id="gear"></span><b id="speed"></b><span id="unit">MPH</span></div><div id="rpm"></div></div></div>
+<div id="touch"><div><button data-key="a" aria-label="Left" data-icon="left"></button><button data-key="d" aria-label="Right" data-icon="right"></button></div><div><button data-key="s" aria-label="Brake">BRK</button><button data-key="w" aria-label="Accelerate">GAS</button></div></div>
+</div>
+<dialog id="modal"></dialog><div id="toast" role="status"></div>
+<script src="cars.js"></script><script src="vehicles.js"></script><script src="engine.js"></script><script src="world.js"></script><script src="main.js"></script></body></html>
