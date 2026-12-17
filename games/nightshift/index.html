@@ -321,7 +321,7 @@ button:hover{border-color:var(--accent)}
  <div><canvas width="1200" height="1200" id="big"></canvas><div id="legend"><span id="gradeKey"></span><i>◆ Parked</i><span>▲ You</span><span style="color:#ff7581">● Patrol</span><span>Click to set a waypoint</span></div></div>
  <div id="sheet"><span class="eyebrow">Nightshift &nbsp; / &nbsp; Paused</span><h1>Coast City</h1>
  <div id="stats"></div><p id="goal"></p>
- <div class="guide">Walk or drive <span>W A S D &nbsp; / &nbsp; Arrows</span> Look around <span>Mouse / drag</span> Orbit car <span>Right drag</span> Sprint on foot <span>Shift</span> Steal, enter or park <span>E &nbsp; / &nbsp; F</span> Garage / sell <span>G</span> Loadout <span>B</span> Equip / holster <span>Wheel &nbsp; / &nbsp; 0</span> Use gear <span>Hold J / click</span> Boost / slow time / scan <span>Shift / X / N</span> Handbrake <span>Space</span> Camera / rear view <span>C &nbsp; / &nbsp; Hold Q</span> Repair and reset <span>R</span> Time / weather <span>T &nbsp; / &nbsp; Y</span> Sound / hide HUD <span>V &nbsp; / &nbsp; H</span> Map / pause <span>M &nbsp; / &nbsp; P</span></div>
+ <div class="guide">Walk or drive <span>W A S D &nbsp; / &nbsp; Arrows</span> Look around <span>Mouse / drag</span> Orbit car <span>Right drag</span> Sprint on foot <span>Shift</span> Steal, enter or park <span>E &nbsp; / &nbsp; F</span> Garage / sell <span>G</span> Loadout <span>B</span> Equip / holster <span>Wheel &nbsp; / &nbsp; 0</span> Use gear <span>Hold J / click</span> Boost / slow time / scan <span>Shift / X / N</span> Jump / handbrake <span>Space</span> Camera / rear view <span>C &nbsp; / &nbsp; Hold Q</span> Repair and reset <span>R</span> Time / weather <span>T &nbsp; / &nbsp; Y</span> Sound / hide HUD <span>V &nbsp; / &nbsp; H</span> Map / pause <span>M &nbsp; / &nbsp; P</span></div>
  <button class="primary" id="resume">Resume</button><button id="manage">Garage</button><button id="shopPause">Loadout</button><button id="locate">Find new car</button><button id="quality">Graphics &nbsp; Auto</button><button id="openAdmin">Admin &nbsp; F2</button><button id="mute">Sound on</button><button id="clear">Clear marker</button>
  </div>
 </div>
@@ -6010,6 +6010,7 @@ function exitCar(bust=false){
  }
  if(!pos&&!bust){toast('Find an open spot to park');return}
  Object.assign(player,pos||{x:round(c.x/S)*S,z:round(c.z/S)*S});
+ resetFoot();
  player.a=atan2(c.x-player.x,player.z-c.z);player.pitch=-.31;
  c.side=c.v=c.pitch=c.roll=c.heave=c.spring=c.steer=0;c.brake=false;
  saved.set(c.index,parkingPose(c));ride=null;look=tilt=pan=0;
@@ -6018,14 +6019,16 @@ function exitCar(bust=false){
 }
 function interact(){
  if(ride){exitCar();return}
+ if(!foot.ground)return;
  if(job)return;
  findCar();if(t<cooldown){toast("Wait for the patrol to clear",1.2);return}if(!nearest){toast('Move closer to a parked car',1.5);return}
- let c=nearest;job={car:c,start:t,duration:c.owned?.44:1.33,x:player.x,z:player.z,a:player.a,p:player.pitch};
+ let c=nearest;job={car:c,height:foot.height,start:t,duration:c.owned?.44:1.33,x:player.x,z:player.z,a:player.a,p:player.pitch};
  tone(840,1280,.085,.062);tone(820,1350,.084,.062,.18);tone(145,40,.13,.22,.28)
 }
 function enter(dt){
  if(hypot(job.car.v,job.car.side)>3){job=null;return}
  let {car:c,start,duration,x,z,a,p}=job,u=clamp((t-start)/duration),f=u*u*(3-2*u),side=(x-c.x)*cos(c.a)+(z-c.z)*sin(c.a)>0?1:-1;
+ foot.height=job.height*(1-f);
  player.x=mix(x,c.x+side*1.32*cos(c.a),f);player.z=mix(z,c.z+side*1.32*sin(c.a),f);
  player.a=a+angle(atan2(c.x-player.x,player.z-c.z)-a)*f;player.pitch=mix(p,-.37,f);
  if(u>=1){
@@ -6035,15 +6038,64 @@ function enter(dt){
   toast(c.spec.grade.name+'   /   '+c.spec.name+'   •   Stop and press G for garage');save()
  }
 }
+// The capsule sweeps against Rapier's live district, including tilted rubble.
+// Its own mask is empty, so walking never pushes a parked car or catches a chip.
+const foot={height:0,vy:0,ground:true,grace:0,queue:0,dip:0,body:null,mover:null};
+function resetFoot(){
+ Object.assign(foot,{height:0,vy:0,ground:true,grace:0,queue:0,dip:0})
+}
+function moveFoot(x,z,dt){
+ if(!dt)return;
+ if(!foot.mover){
+  foot.body=sim.createCollider(CD().capsule(.55,.29).setSensor(true).setCollisionGroups(0));
+  foot.mover=sim.createCharacterController(.018);
+  foot.mover.setMaxSlopeClimbAngle(.83);
+  foot.mover.setMinSlopeSlideAngle(.87);
+  foot.mover.enableAutostep(.26,.18,false);
+  foot.mover.enableSnapToGround(.16);
+  foot.mover.setApplyImpulsesToDynamicBodies(false)
+ }
+ let {mover,body}=foot;
+ foot.grace=foot.ground?.092:max(0,foot.grace-dt);
+ if(foot.queue>0&&foot.grace>0){
+  foot.vy=7.32;foot.queue=foot.grace=0;foot.ground=false;
+  noiseSound(.075,.042)
+ }
+ foot.queue=max(0,foot.queue-dt);
+ let dy=foot.vy*dt-9*dt*dt;
+ foot.vy=max(-32,foot.vy-18*dt);
+ // Set the origin each tick so teleports and district changes are immediate.
+ body.setTranslation(vector(player.x,foot.height+.858,player.z));
+ mover.computeColliderMovement(body,vector(x,dy,z),0,0xffff0017);
+ let m=mover.computedMovement();
+ let wasGround=foot.ground;
+ player.x=clamp(player.x+m.x,-edge-8,edge+8);
+ player.z=clamp(player.z+m.z,-edge-8,edge+8);
+ foot.height=max(0,foot.height+m.y);
+ foot.ground=dy<=0&&(mover.computedGrounded()||foot.height<.0003);
+ if(foot.ground){
+  if(!wasGround&&foot.vy< -2.8){
+   let weight=clamp(-foot.vy/9);
+   foot.dip=.084*weight;
+   noiseSound(.15,.097*weight);tone(94,42,.095,.074*weight)
+  }
+  foot.vy=0;player.step+=hypot(m.x,m.z)*2.16
+ }else if(dy>0&&m.y<dy-.0005){
+  // Only a downward-facing contact should kill upward momentum.
+  for(let i=0;i<mover.numComputedCollisions();i++)if(mover.computedCollision(i).normal1.y<-.42){foot.vy=0;break}
+ }
+ foot.dip=ease(foot.dip,0,12,dt)
+}
+
 function walk(dt){
  if(job){enter(dt);return}
  let f=+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),s=+down('KeyD')-down('KeyA');
  player.a+=(+down('ArrowRight')-down('ArrowLeft'))*dt*2.04;
  let speed=dt*(down('ShiftLeft','ShiftRight')?7.9:4.6)/max(1,hypot(f,s));
  let x=speed*(sin(player.a)*f+cos(player.a)*s),z=speed*(-cos(player.a)*f+sin(player.a)*s);
- const clear=(x,z)=>!blocked(x,z)&&!cars.some(c=>!c.offline&&abs(c.x-x)<4&&abs(c.z-z)<4&&proximity(c,x,z)<.29);
- if(clear(player.x+x,player.z))player.x+=x;if(clear(player.x,player.z+z))player.z+=z;
- player.step+=hypot(x,z)*2.16;findCar()
+ moveFoot(x,z,dt);findCar()
+
+
 }
 function hit(speed){
  if(t-impact<.48||speed<2.7)return;
@@ -8166,7 +8218,7 @@ function hud(){
  $('progress').textContent=held>.15?'BUSTED IN  '+(4-held).toFixed(1)+' s':heat>=1&&quiet>3?'LOSING PATROL':'';
  $('notice').className=t<toastUntil?'show':'';
  $('speedo').hidden=!ride;
- $('action').hidden=!nearest||!!ride;
+ $('action').hidden=!nearest||!!ride||!foot.ground;
  if(nearest){
   $('verb').textContent=t<cooldown?'Locked':job?(nearest.owned?'Entering':'Unlocking…'):nearest.owned?'Drive':'Steal car';
   $('carName').textContent=nearest.spec.name;$('bar').style.width=(job?100*clamp((t-job.start)/job.duration):0)+'%'
@@ -8183,12 +8235,12 @@ function hud(){
   if(damage){$('wear').style.width=damage+'%';$('damage').textContent=damage+'% DAMAGE';$('repair').textContent=inPursuit()?'Reset locked':damage>=90?'R  •  Repair':'R  •  Reset'}
  }
  if(mode!=lastTips){
-  let tips=ride?[['Space','Drift'],['E','Park'],['C','Camera'],['RMB','Orbit']]:[['WASD','Move'],['Click + mouse','Look'],['Shift','Sprint'],['P','Controls']];
+  let tips=ride?[['Space','Drift'],['E','Park'],['C','Camera'],['RMB','Orbit']]:[['WASD','Move'],['Click + mouse','Look'],['Shift','Sprint'],['Space','Jump'],['P','Controls']];
   $('tips').innerHTML=ride?'<div>'+tips.map(([key,v])=>'<kbd>'+key+'</kbd>'+v).join('')+'</div>':tips.map(([key,v])=>'<div>'+v+'<kbd>'+key+'</kbd></div>').join('');lastTips=mode
  }
 }
 function pause(open){
- paused=open;keys.clear();orbitHeld=triggerHeld=false;drag=false;$('panel').hidden=!open;$('hud').hidden=hiddenUI||open;
+ paused=open;foot.queue=0;keys.clear();orbitHeld=triggerHeld=false;drag=false;$('panel').hidden=!open;$('hud').hidden=hiddenUI||open;
  if(open){
   if(document.pointerLockElement)document.exitPointerLock();
   $('stats').textContent=found.size+' / 24 CARS   •   '+(distance/1000).toFixed(1)+' KM   •   '+record+' KM/H BEST';
@@ -8220,6 +8272,7 @@ function recover(){
   p.x=x;p.z=z;p.a=v?(lane>0?0:PI):(lane>0?PI/2:-PI/2);clear=true
  }
  if(ride){ride.v=ride.side=ride.steer=ride.roll=ride.pitch=ride.yaw=ride.damage=ride.spring=ride.heave=ride.jolt=0;ride.dents=[];fuses.delete(ride);if(charred.delete(ride))freeView(ride);syncCarPose(ride);chase=p.a;trail.length=0;eraseTrack()}
+ if(clear&&!ride)resetFoot();
  look=tilt=0;toast(ride?'Repaired  /  Back on the road':'Back on the road')
 }
 addEventListener('keydown',e=>{
@@ -8242,6 +8295,7 @@ addEventListener('keydown',e=>{
  if(['KeyM','KeyP','Escape'].includes(k)){pause(!paused);return}
  if(paused)return;
  keys.add(k);hotkeys(k);
+ if(k==='Space'&&!ride&&!job)foot.queue=.12;
  if(k=='KeyE'||k=='KeyF')interact();
  if(k=='KeyV')toggleSound();
  if(k=='KeyC'&&ride){cameraMode=(cameraMode+1)%3;look=tilt=0;toast(['Chase','Wide chase','Hood'][cameraMode],1.4)}
@@ -8378,7 +8432,7 @@ function openGarage(){
  let warn=job?'Finish entering the car first':ride&&hypot(ride.v,ride.side)>.65?'Stop to open the garage':inPursuit()?'Lose the patrol to open the garage':t<cooldown?'Wait for the patrol to clear':'';
  if(warn){if(paused)$('goal').textContent=warn;else toast(warn,2);return}
  if(!ride)findCar();
- paused=true;keys.clear();drag=false;triggerHeld=false;started=true;
+ paused=true;foot.queue=0;keys.clear();drag=false;triggerHeld=false;started=true;
  if(document.pointerLockElement)document.exitPointerLock();
  sound();$('panel').hidden=$('hud').hidden=true;$('garage').hidden=false;
  pendingSale=null;selectedCar=garageDefault();$('bays').scrollTop=0;
@@ -8626,7 +8680,7 @@ function openShop(){
  if(!window.ready||job)return;
  shopOrigin=!$('garage').hidden?'garage':paused?'pause':'city';
  $('garage').hidden=$('panel').hidden=$('hud').hidden=true;
- $('shop').hidden=false;paused=true;started=true;drag=triggerHeld=false;keys.clear();
+ $('shop').hidden=false;paused=true;foot.queue=0;started=true;drag=triggerHeld=false;keys.clear();
  if(document.pointerLockElement)document.exitPointerLock();
  sound();showShelf(max(0,shelfItems.findIndex(items=>items.includes(equipped))));$('closeShop').focus({preventScroll:true})
 }
@@ -9159,7 +9213,7 @@ function useKit(item){
   if(ride||p.y>.17||blocked(p.x,p.z,.5)||[...simCars].some(c=>proximity(c,p.x,p.z)<.58)){
    toast(ride?'Blink works on foot':'Aim at clear ground');return
   }
-  shock(V(player.x,1,player.z),item);player.x=p.x;player.z=p.z;findCar()
+  shock(V(player.x,1,player.z),item);player.x=p.x;player.z=p.z;resetFoot();findCar()
  }
  if(n===12&&!rebuild(hit,p))return;
  if(n===7)arcStrike(item,start,hit,p);
@@ -9432,7 +9486,7 @@ function camera(dt){
   uniforms.carPos.value.set(c.x,0,c.z);uniforms.face.value.set(sin(c.a),0,-cos(c.a))
  }else{
   armCar=null;
-  cam.position.set(p.x,1.51+.031*sin(p.step)-(job?.car?.spec?sin(PI*clamp((t-job.start)/job.duration))*.28:0),p.z);
+  cam.position.set(p.x,1.51+foot.height-foot.dip+.031*sin(p.step)-(job?.car?.spec?sin(PI*clamp((t-job.start)/job.duration))*.28:0),p.z);
   cam.rotation.set(p.pitch,-p.a,0,'YXZ');uniforms.carPos.value.set(10000,0,10000)
  }
  uniforms.motion.value=clamp((speed-37)/64)
@@ -9876,6 +9930,7 @@ function step(dt){
  if(started&&(weatherIn-=dt)<0){weather=pick([0,1,2,3].filter(n=>n!=weather),rand);weatherIn=87+rand()*93}
  storm=ease(storm,[0,0,.93,.49][weather],.34,dt);wet=ease(wet,[.61,0,1,.18][weather],.33,dt);
  shake=max(0,shake-dt*2.1);lookBack=down('KeyQ');
+ if(ride&&(foot.height||foot.queue||foot.dip||!foot.ground))resetFoot();
  if(!ride)walk(dt);
  stepCitizens(dt);
  trafficStep(dt);pursuit(dt);solveMotion(dt);tireTracks();if(noPolice)heat=0;
