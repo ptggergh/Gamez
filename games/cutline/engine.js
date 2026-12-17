@@ -11,7 +11,7 @@ function stats(c){
 function release(){for(const k in key)key[k]=false;document.querySelectorAll('.down').forEach(b=>b.classList.remove('down'))}
 function start(){
  release();car=cars[pref.chosen];wet=!!(pref.weather%2);night=pref.weather>1;sim=0;spin=0
- p={...stats(car),x:lanex(1),z:0,v:23,vy:0,yaw:0,r:0,steer:0,g:2,rev:.5,shift:0,gas:0,brake:0,ax:0,ay:0,score:0,earned:0,hpLeft:100,combo:1,time:0,passes:0,near:0,max:1,high:23,shake:0,flash:0,wall:0,hurt:0,cx:lanex(1),crash:0}
+ p={...stats(car),x:lanex(1),z:0,v:23,vy:0,yaw:0,r:0,steer:0,pitch:0,roll:0,pitchRate:0,rollRate:0,g:2,rev:.5,shift:0,gas:0,brake:0,ax:0,ay:0,score:0,earned:0,hpLeft:100,combo:1,time:0,passes:0,near:0,max:1,high:23,shake:0,flash:0,wall:0,hurt:0,cx:lanex(1),crash:0}
  vehicles=[];[49,116,32,76].forEach((first,lane)=>{
    let z=first
    while(z<405){spawn(lane,z);z+=spacing()}
@@ -69,14 +69,18 @@ function contact(a){
  }
  const ratio=b.kg/(p.kg+b.kg),diff=p.v-a.v
  const impact=Math.max(0,-nx*(p.vy-a.v*a.yaw)-nz*diff)
- const force=(1.12*impact+1.4)*ratio
+ const force=(1.13*impact)*ratio
  p.x+=nx*depth*ratio;p.z+=nz*depth*ratio;a.x-=nx*depth*(1-ratio);a.z-=nz*depth*(1-ratio)
  p.vy=clamp(p.vy+force*nx,-10,10);p.v=clamp(p.v+force*nz,0,150)
  a.v=Math.max(0,a.v-force*nz*(1-ratio)/ratio)
  if(!a.hit){
-   p.v*=1-clamp(.06+.003*impact,.06,.23);p.r+=nx*.35
+   const scrub=clamp(impact*.009,0,.16)
+   p.v=Math.max(0,p.v-Math.max(0,diff)*scrub)
+   p.r+=clamp((nx*dz-nz*dx)*impact/(car.l*car.l)*ratio,-.46,.46)
+   p.pitchRate+=nz*Math.min(.38,impact*.016)
+   p.rollRate+=nx*Math.min(.43,impact*.045)
    a.hit=1.6;a.passed=true
-   damage(12+impact*2.65+Math.abs(diff)*.41)
+   damage(clamp(4+.138*impact*impact+Math.abs(diff)*.33+impact*1.21,4,100))
  }
 }
 function damage(n){
@@ -112,32 +116,59 @@ function step(dt){
  p.steer=mix(p.steer,input,exp(input?11:18,dt))
  const v=p.v,limit=p.top/MPH
  // Gear-specific power curve, tire friction circle, rolling loss and aerodynamic drag
- const ratios=car.electric?[1]:[.231,.366,.515,.683,.844,1.025],maxGear=ratios.length
+ const ratios=car.electric?[1]:car.hp>=450&&car.year>2010?[.252,.37,.485,.61,.739,.88,1.025]:[.242,.374,.517,.692,.855,1.025],maxGear=ratios.length
  p.g=Math.min(maxGear,p.g);p.shift-=dt
  const r=v/(limit*ratios[p.g-1])
  if(p.shift<=0&&!car.electric){
-   if(r>.985&&p.g<maxGear){p.g++;p.shift=.165}
+   if(r>.985&&p.g<maxGear){p.g++;p.shift=car.hp>=450&&car.year>2010?.095:.205}
    else if(p.g>1&&v<limit*ratios[p.g-2]*.855){p.g--;p.shift=.12}
  }
  p.rev=mix(p.rev,clamp(v/(limit*ratios[p.g-1]),.115,1),exp(20,dt))
- const traction=p.mu*9.81*(wet?.71+p.tires*.011:1),grip=traction*(car.drive=='AWD'?.98:car.drive=='RWD'?.78:.59)
+ const wheelbase=car.l*(car.body==='e'?.584:.597)
+ const nose=car.body==='e'?.43:car.drive==='FWD'?.605:car.drive==='RWD'?.514:.558
+ const transfer=clamp(p.ax*(car.h*.36)/(wheelbase*9.81),-.19,.19)
+ const front=clamp(nose-transfer,.25,.8)
+ const traction=p.mu*9.81*(wet?.76+p.tires*.011-.09*clamp(v/70):1)
+ const grip=traction*(car.drive==='AWD'?.9:car.drive==='RWD'?1-front:front)
  let available=p.hp*745.7*(car.electric?.91:.855)/p.kg
- let power=available*(car.electric?1:clamp(.26+1.17*p.rev-.53*p.rev**4,.36,1))/Math.max(5.2,v)
+ let power=available*(car.electric?1:clamp(.125+1.32*p.rev-.487*p.rev**5,.24,1))/Math.max(7.5,v)
  let drive=Math.min(grip,power)*p.gas*(p.shift>0?.18:1)*clamp((limit-v)*1.65)
  let drag=.5*1.225*(car.body=='u'?.83:car.body=='e'?.595:.662)*v*v/p.kg
- const braking=Math.min(traction*1.08,p.brakes*(wet?.71:1))*p.brake
- p.ax=drive-braking-drag-(.145+(1-p.gas)*(car.electric?1.3:.26+p.rev*.73))*clamp(v*1.3)
- // Assisted bicycle dynamics. The centering term follows the highway heading.
- const corner=Math.sqrt(Math.max(.09,1-.93*(clamp((drive-braking)/traction)**2)))*traction
- const response=clamp(1550/p.kg,.76,1.18),wheelbase=car.l*.59
- const delta=p.steer*Math.min(.54,Math.atan(wheelbase*5.13/(Math.max(v,6)*Math.max(v*.176,4.2))))
- const target=Math.tan(delta)*v/wheelbase
- const req=target-p.yaw*(input?5.35:6.18)
- p.r=mix(p.r,req,exp((wet?10:15)*response,dt))
- p.yaw=clamp(p.yaw+clamp(p.r,-corner/Math.max(6,v),corner/Math.max(6,v))*dt,-.43,.43)
- if(v<1)p.yaw*=Math.exp(-dt*3)
- p.ay=clamp((Math.sin(p.yaw)*v-p.vy)*(wet?10:16)*response,-corner,corner)
+ const braking=Math.min(traction*1.04,p.brakes*(wet?.71:1))*p.brake
+ const slowing=(wet?.189:.14)+(1-p.gas)*(car.electric?1.2:.15+.64*p.rev*p.rev+1.15/Math.max(1,p.g))
+ p.ax=drive-braking-drag-slowing*clamp(v*1.3)
+ // Single-track model. Tire forces share the available grip with braking and propulsion.
+ const corner=traction*Math.sqrt(Math.max(.03,1-(clamp(Math.abs(drive-braking)/traction))**2))
+ const lf=wheelbase*(1-nose),lr=wheelbase*nose
+ const response=clamp(1540/p.kg,.82,1.13)
+ const vx=Math.max(6.5,v)
+ const slip=p.vy-v*Math.sin(p.yaw)
+ const aim=p.steer*Math.atan(Math.min(.41,5.48/Math.max(14,v)))
+ // Assist the return to the expressway tangent when keyboard input is released.
+ const targetRate=clamp((aim-p.yaw)*(input?5.7:6.8),-corner/vx,corner/vx)
+ const lock=Math.atan((wheelbase+.00096*v*v)*targetRate/vx)
+ const steer=clamp(lock+.061*(targetRate-p.r),-.5,.5)
+ const aF=steer-Math.atan((slip+lf*p.r)/vx)
+ const aR=-Math.atan((slip-lr*p.r)/vx)
+ const fyF=front*corner*Math.tanh(aF*13.8*response)
+ const fyR=(1-front)*corner*Math.tanh(aR*15.2*response)
+ const inertia=(car.l*car.l+car.w*car.w)*.083
+ p.r+=dt*((fyF*lf-fyR*lr)/inertia+2.5*(targetRate-p.r))
+ p.r=clamp(p.r,-.72,.72)
+ p.yaw=clamp(p.yaw+p.r*dt,-.44,.44)
+ p.ay=fyF+fyR
  p.vy+=p.ay*dt
+ if(v<6.5){
+  const slow=exp((6.5-v)*2.2,dt)
+  p.vy=mix(p.vy,v*Math.sin(p.yaw),slow)
+  if(v<1){p.yaw*=Math.exp(-dt*5);p.r*=.94}
+ }
+ // Damped pitch and roll are applied only to sprung mass.
+ const pitchTarget=p.ax*.0024,rollTarget=p.ay*car.h*.00245
+ p.pitchRate+=dt*(106*(pitchTarget-p.pitch)-14.7*p.pitchRate)
+ p.rollRate+=dt*(91*(rollTarget-p.roll)-13.3*p.rollRate)
+ p.pitch=clamp(p.pitch+p.pitchRate*dt,-.058,.058)
+ p.roll=clamp(p.roll+p.rollRate*dt,-.075,.075)
  p.x+=p.vy*dt;p.v=clamp(v+dt*p.ax,0,limit+.3)
  const ds=p.v*Math.cos(p.yaw)*dt
  p.z+=ds;p.high=Math.max(p.high,p.v);p.cx=mix(p.cx,p.x,exp(10,dt))
