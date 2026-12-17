@@ -1,14 +1,29 @@
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, exp=(rate,dt)=>1-Math.exp(-rate*dt),random=(a,b)=>mix(a,b,Math.random()),pick=a=>a[Math.random()*a.length|0]
-const pref={weather:3,density:1,eco:/CrOS/.test(navigator.userAgent)||navigator.hardwareConcurrency<=4,volume:true,metric:false,cam:0,best:0,money:8500,chosen:0,owned:{0:[0,0,0,0]},shake:true}
+const pref={steering:1,weather:3,density:1,eco:/CrOS/.test(navigator.userAgent)||navigator.hardwareConcurrency<=4,volume:true,metric:false,cam:0,best:0,money:8500,chosen:0,owned:{0:[0,0,0,0]},shake:true}
 try{Object.assign(pref,JSON.parse(localStorage.getItem("cutline.save.v1")||'{}'))}catch{}
 function save(){try{localStorage.setItem("cutline.save.v1",JSON.stringify(pref))}catch{}}
-const key={},MPH=2.236936, LANE=3.78, lanex=n=>(n-1.5)*LANE
+const key={},heldControls=new Map(),MPH=2.236936, LANE=3.78, lanex=n=>(n-1.5)*LANE
 let p,vehicles,sim=0,mode='drive',wet,night,car,spin=0
 function stats(c){
  const [power,grip,brake,light]=pref.owned[c.id]||[0,0,0,0]
  return {hp:Math.round(c.hp*(1+.09*power)),kg:Math.round(c.kg*(1-.034*light)),top:c.top*(1+.031*power),mu:(c.body=='e'?1.27:c.body=='u'?.91:1.04)*(1+.058*grip),brakes:8.64+.46*brake,tires:grip}
 }
-function release(){for(const k in key)key[k]=false;document.querySelectorAll('.down').forEach(b=>b.classList.remove('down'))}
+// Keyboard and touch can overlap. The last direction pressed wins until released.
+let tapDirection=0,tapUntil=0
+function setControl(source,k,down){
+ if(down===heldControls.has(source))return
+ if(down)heldControls.set(source,k)
+ else heldControls.delete(source)
+ key.a=key.d=key.w=key.s=key[' ']=false
+ for(const action of heldControls.values()){
+  if(action==='a'||action==='d')key.a=key.d=false
+  key[action]=true
+ }
+ if(down&&(k==='a'||k==='d')){
+  tapDirection=k==='a'?-1:1;tapUntil=sim+.06
+ }else if(key.a||key.d)tapUntil=0
+}
+function release(){heldControls.clear();tapUntil=tapDirection=0;for(const k in key)key[k]=false;document.querySelectorAll('.down').forEach(b=>b.classList.remove('down'))}
 function start(){
  release();car=cars[pref.chosen];wet=!!(pref.weather%2);night=pref.weather>1;sim=0;spin=0
  p={...stats(car),x:lanex(1),z:0,v:23,vy:0,yaw:0,r:0,steer:0,pitch:0,roll:0,pitchRate:0,rollRate:0,g:2,rev:.5,shift:0,gas:0,brake:0,ax:0,ay:0,score:0,earned:0,hpLeft:100,combo:1,time:0,passes:0,near:0,max:1,high:23,shake:0,flash:0,wall:0,hurt:0,cx:lanex(1),crash:0}
@@ -111,9 +126,9 @@ function step(dt){
  }
  sim+=dt
  p.shake*=Math.exp(-6*dt);p.flash-=dt;p.hurt-=dt;p.wall-=dt
- const input=(key.d?1:0)-(key.a?1:0)
+ const input=((key.d?1:0)-(key.a?1:0))||(sim<=tapUntil?tapDirection:0)
  p.gas=mix(p.gas,key.w&&!key.s?1:0,exp(10,dt));p.brake=mix(p.brake,key.s||key[' ']?1:0,exp(14,dt))
- p.steer=mix(p.steer,input,exp(input?11:18,dt))
+
  const v=p.v,limit=p.top/MPH
  // Gear-specific power curve, tire friction circle, rolling loss and aerodynamic drag
  const ratios=car.electric?[1]:car.hp>=450&&car.year>2010?[.252,.37,.485,.61,.739,.88,1.025]:[.242,.374,.517,.692,.855,1.025],maxGear=ratios.length
@@ -137,34 +152,32 @@ function step(dt){
  const braking=Math.min(traction*1.04,p.brakes*(wet?.71:1))*p.brake
  const slowing=(wet?.189:.14)+(1-p.gas)*(car.electric?1.2:.15+.64*p.rev*p.rev+1.15/Math.max(1,p.g))
  p.ax=drive-braking-drag-slowing*clamp(v*1.3)
- // Single-track model. Tire forces share the available grip with braking and propulsion.
- const corner=traction*Math.sqrt(Math.max(.03,1-(clamp(Math.abs(drive-braking)/traction))**2))
- const lf=wheelbase*(1-nose),lr=wheelbase*nose
- const response=clamp(1540/p.kg,.82,1.13)
- const vx=Math.max(6.5,v)
- const slip=p.vy-v*Math.sin(p.yaw)
- const aim=p.steer*Math.atan(Math.min(.41,5.48/Math.max(14,v)))
- // Assist the return to the expressway tangent when keyboard input is released.
- const targetRate=clamp((aim-p.yaw)*(input?5.7:6.8),-corner/vx,corner/vx)
- const lock=Math.atan((wheelbase+.00096*v*v)*targetRate/vx)
- const steer=clamp(lock+.061*(targetRate-p.r),-.5,.5)
- const aF=steer-Math.atan((slip+lf*p.r)/vx)
- const aR=-Math.atan((slip-lr*p.r)/vx)
- const fyF=front*corner*Math.tanh(aF*13.8*response)
- const fyR=(1-front)*corner*Math.tanh(aR*15.2*response)
- const inertia=(car.l*car.l+car.w*car.w)*.083
- p.r+=dt*((fyF*lf-fyR*lr)/inertia+2.5*(targetRate-p.r))
- p.r=clamp(p.r,-.72,.72)
- p.yaw=clamp(p.yaw+p.r*dt,-.44,.44)
- p.ay=fyF+fyR
- p.vy+=p.ay*dt
- if(v<6.5){
-  const slow=exp((6.5-v)*2.2,dt)
-  p.vy=mix(p.vy,v*Math.sin(p.yaw),slow)
-  if(v<1){p.yaw*=Math.exp(-dt*5);p.r*=.94}
- }
+ // Assisted digital steering. Control lateral velocity directly so releasing a
+ // key arrests the slide even at high speed. No lane targets or automatic moves.
+ const sensitivity=[.78,1,1.22][pref.steering]??1
+ const gripScale=clamp(Math.sqrt(traction/10.2),.78,1.15)
+ const load=clamp(Math.abs(drive-braking)/traction)
+ const agility=clamp(Math.sqrt(1540/p.kg),.89,1.08)
+ const lowSpeed=clamp(v/15)
+ const lateralLimit=Math.min(v*.395,(5.9+.52*lowSpeed)*sensitivity*(.59+.41*gripScale))
+ const target=input*lateralLimit
+ const counter=input*p.vy<0
+ const response=gripScale*(1-.13*load*load)*agility
+ const accel=(counter?30:input?15.6:25.2)*response*(input&&!counter?sensitivity:Math.max(1,sensitivity))
+ const oldVy=p.vy
+ const correction=(target-p.vy)*exp(input&&!counter?10:19,dt)
+ p.vy+=clamp(correction,-accel*dt,accel*dt)
+ if((!input||!v)&&Math.abs(p.vy)<.009)p.vy=0
+ p.ay=(p.vy-oldVy)/dt
+ // Body attitude follows the travel direction with a short, damped turn-in.
+ p.steer=mix(p.steer,input,exp(counter?32:23,dt))
+ const heading=Math.atan2(p.vy,Math.max(6,v))
+ const aim=clamp(.78*heading+.034*p.steer*lowSpeed,-.275,.275)
+ const yawRate=clamp((aim-p.yaw)*16,-1.25,1.25)
+ p.r=mix(p.r,yawRate,exp(35,dt))
+ p.yaw=clamp(p.yaw+p.r*dt,-.38,.38)
  // Damped pitch and roll are applied only to sprung mass.
- const pitchTarget=p.ax*.0024,rollTarget=p.ay*car.h*.00245
+ const pitchTarget=p.ax*.0024,rollTarget=clamp(p.ay,-traction,traction)*car.h*.00245
  p.pitchRate+=dt*(106*(pitchTarget-p.pitch)-14.7*p.pitchRate)
  p.rollRate+=dt*(91*(rollTarget-p.roll)-13.3*p.rollRate)
  p.pitch=clamp(p.pitch+p.pitchRate*dt,-.058,.058)

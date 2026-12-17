@@ -85,11 +85,11 @@ function modal(type,heading,contents,button='',label=''){
  if(!screen.open)screen.showModal()
 }
 function controls(){
- modal('controls','Controls','<p class="desc">Overtake within 1.15 m for a close call. Chain passes within six seconds to build a 16× multiplier. Contact resets your streak. Rain adds 20% to pass scores.</p>'+[['Accelerate','W / ↑'],['Brake','S / ↓ / Space'],['Steer','A D / ← →'],['Change camera','C'],['Pause / Resume','Esc / P'],['Sound','M']].map(([a,b])=>flex(a,'<kbd>'+b+'</kbd>')).join('')+'<p class="desc">Use the on-screen pedals and steering buttons on touchscreens. Finish a run to bank your credits.</p>','close','Got it')
+ modal('controls','Controls','<p class="desc">Overtake within 1.15 m for a close call. Chain passes within six seconds to build a 16× multiplier. Contact resets your streak. Rain adds 20% to pass scores.</p>'+[['Accelerate','W / ↑'],['Brake','S / ↓ / Space'],['Steer','A D / ← →'],['Change camera','C'],['Pause / Resume','Esc / P'],['Sound','M']].map(([a,b])=>flex(a,'<kbd>'+b+'</kbd>')).join('')+'<p class="desc">Tap to adjust your line. Hold to move across lanes, then release to straighten. Change steering sensitivity in Settings. Touchscreens have steering buttons and pedals.</p>','close','Got it')
 }
 function settings(){
  const field=(label,k,names,v)=>flex(label,'<select aria-label="'+label+'" data-pref="'+k+'">'+names.map((n,i)=>'<option '+(i===+v?'selected':'')+'>'+n+'</option>').join('')+'</select>')
- modal('settings','Settings',field('Graphics','eco',['High','Chromebook'],pref.eco)+field('Speed','metric',['MPH','KM/H'],pref.metric)+field('Camera','cam',cameras,pref.cam)+field('Impact shake','shake',['Off','On'],pref.shake)+field('Audio','volume',['Off','On'],pref.volume)+'<p class="desc">Chromebook mode limits resolution and targets 30 FPS. Progress saves in this browser. Vehicle models and performance are approximations.</p>','close','Done')
+ modal('settings','Settings',field('Graphics','eco',['High','Chromebook'],pref.eco)+field('Steering','steering',['Smooth','Balanced','Quick'],pref.steering)+field('Speed','metric',['MPH','KM/H'],pref.metric)+field('Camera','cam',cameras,pref.cam)+field('Impact shake','shake',['Off','On'],pref.shake)+field('Audio','volume',['Off','On'],pref.volume)+'<p class="desc">Chromebook mode limits resolution and targets 30 FPS. Progress saves in this browser. Vehicle models and performance are approximations.</p>','close','Done')
 }
 function pause(){
  if(mode!=='race'||p.crash>0)return
@@ -146,7 +146,7 @@ $('search').oninput=refreshShop;$('filter').onchange=refreshShop
 $('density').onchange=e=>{pref.density=e.target.selectedIndex;save();e.target.blur()}
 screen.onchange=e=>{
  const k=e.target.dataset.pref;if(!k)return
- pref[k]=k=='cam'?e.target.selectedIndex:!!e.target.selectedIndex
+ pref[k]=k=='cam'||k=='steering'?e.target.selectedIndex:!!e.target.selectedIndex
  if(k=='volume'&&pref.volume)audioStart()
  if(k=='eco')size()
  $('unit').textContent=units();save();common();if(mode=='garage'||mode=='upgrades')refreshShop()
@@ -155,7 +155,16 @@ screen.oncancel=e=>{e.preventDefault();closeModal()}
 $('turn').onpointerdown=e=>{drag={x:e.clientX,angle,active:true};e.target.setPointerCapture(e.pointerId)}
 $('turn').onpointermove=e=>{if(drag?.active)angle=clamp(drag.angle+(e.clientX-drag.x)*.007,-1.12,1.12)}
 $('turn').onlostpointercapture=()=>{drag=null}
-const keyName=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase()
+const drivingKeys={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',Space:' '}
+const keyName=e=>drivingKeys[e.code]||drivingKeys[e.key]||e.key.toLowerCase()
+const controlSource=e=>'key:'+(e.code||e.key.toLowerCase())
+// Step up to the device event before changing controls. Otherwise a short press
+// between paints can disappear, or be applied to a whole slow frame.
+function controlEvent(e,id,action,down){
+ if(mode!=='race'||down===heldControls.has(id))return
+ simulate(e.timeStamp)
+ if(mode==='race')setControl(id,action,down)
+}
 addEventListener('keydown',e=>{
  if(e.target.matches('input,select')&&mode!='race')return
  const k=keyName(e)
@@ -165,19 +174,34 @@ addEventListener('keydown',e=>{
  }
  if(k=='m'&&!e.repeat)sound()
  if(mode=='race'){
-   if(['a','d','w','s',' ','c','p','escape'].includes(k))e.preventDefault()
+   const drive=['a','d','w','s',' '].includes(k)
+   if(drive||['c','p','escape'].includes(k))e.preventDefault()
    if(!e.repeat&&['escape','p'].includes(k))pause()
    else if(!e.repeat&&k=='c')view()
-   else key[k]=true
+   else if(drive&&!e.repeat)controlEvent(e,controlSource(e),k,true)
  }else if(k=='escape')change('drive')
  else if(k=='enter'&&mode=='drive'&&!e.target.closest('button')&&!e.repeat)start()
 })
-addEventListener('keyup',e=>key[keyName(e)]=false)
+addEventListener('keyup',e=>controlEvent(e,controlSource(e),keyName(e),false))
 addEventListener('blur',()=>{release();pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){release();pause()}})
-all('[data-key]').forEach(b=>{
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);key[b.dataset.key]=true;b.classList.add('down')}
- b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{key[b.dataset.key]=false;b.classList.remove('down')}
+const buttons=all('[data-key]')
+function touchState(){for(const b of buttons)b.classList.toggle('down',!!key[b.dataset.key])}
+buttons.forEach(b=>{
+ b.onpointerdown=e=>{
+  e.preventDefault();b.setPointerCapture(e.pointerId)
+  controlEvent(e,'touch:'+e.pointerId,b.dataset.key,true);touchState()
+ }
+ b.onpointermove=e=>{
+  const id='touch:'+e.pointerId,previous=heldControls.get(id)
+  if(previous!=='a'&&previous!=='d')return
+  const next=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]')?.dataset.key
+  if(next===previous||next!=='a'&&next!=='d')return
+  controlEvent(e,id,previous,false);controlEvent(e,id,next,true);touchState()
+ }
+ b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{
+  controlEvent(e,'touch:'+e.pointerId,b.dataset.key,false);touchState()
+ }
  b.oncontextmenu=e=>e.preventDefault()
 })
 $('rpm').innerHTML='<i></i>'.repeat(18)
@@ -208,12 +232,13 @@ function frame(t){
 }
 addEventListener('resize',size);size();change('drive');requestAnimationFrame(frame)
 let clock=performance.now()
-function simulate(){
- const now=performance.now(),delta=Math.min(.8,(now-clock)/1000)
+function simulate(at){
+ const time=performance.now()
+ const now=at==null?time:clamp(at,clock,time),delta=Math.min(.8,(now-clock)/1000)
  clock=now
  if(mode!='race'){accum=0;return}
  accum+=delta
- while(accum>=.01&&mode=='race'){step(.01);accum-=.01}
+ while(accum>=.01-1e-9&&mode=='race'){step(.01);accum-=.01}
  audioTick()
 }
 setInterval(()=>{if(mode=='race')simulate()},12)
