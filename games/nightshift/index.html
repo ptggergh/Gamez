@@ -4768,6 +4768,12 @@ void main(){
   else if(id==13){col=c*(.48+up*.48+lam*.26)+refl*(.017+fres*.045);}
   else {col=c*(.66+.21*mod(floor(v.x*90.)+floor(v.y*90.),2.))+refl*(.073+fres*.11);}
  }
+ if(id==24){
+  vec3 point=p*vec3(18.,23.,17.);
+  float grit=noise(point.xz+point.y*.71);
+  float seam=noise(floor(p.xz*2.+p.y*3.));
+  col*=.76+.29*grit+.16*seam;
+ }
  if(id!=1&&id!=5&&id!=4&&dist<101.&&pass<.5){
   col*=1.-vec3(.36,.31,.245)*shaded(p+N*.055)*(id>=10?.47:.91);
   if(id<10)col*=.59+.41*smoothstep(0.,1.11,p.y);
@@ -5037,7 +5043,7 @@ function sides(m,x,z,w,l,bt,h,col,k,tex=null){
 function building(m,o,near,B){
  if(o.collapsed){
   m.box(o.x,.055,o.z,o.w,.11,o.l,0x393945);
-  if(near){
+  if(near&&!falling.some(a=>a.o===o&&a.rb)){
    let seed=rng(Math.imul(o.x,10127)+Math.imul(o.z,7757));
    for(let i=0;i<110;i++){
     let x=o.x+(seed()-.5)*(o.w-2),z=o.z+(seed()-.5)*(o.l-2);
@@ -5047,6 +5053,7 @@ function building(m,o,near,B){
   }
   return
  }
+ if(o.holes){drawGrid(m,o,near,B);return}
  let {x,z,w,l,h,tier,clr,accent,type}=o;
  let base=tier?h*.69:h,low=near?min(h*.53,5):0;
  sides(m,x,z,w,l,low,base,clr,2);
@@ -5132,7 +5139,7 @@ function chunk(i,j,near){
  let m=new Batch(),B=layout(i,j),{x,z,lot,port,villa,core}=B,r=rng(B.id*384732+3523);
  m.zone=B;if(near)B.props=[];
  for(let o of B.houses)building(m,o,near,B);
- if(port&&mod(i*3+j,4)==0&&!B.houses[0].collapsed){
+ if(port&&mod(i*3+j,4)==0&&!B.houses[0].collapsed&&!B.houses[0].lostCrown){
   let color=0xd36634;
   for(let s of [-1,1]){
    m.box(x+36+s*9,17,z+37,1.47,34,1.47,color);
@@ -5142,7 +5149,7 @@ function chunk(i,j,near){
   for(let s of [-1,1])m.tube([x+36,48,z+37],[x+36,39,z+37+s*29],.14,0x444551,0,4);
   m.tube([x+36,38,z+68],[x+36,18,z+68],.13,post,0,4);m.box(x+36,18,z+68,3,2,1.6,color)
  }
- if(i==1&&j==-3&&!B.houses[0].collapsed){
+ if(i==1&&j==-3&&!B.houses[0].collapsed&&!B.houses[0].lostCrown){
   let X=x+36,Z=z+36;
   for(let n=0;n<6;n++){
    let w=17-n*2.5,y=261+n*12;
@@ -5206,7 +5213,7 @@ function chunk(i,j,near){
 }
 function stream(x,z,force){
  const i=floor(x/S),j=floor(z/S),todo=[];
- for(let [id,o] of tiles)if(abs(i-o.i)>5||abs(j-o.j)>5){scene.remove(o.mesh);o.mesh.geometry.dispose();tiles.delete(id)}
+ for(let [id,o] of tiles)if(abs(i-o.i)>5||abs(j-o.j)>5){scene.remove(o.mesh);o.mesh.geometry.dispose();tiles.delete(id);for(let h of layout(o.i,o.j).houses)if(h.grid&&!falling.some(a=>a.o===h)){if(!h.collapsed)encodeCuts(h);delete h.grid}}
  for(let a=max(-16,i-5);a<=min(15,i+5);a++)for(let b=max(-16,j-5);b<=min(15,j+5);b++){
   let range=hypot(a+.5-x/S,b+.5-z/S),o=tiles.get(key(a,b)),near=range<(o?.near?2.03:1.69);
   if(!o||o.near!=near)todo.push({a,b,near,range,o})
@@ -5585,6 +5592,14 @@ for(let i=-16;i<16;i++)for(let j=-16;j<16;j++){
  if(i&&j!=6&&r()<.84)park(type,x+7.47,z+20+floor(r()*4)*8,0,color);
  else if(j!=6&&id!=0&&r()<.72)park(type,x+30,z+7.4,-PI/2,color)
 }
+// Buildings stay as cheap city batches until first contact. A single occupancy
+// field then drives visible surfaces, structural loads, rays and collision.
+const CAST=1,GLAZING=2,PIER=3,DECK=4,STUD=5,FASCIA=6,COPING=7,PARAPET=8,BRICK=9;
+const fractureTone=[0,0x697488,0x86b0c8,0x827f80,0x787580,0xb6ab9c,0x57596a,0x83838e,0x484754,0x945e4e];
+const tough=[1,.93,1.14,.76,.81,1.02,1.12,.83,.93,.91];
+
+const falling=[];
+const damagedBlocks=new Set();
 const saveKey='Nightshift.cc.v1';
 try{
  let data=JSON.parse(localStorage.getItem(saveKey)||'{}');
@@ -5594,9 +5609,12 @@ try{
  for(let [id,lost,damage] of data.parkingSites||[]){
   let block=blocks.get(id);if(!block)continue;
   block.lost=new Set(lost);
-  for(let [index,holes,signsDown,collapsed,broken] of damage){
+  if(lost.length)damagedBlocks.add(id);
+  for(let [index,holes,signsDown,collapsed,broken,cuts,lostCrown] of damage){
    let o=block.houses[index];if(!o)continue;
    o.holes=holes.map(row=>Float32Array.from(row));o.broken=new Set(broken||[]);floorPlan(o,block);o.signsDown=signsDown;o.collapsed=!!(collapsed||o.collapsed)
+   if(cuts)o.cuts=cuts;o.lostCrown=!!lostCrown;
+   if(cuts&&!o.collapsed&&data.spawn&&hypot(data.spawn.x-o.x,data.spawn.z-o.z)<55)createGrid(o,block);
   }
  }
  record=data.record||0;distance=data.distance||0;
@@ -5622,10 +5640,11 @@ function save(){
   for(let x of [p.x-4,p.x+4])for(let z of [p.z-4,p.z+4])areas.add(key(clamp(floor(x/S),-16,15),clamp(floor(z/S),-16,15)))
  }
  for(let [o,[id]] of cityWear)if(o.holes&&!o.collapsed)areas.add(id);
+ for(let id of damagedBlocks)areas.add(id);
  for(let id of areas){
   let B=blocks.get(id);if(!B)continue;
   let damage=[];
-  B.houses.forEach((o,i)=>{if(o.holes)damage.push([i,o.holes.map(row=>Array.from(row)),o.signsDown,o.collapsed,[...(o.broken||[])]])});
+  B.houses.forEach((o,i)=>{if(o.holes)damage.push([i,o.holes.map(row=>Array.from(row)),o.signsDown,o.collapsed,[...(o.broken||[])],o.collapsed?null:encodeCuts(o),!!o.lostCrown])});
   if(damage.length||B.lost?.size)parkingSites.push([id,Array.from(B.lost||[]),damage])
  }
  try{localStorage.setItem(saveKey,JSON.stringify({found:[...found],...garageData,atWheel:ride?.index,parkingSites,distance,record,spawn:{x:player.x,z:player.z,a:player.a}}));saveFailed=false}catch{saveFailed=true;toast("Storage unavailable • Session only")}
@@ -5644,7 +5663,7 @@ function findCar(){
 function blocked(x,z,pad=.3){
  if(abs(x)>edge+8||abs(z)>edge+8)return true;
  let b=layout(clamp(floor(x/S),-16,15),clamp(floor(z/S),-16,15));
- return b.houses.some(o=>insideStructure(o,x,z,pad))||solidProp(b,x,z,pad)
+ return b.houses.some(o=>insideStructure(o,x,z,pad))||solidProp(b,x,z,pad)||obstructedBySlab(x,z,pad)
 }
 function exitCar(bust=false){
  let c=ride;if(!c)return;
@@ -5895,7 +5914,7 @@ function bindCar(c){
  c.rb=sim.createRigidBody(RB().dynamic().setTranslation(c.x,.66,c.z).setRotation(rotation(c.a))
   .enabledTranslations(true,false,true).enabledRotations(false,true,false).setCcdEnabled(true));
  c.collider=sim.createCollider(CD().roundCuboid(c.spec.W*.5-.17,.35,c.spec.L*.5-.19,.14)
-  .setMass(c.mass).setFriction(.28).setRestitution(.128).setCollisionGroups(0x0002000e)
+  .setMass(c.mass).setFriction(.28).setRestitution(.128).setCollisionGroups(0x0002001e)
   .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(1700),c.rb);
  bodies.set(c.collider.handle,c);simCars.add(c);syncCarPose(c);
  if(!c.traffic&&!c.police&&c!==ride&&!c.v&&!c.side)c.rb.sleep()
@@ -5933,7 +5952,7 @@ function addSolid(s,o){
  o.section=s;s.solids.add(o);
  if(o.kind==='curb')return;
  o.collider=sim.createCollider(CD().cuboid(o.w/2,o.h/2,o.l/2).setTranslation(o.x,(o.base||0)+o.h/2,o.z)
-  .setCollisionGroups(o.kind==="upper"?0x00040018:0x0004000a).setFriction(.38).setRestitution(.068));
+  .setCollisionGroups(o.kind==="upper"?0x00040018:0x0004001a).setFriction(.38).setRestitution(.068));
  bodies.set(o.collider.handle,o)
 }
 function removeSolid(o){
@@ -6027,6 +6046,11 @@ function solveMotion(dt){
  let events=[];
  contacts.drainContactForceEvents(e=>{
   let A=bodies.get(e.collider1()),B=bodies.get(e.collider2());
+  if(A?.kind==='slab'||B?.kind==='slab'){
+    let J=e.totalForceMagnitude()*dt;
+    if(A?.kind==='slab')slabContact(A,B,J,e.collider1(),e.collider2());
+    if(B?.kind==='slab')slabContact(B,A,J,e.collider2(),e.collider1())
+  }
   if(!A?.spec&&!B?.spec)return;
   let impulse=e.totalForceMagnitude()*dt;if(impulse<330)return;
   let n=e.maxForceDirection();
@@ -6044,7 +6068,7 @@ function solveMotion(dt){
    if(n)contact={x:x/n,z:z/n}
   }
   if(!contact){
-   let dir=o?Math.sign((o.x-c.x)*nx+(o.z-c.z)*nz):Math.sign((c.u||0)*nx+(c.wz||0)*nz);
+   let dir=o&&Number.isFinite(o.x)?Math.sign((o.x-c.x)*nx+(o.z-c.z)*nz):Math.sign((c.u||0)*nx+(c.wz||0)*nz);
    contact={x:c.x+nx*dir*1.8,z:c.z+nz*dir*1.8}
   }
   // Impulse / mass = change of velocity. Tangential speed doesn't count as crush energy.
@@ -6089,6 +6113,7 @@ function gapHeight(o,f,u){
 function insideStructure(o,x,z,pad,y=null){
  let dx=x-o.x,dz=z-o.z;
  if(o.collapsed||abs(dx)>o.w/2+pad||abs(dz)>o.l/2+pad)return false;
+ if(o.grid)return gridInside(o.grid,x,z,pad,y);
  if(!o.holes||y!=null&&y>=floorHeight(o)-.12)return true;
  for(let f=0;f<4;f++){
   let {nx,nz,X,Z,L}=wallAxes(o,f),u=dx*nz-dz*nx;
@@ -6112,6 +6137,7 @@ function wallRuns(o,f,fn){
 }
 function mountHouse(s,o){
  if(o.collapsed)return;
+ if(o.holes){mountGrid(s,o);return}
  // Upper storeys collide with airborne debris and falling sections only.
  let base=floorHeight(o);
  addSolid(s,{x:o.x,z:o.z,w:o.w,l:o.l,h:o.h-base,base,kind:'upper',o});
@@ -6181,7 +6207,14 @@ function breakAhead(c,dt){
    let effective=c.mass/(1+12*lever*lever/(c.spec.L**2+c.spec.W**2));
    let E=.5*effective*closing*closing,cost=M.limit;
    if(kind==='wall'&&B.port)cost*=1.6;
+   if(kind==='wall'&&item.volume){
+    let g=item.o.grid;if(g){
+      let k=clamp(floor((point.x-g.ox-nx*.04)/g.dx),0,g.X-1)+clamp(floor((point.z-g.oz-nz*.04)/g.dz),0,g.Z-1)*g.X+clamp(floor(.71/g.dy),0,g.Y-1)*g.P;
+      let mat=g.data[k];if(mat===PIER)cost*=2.4;if(mat===STUD)cost*=.43
+    }
+   }
    if(E<cost)continue;
+   if(item.o?.grid&&item.volume&&item.o.collapsed)continue;
    let loss=min(.86*E,cost+(E-cost)*(kind==='barrier'?.36:kind==='curb'?.006:kind==='wall'?.15:.043));
    let J=effective*(closing-sqrt(max(0,closing**2-2*loss/effective)));
    let kick=min(18,sqrt(2*loss/260));
@@ -6195,53 +6228,57 @@ function breakAhead(c,dt){
     if(kind==='curb')c.spring+=.57;
     else {hit(min(20,closing*.5));noiseSound(.16,.18);if(kind==='wall')tone(1950,250,.24,.072)}
    }
+   if(kind==="wall")break;
   }
  }
 }
-function punchWall(item,point,v,nx,nz,kick){
- let {section:s,o,f}=item,B=s.B,{X,Z,L,N,unit,nx:ax,nz:az}=wallAxes(o,f);
- if(!o.holes){
-  o.holes=[0,1,2,3].map(i=>new Float32Array(wallAxes(o,i).N));
-  mountInside(s,o)
- }
- let center=clamp((point.x-X)*az-(point.z-Z)*ax,-L/2,L/2),radius=clamp(1.26+v*.052,1.55,4.35);
- let lim=min(o.h*.53,5),cells=o.holes[f];
- for(let i=0;i<N;i++){
-  let u=unit*(i+.5)-L/2,d=abs(u-center);
-  if(d>radius)continue;
-  let amount=min(lim,.47*round((2.4+min(2,v*.044)*sqrt(1-(d/radius)**2)+rnd()*.35)/.47));
-  let prev=cells[i];if(prev>=amount)continue;
-  cells[i]=amount;
-  for(let y=prev;y<amount-.08;y+=.47){
-   let px=X+az*u,pz=Z-ax*u,light=y>.65;
-   toss(px,y+.24,pz,ax?.136:unit*.93,.428,az?.136:unit*.93,
-    pick(light?materials.wall.col:materials.core.col,dice),light?145:825,nx,nz,kick*(.27+.45*dice()),true);
-   if(light&&dice()<.59)shards(px,y+.21,pz,0xbbe2f9,3,nx,nz,kick*.62)
-  }
- }
- for(let r of s.solids)if(r.o===o&&r.f===f)removeSolid(r);
- mountWall(s,o,f);
- let damage=o.holes.reduce((sum,row)=>sum+row.reduce((a,h)=>a+(h>1?1:0),0),0);
- if(!o.signsDown&&(v>32||damage>18)&&!B.villa&&!B.port){
-  o.signsDown=true;
-  for(let i=-7;i<=7;i++)toss(X+az*(center+.54*i)+ax*.52,lim+.76,Z-ax*(center+.54*i)+az*.52,ax?.22:.49,1.3,az?.22:.49,i%2?o.accent:0x393440,84,ax,az,3,true)
- }
- // Only a widespread loss of ground-floor supports can bring down a structure.
- let ratio=damage/(2*(o.holes[0].length+o.holes[1].length));
- if(ratio>min(.67,.19+.004*o.h))topple(s,o,f,'crash');
- else if(!item.arcade)weaken(s,o,f,clamp((v-3)*.94,2,48),'crash');
- dirty.add(B.id);dust(point.x,1,point.z,1.1+kick*.09)
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function shatterProp(item,point,nx,nz,kick){
  let {kind,B,id,x,z,w,l,h,section}=item,M=materials[kind];
  (B.lost??=new Set()).add(id);
+ damagedBlocks.add(B.id);
  for(let o of section.solids)if(o.id===id)removeSolid(o);
  let mesh=tiles.get(B.id)?.mesh;
+ let uprooted=mesh&&['palm','signal','lamp','gantry'].includes(kind)&&uproot(item,mesh,nx,nz,kick);
  if(mesh){
   const index=mesh.geometry.index;
   index.array.fill(0,item.start,item.end);
   index.addUpdateRange(item.start,item.end-item.start);index.needsUpdate=true
  }
+ if(uprooted){dust(point.x,.53,point.z,1.24);return}
  if(['palm','lamp','signal','gantry'].includes(kind)){
   // Release the broken trunk in long pieces carrying the impact's direction.
   let count=Math.ceil(h/1.35),unit=h/count;
@@ -6274,7 +6311,7 @@ function shatterProp(item,point,nx,nz,kick){
 
 // Dynamic cells share a single instance buffer. Sleeping cells retain their pose
 // after the rigid body is reclaimed so a crash site doesn't immediately disappear.
-const chunks=[],wreckage=[],clouds=[],falling=[],towers=[],maxBlocks=620,stamp=new T.Object3D();
+const chunks=[],wreckage=[],clouds=[],maxBlocks=620,stamp=new T.Object3D();
 const voxels=new T.InstancedMesh(new T.BoxGeometry(),new T.ShaderMaterial({
  uniforms,vertexShader:`
  varying vec3 p,n,c;
@@ -6341,15 +6378,21 @@ function shards(x,y,z,col,n,nx,nz,kick){
   toss(x+rnd()*.25,y+rnd()*.22,z+rnd()*.25,d,d*.5,d*1.33,col,125,nx,nz,(.25+.6*dice())*kick)
  }
 }
-const mistMap=texture(64,64,g=>{
- let a=g.createRadialGradient(32,32,0,32,32,31);
- a.addColorStop(0,'#ffffffbd');a.addColorStop(.5,'#ffffff62');a.addColorStop(1,'#ffffff00');g.fillStyle=a;g.fillRect(0,0,64,64)
+const mistMap=texture(128,128,g=>{
+ let seed=rng(42832);
+ for(let i=0;i<92;i++){
+   let a=i*2.4,r=seed()*42,X=64+r*cos(a),Y=64+r*sin(a),R=10+18*seed();
+   let cloud=g.createRadialGradient(X,Y,0,X,Y,R);
+   cloud.addColorStop(0,'#ffffff71');cloud.addColorStop(.5,'#ffffff22');cloud.addColorStop(1,'#ffffff00');
+   g.fillStyle=cloud;g.fillRect(X-R,Y-R,2*R,2*R)
+ }
+
 });
 function dust(x,y,z,size){
- for(let i=0;i<7&&clouds.length<63;i++){
-  let material=new T.SpriteMaterial({map:mistMap,color:0xa69787,transparent:true,opacity:.3,depthWrite:false});
-  let puff=new T.Sprite(material);puff.position.set(x+rnd()*.41,y,z+rnd()*.41);puff.renderOrder=4;puff.scale.setScalar(size);
-  scene.add(puff);clouds.push({puff,size,dir:V(rnd(),.25+dice(),rnd()).multiplyScalar(1.85),born:t,life:.57+dice()*.94})
+ for(let i=0;i<(size>3?8:5)&&clouds.length<(quality===0?42:100);i++){
+  let material=new T.SpriteMaterial({map:mistMap,color:i%2?0xc0aea0:0x968d86,transparent:true,opacity:.3,depthWrite:false});
+  let puff=new T.Sprite(material);puff.position.set(x+rnd()*size*.37,y+size*.24,z+rnd()*size*.37);puff.renderOrder=4;puff.scale.setScalar(size);
+  scene.add(puff);clouds.push({puff,size,dir:V(rnd(),.23+dice()*.57,rnd()).multiplyScalar(1.32+.54*size),born:t,life:.64+dice()*.71+.31*size})
  }
 }
 function advanceFragments(dt){
@@ -6364,7 +6407,7 @@ function advanceFragments(dt){
   let m=clouds[i],f=(t-m.born)/m.life;
   if(f>1){scene.remove(m.puff);m.puff.material.dispose();clouds.splice(i,1);continue}
   m.puff.position.addScaledVector(m.dir,dt);
-  m.puff.scale.setScalar((.42+2*f)*m.size);m.puff.material.opacity=.27*(1-f)*(1-storm*.63)
+  m.puff.scale.setScalar((.75+2.64*sqrt(f))*m.size);m.puff.material.opacity=.42*(1-f)*(1-.36*f)*(1-storm*.63)
  }
 }
 function drawFragments(){
@@ -6608,7 +6651,7 @@ function floorPlan(o,B){
 function mountInside(s,o){
  if(o.collapsed||!o.holes)return;
  let plan=floorPlan(o,s.B);
- for(let piece of plan.items)if(!o.broken.has(piece.i))addSolid(s,{...piece,o,piece})
+ for(let piece of plan.items)if(!o.broken.has(piece.i)&&piece.kind!=='pier'&&piece.kind!=='partition')addSolid(s,{...piece,o,piece})
 }
 function breakInside(item,point,nx,nz,power){
  let {o,piece:q,section:s}=item;
@@ -6627,7 +6670,7 @@ function breakInside(item,point,nx,nz,power){
  }
  if(q.kind==='partition'||q.kind==='desk')shards(point.x,min(1.6,q.h),point.z,0x95bdc3,8,nx,nz,power*.45);
  dust(point.x,.7,point.z,q.kind==='pier'?2.25:1);
- weaken(s,o,abs(q.x-o.x)>abs(q.z-o.z)?(q.x>o.x?1:3):(q.z>o.z?0:2),q.kind==='pier'?11:q.kind==='partition'?2:0,'crash')
+
 }
 
 function furnish(m,o,q,plan){
@@ -6744,6 +6787,7 @@ function drawInside(m,o){
  const accent=p.palette[2],lamp=home?0xffdfa9:warehouse?0xfdebc4:0xd6f3ff;
  m.flat(x,.088,z,w,l,home?0xb88758:warehouse?0x777779:0x97969a,home?23:21);
  let nx=max(3,round(w/6)),nz=max(3,round(l/6));
+ if(!o.grid){
  for(let i=0;i<nx;i++){
   let X=x+w*((i+.5)/nx-.5);
   m.box(X,H-.038,z,.125,.092,l,0x474956,20);
@@ -6754,9 +6798,12 @@ function drawInside(m,o){
   }
  }
  for(let j=1;j<nz;j++)m.box(x,H-.012,z+l*(j/nz-.5),w,.101,.16,0x333642,20);
+ }
  for(let a of [-1,1]){
+  if(!o.grid){
   m.box(x+a*(w/2-.85),H-.088,z,.12,.094,l-.9,accent,1);
   m.box(x,H-.088,z+a*(l/2-.85),w-.9,.094,.12,accent,1);
+  }
   if(warehouse){
    m.flat(x+a*3.03,.102,z,.118,l,0xffb844,20);
    for(let j=-4;j<=4;j++)m.flat(x,.101,z+j*4,.14,2,0xf5edcf,20)
@@ -6772,166 +6819,855 @@ function drawInside(m,o){
    m.flat(x,.097,z+a*(home?2.36:7.6),home?6.38:11.11,.061,accent,20)
   }
  }
- for(let q of p.items)if(!o.broken.has(q.i)){
+ for(let q of p.items)if(!o.broken.has(q.i)&&(!o.grid||q.kind!=='pier'&&q.kind!=='partition')){
   q.start=m.i.length;furnish(m,o,q,p);q.end=m.i.length
  }
 }
 
 
-// Building motion has two phases. Integrate the rotation of the connected
-// storeys, then give each disconnected section its own Rapier body.
-function structureLife(o){return round(60+min(175,o.h*.94)+.46*(o.w+o.l))}
-function weaken(section,o,f,points,source){
- if(o.collapsed)return;
- o.wear=(o.wear||0)+points;
- cityWear.set(o,[section.B.id,section.B.houses.indexOf(o)]);
- if(o.wear>=structureLife(o))topple(section,o,f,source)
-}
-function topple(s,o,f,source){
- if(o.collapsed)return;
- o.collapsed=true;o.wear=structureLife(o);
- cityWear.set(o,[s.B.id,s.B.houses.indexOf(o)]);
- for(let item of s.solids)if(item.o===o)removeSolid(item);
- const {nx,nz}=wallAxes(o,f),batch=new Batch();
- batch.zone={props:[]};
- building(batch,{...o,x:0,z:0,collapsed:false,fallingView:true},true,s.B);
- const mesh=batch.mesh();mesh.position.set(o.x,0,o.z);scene.add(mesh);
- const span=nx?o.w:o.l,offset=min(span*.18,o.h*.17);
- const pivot=V(o.x-nx*offset,0,o.z-nz*offset);
- const q={mesh,o,axis:V(nz,0,-nx),start:t,angle:0,spin:.32*pow(35/max(11,o.h),.25),
-  pivot,offset,nx,nz,span,I:(span*span+4*o.h*o.h)/12+offset*offset,nextDust:t,source};
- towers.push(q);dirty.add(s.B.id);
- let d=dist(here(),o);if(d<150){shake=max(shake,.31);tone(82,24,2,.3);noiseSound(1,.18)}
- if(source!=='chain'){
-  let reward=round((470+min(145,o.h)*9)/50)*50;
-  credits+=reward;toast('Building down   /   +'+money(reward));save()
+// Reuse each object's own triangles so a pole, its arms and its fixtures
+// leave their sockets as a connected assembly, before the next hard landing.
+function uproot(item,mesh,nx,nz,kick){
+ if(!mesh||falling.length>=(quality===0?45:98))return false;
+ const {x,z,h,w,l,start,end,kind}=item;
+ let src=mesh.geometry,idx=src.index.array,remap=new Map(),out=new T.BufferGeometry(),tris=[],ids=[];
+ for(let j=start;j<end;j++){
+   let i=idx[j];if(!remap.has(i)){remap.set(i,ids.length);ids.push(i)}
+   tris.push(remap.get(i))
  }
- mapDirty=true
+ if(ids.length<3)return false;
+ let center=V(x,h*.5,z),tip=0;
+ for(let name of ['position','normal','uv','tint','kind']){
+   let attr=src.attributes[name],arr=[],stride=attr.itemSize;
+   for(let id of ids)for(let j=0;j<stride;j++){
+     let value=attr.array[id*stride+j];
+     if(name==='position'){
+       if(j===1)tip=max(tip,value);
+       value-=[x,h*.5,z][j]
+     }
+     arr.push(value)
+   }
+   out.setAttribute(name,new T.Float32BufferAttribute(arr,stride))
+ }
+ out.setIndex(tris);out.computeBoundingBox();
+ let prop=new T.Mesh(out,mat),rate=clamp(kick*.136,.7,2.1),v=V(nx*rate*1.86,rate*.52,nz*rate*1.86);
+ prop.position.copy(center);scene.add(prop);
+ let rb=sim.createRigidBody(RB().dynamic().setTranslation(x,h*.5,z)
+  .setLinvel(v.x,v.y,v.z).setAngvel(vector(-nz*rate,.22*rnd(),nx*rate))
+  .setAngularDamping(.22).setLinearDamping(.19).setSoftCcdPrediction(.29));
+ let a={kind:'slab',prop:kind,o:item,mesh:prop,rb,shapes:[],born:t,speed:v,generation:0,volume:w*l*h};
+ function attach(dx,y,dz,W,H,L){
+   let c=sim.createCollider(CD().cuboid(W/2,H/2,L/2).setTranslation(dx,y-h*.5,dz).setDensity(materials[kind].rho)
+    .setFriction(.62).setRestitution(.13).setCollisionGroups(0x00100017)
+    .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(170),rb);
+   a.shapes.push(c);bodies.set(c.handle,a)
+ }
+ let height=kind==='palm'?tip-.83:h;
+ attach(0,height/2,0,w,height,l);
+ if(kind==='palm')attach(0,height-.42,0,1.38,.82,1.38);
+ else{
+   let box=out.boundingBox,D=box.getSize(V()),C=box.getCenter(V());
+   if(kind==='gantry')attach(0,h*.5,-10,.3,h,.3);
+   if(D.x>.6)attach(C.x,h,0,D.x,.21,.24);
+   if(D.z>.6)attach(0,h,C.z,.27,kind==='gantry'?1.58:.21,D.z)
+ }
+ falling.push(a);return true
 }
-let mapDirty=false;
-function stepTopple(dt){
- for(let i=towers.length-1;i>=0;i--){
-  let a=towers[i],{o,nx,nz,span,offset,pivot,axis,mesh}=a;
-  let torque=9.81*(offset*cos(a.angle)+.5*o.h*sin(a.angle));
-  a.spin+=dt*(torque/a.I-.05*a.spin);
-  a.angle+=a.spin*dt;
-  mesh.quaternion.setFromAxisAngle(axis,a.angle);
-  mesh.position.set(nx*offset,0,nz*offset).applyQuaternion(mesh.quaternion).add(pivot);
-  if(t>=a.nextDust){
-   a.nextDust=t+.18;
-   let side=rnd()*(nx?o.l:o.w)*.48;
-   let x=o.x+nx*span*.49+nz*side,z=o.z+nz*span*.49-nx*side;
-   dust(x,1,z,4+3*a.angle);
-   for(let j=0;j<6;j++)toss(x+rnd(),1.4+dice()*3,z+rnd(),.75,.5,.83,pick(materials.core.col,dice),303,nx,nz,2+dice()*6)
-  }
-  // Split earlier if the leading edge meets a neighbouring block.
-  let c=cos(a.angle),s=sin(a.angle),front=span/2+offset;
-  let tip=front*c+o.h*s-offset,split=a.angle>clamp(Math.atan2(o.h,span*.69),.34,1.16);
-  if(!split&&tip>span*.5+2){
-   for(let area of mounted.values()){
-    for(let b of area.B.houses){
-     if(b===o||b.collapsed)continue;
-     let dx=b.x-o.x,dz=b.z-o.z;
-     let gap=dx*nx+dz*nz-(nx?b.w:b.l)/2;
-     if(gap<=0||gap>=tip||abs(dx*nz-dz*nx)>=(nx?o.l+b.l:o.w+b.w)/2)continue;
-     let y=((gap+offset)-front*c)*c/s-front*s;
-     if(y<=b.h){split=true;break}
+function splinter(a,force){
+ let {mesh,prop,rb}=a,m=materials[prop],v=rb.linvel(),spin=rb.angvel();
+ for(let c of a.shapes){
+   let s=c.halfExtents(),p=c.translation(),axis=s.x>s.y&&s.x>s.z?'x':s.y>s.z?'y':'z',n=clamp(Math.ceil(s[axis]*2/.74),1,22);
+   for(let j=0;j<n;j++){
+     let offset=V();offset[axis]=s[axis]*(2*(j+.5)/n-1);offset.applyQuaternion(mesh.quaternion);
+     let P=offset.add(p),speed=V().crossVectors(spin,P.clone().sub(mesh.position)).add(v).clampLength(0,12);
+     let cell=V(s.x,s.y,s.z).multiplyScalar(1.84);cell[axis]/=n;
+     let piece=toss(P.x,P.y,P.z,cell.x,cell.y,cell.z,pick(m.col,dice),m.rho,rnd(),rnd(),1.12);
+     piece.rb.setRotation(mesh.quaternion,true);piece.rb.setLinvel(speed.add(V(rnd(),dice(),rnd())),true)
+   }
+ }
+ if(prop==='palm')for(let j=0;j<21;j++){
+    let p=V(0,3.8,0).applyQuaternion(mesh.quaternion).add(mesh.position);
+    toss(p.x+rnd(),p.y,p.z+rnd(),.19,.15,1.2,pick(materials.hedge.col,dice),24,rnd(),rnd(),2,true)
+ }
+ dust(mesh.position.x,max(.2,mesh.position.y),mesh.position.z,1.73);
+ retireSlab(a)
+}
+// A second impact cuts only the intersected part of a moving section.
+function carveLoose(a,p,radius){
+ if(!a.rb)return;
+ if(a.prop){splinter(a,9);return}
+ let {g,mesh,center}=a,{dx,dy,dz,ox,oz,X,P}=g,vel=a.rb.linvel(),spin=a.rb.angvel();
+ let local=p.clone().sub(mesh.position).applyQuaternion(mesh.quaternion.clone().invert()).add(center);
+ let temp=new Uint8Array(g.data.length),groups=[[],[]],chips=[];
+ for(let r of a.boxes){
+   for(let y=r.iy;y<r.iy+r.hy;y++)for(let z=r.iz;z<r.iz+r.wz;z++)for(let x=r.ix;x<r.ix+r.wx;x++){
+    let u=ox+(x+.5)*dx-local.x,v=(y+.5)*dy-local.y,w=oz+(z+.5)*dz-local.z,k=x+y*P+z*X;
+    if(u*u+v*v+w*w<radius*radius*tough[r.mat]*(1+.12*sin(k)))chips.push(k);
+    else groups[+(u+w>.08)].push(k)
+   }
+ }
+ if(!chips.length)return;
+ if(chips.length<14||falling.length>(quality===0?41:92)){groups[0].push(...groups[1]);groups.pop()}
+ retireSlab(a);
+ for(let ids of groups)if(ids.length){
+   for(let i of ids)temp[i]=g.original[i];
+   let boxes=solidRuns(g,temp,ids);
+   releaseBody(g,boxes,V(vel.x+rnd(),vel.y,vel.z+rnd()),V(spin.x+rnd()*.33,spin.y,spin.z+rnd()*.31),a.source,a)
+ }
+ for(let i=0;i<chips.length;i+=max(1,Math.ceil(chips.length/38))){
+   let k=chips[i],q=cellCenter(g,k).sub(center).applyQuaternion(mesh.quaternion).add(mesh.position);
+   toss(q.x,q.y,q.z,dx*.68,dy*.61,dz*.75,blockColor(g,g.original[k]),378,rnd(),rnd(),4)
+ }
+ dust(p.x,p.y,p.z,radius)
+}
+function obstructedBySlab(x,z,pad){
+ for(let a of falling){
+   if(!a.rb||a.mesh.position.y>23||abs(x-a.mesh.position.x)>30||abs(z-a.mesh.position.z)>30)continue;
+   for(let c of a.shapes){
+    let p=c.translation(),q=V(x-p.x,.91-p.y,z-p.z).applyQuaternion(new T.Quaternion().copy(c.rotation()).invert()),e=c.halfExtents();
+    if(abs(q.x)<e.x+pad&&abs(q.y)<e.y+pad&&abs(q.z)<e.z+pad)return true
+   }
+ }
+ return false
+}
+
+function createGrid(o,B){
+ if(o.grid)return o.grid;
+ const H=floorHeight(o),unit=o.h>150?.84:o.h>78?.69:o.h>45?.56:.46;
+ const X=Math.ceil(o.w/unit),Z=Math.ceil(o.l/unit),ground=Math.ceil(H/unit),dy=H/ground,Y=max(ground+2,round(o.h/dy)),P=X*Z;
+ const dx=o.w/X,dz=o.l/Z,step=max(4,round(3.84/dy)),tier=o.tier?round(.69*Y):Y;
+ let floors=[ground];
+ for(let j=ground+step;j<Y-3;j+=step)if(abs(j-tier)>2)floors.push(j);
+ if(o.tier)floors.push(tier);
+ floors.push(Y-1);floors.sort((a,b)=>a-b);
+ let plan=floorPlan(o,B),g={o,B,X,Y,Z,P,dx,dy,dz,ground,tier,floors,ox:o.x-o.w/2,oz:o.z-o.l/2,skin:[],levels:[],data:new Uint8Array(P*Y)};
+ let A=g.data,level=0;
+ for(let y=0;y<Y;y++){
+   let tx=y>tier?round(X*.115):0,tz=y>tier?round(Z*.115):0;
+   let sx=X-1-tx,sz=Z-1-tz,layer=y*P,deck=y===floors[level];
+   g.skin.push([tx,tz,sx,sz]);
+   if(deck){
+     for(let z=tz;z<=sz;z++)A.fill(y===Y-1?PARAPET:DECK,layer+z*X+tx,layer+z*X+sx+1);
+   }
+   let band=!B.port&&!B.villa&&y>=ground&&y<ground+round(2.29/dy)&&!o.signsDown;
+   let face=y===Y-1||y===tier?COPING:band?FASCIA:y<ground?y*dy<.55?BRICK:GLAZING:CAST;
+   for(let x=tx;x<=sx;x++)A[layer+tz*X+x]=A[layer+sz*X+x]=face;
+   for(let z=tz;z<=sz;z++)A[layer+z*X+tx]=A[layer+z*X+sx]=face;
+   if(!deck){
+    for(let i=0;i<=4;i++){
+     let x=round(tx+(sx-tx)*i*.25),z=round(tz+(sz-tz)*i*.25);
+     for(let k of [tz*X+x,sz*X+x,z*X+tx,z*X+sx]){
+       A[layer+k]=PIER;
+       if(y===0||floors[level-1]===y-1)(g.levels[level]??=[]).push(k)
+     }
     }
-    if(split)break
    }
-  }
-  if(split){releaseFloors(a);mesh.removeFromParent();mesh.geometry.dispose();towers.splice(i,1)}
+   if(deck)level++
  }
- for(let i=falling.length-1;i>=0;i--){
-  const a=falling[i],p=a.rb.translation(),age=t-a.born;
-  a.mesh.position.copy(p);a.mesh.quaternion.copy(a.rb.rotation());
-  let touched=false,other=null;
-  sim.contactPairsWith(a.collider,co=>{
-   let hit=false;
-   sim.contactPair(a.collider,co,m=>{if(m.numSolverContacts())hit=true});
-   if(hit){touched=true;other=bodies.get(co.handle)}
-  });
-  if(touched||age>9||p.y<0){
-   crushFloor(a,p,other);falling.splice(i,1)
-  }else a.speed=a.rb.linvel()
+ for(let q of plan.items){
+   if(q.kind!=='pier'&&q.kind!=='partition'||o.broken.has(q.i))continue;
+   let post=q.kind==='pier',x0=clamp(round((q.x-q.w/2-g.ox)/dx),1,X-2),z0=clamp(round((q.z-q.l/2-g.oz)/dz),1,Z-2);
+   let x1=min(X-1,x0+max(1,round(q.w/dx))),z1=min(Z-1,z0+max(1,round(q.l/dz)));
+   for(let y=0;y<(post?Y-1:min(ground,round(q.h/dy)));y++){
+     if(floors.includes(y))continue;
+     for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++)A[y*P+z*X+x]=post?PIER:STUD
+   }
+   if(post)for(let row of g.levels)if(row)row.push(z0*X+x0);
  }
-}
-function releaseFloors(a){
- const {mesh,o,axis,pivot}=a;
- const count=quality===0?2:3,levels=clamp(Math.ceil(o.h/11),2,9);
- let h=o.h/levels,omega=axis.clone().multiplyScalar(a.spin);
- for(let j=0;j<levels;j++){
-  let scale=o.tier&&(j+.5)/levels>.69?.77:1;
-  let w=o.w*scale/count,l=o.l*scale/count;
-  for(let u=0;u<count;u++)for(let v=0;v<count;v++){
-   let p=V((u+.5-count/2)*w,(j+.5)*h,(v+.5-count/2)*l)
-    .applyQuaternion(mesh.quaternion).add(mesh.position);
-   let speed=V().crossVectors(omega,p.clone().sub(pivot));
-   if(p.y<.25){dust(p.x,.7,p.z,4);continue}
-   let b=new Batch();
-   b.box(0,0,0,w*.988,h*.986,l*.988,0x454451);
+ g.levels=g.levels.map(row=>[...new Set(row)]);
+ g.original=A.slice();g.total=0;
+ for(let k=0;k<A.length;k++)if(A[k])g.total++;
+ if(o.cuts){
+   for(let j=0;j<o.cuts.length;j+=2)A.fill(0,o.cuts[j],o.cuts[j]+o.cuts[j+1])
+ }else if(o.holes){
+   // Import height-only openings from the previous save version once.
    for(let f=0;f<4;f++){
-    if(![v===count-1,u===count-1,v===0,u===0][f])continue;
-    let {nx,nz}=wallAxes(o,f),L=nx?l:w,depth=nx?w:l;
-    let pt=(d,y)=>[nx*depth/2+nz*d,y,nz*depth/2-nx*d];
-    let left=[u,count-1-v,count-1-u,v][f]*L/44;
-    b.quad(pt(-L/2,-h/2),pt(L/2,-h/2),pt(L/2,h/2),pt(-L/2,h/2),
-     o.clr,2,[left,j*h/54,left+L/44,(j+1)*h/54],[nx,0,nz]);
-    if(j===levels-1)b.quad(pt(-L/2,h/2-.45),pt(L/2,h/2-.45),pt(L/2,h/2),pt(-L/2,h/2),o.accent,1)
+    let {L,nx,nz}=wallAxes(o,f),n=f%2?Z:X;
+    for(let j=0;j<n;j++){
+     let h=gapHeight(o,f,L*((j+.5)/n-.5)),k=[(Z-1)*X+j,(Z-1-j)*X+X-1,X-1-j,j*X][f];
+     for(let y=0;y<ground&&(y+.5)*dy<h;y++)A[y*P+k]=0
+    }
    }
-   let piece=b.mesh();piece.position.copy(p);piece.quaternion.copy(mesh.quaternion);scene.add(piece);
-   let rb=sim.createRigidBody(RB().dynamic().setTranslation(p.x,p.y,p.z).setRotation(mesh.quaternion)
-    .setLinvel(speed.x+rnd()*.6,speed.y,speed.z+rnd()*.6)
-    .setAngvel(vector(omega.x+rnd()*.12,rnd()*.11,omega.z+rnd()*.12))
-    .setLinearDamping(.042).setAngularDamping(.09).setCcdEnabled(true));
-   let collider=sim.createCollider(CD().cuboid(w*.49,h*.49,l*.49).setDensity(84)
-    .setCollisionGroups(0x00100005).setRestitution(.04).setFriction(.63),rb);
-   if(falling.length>=126){
-    let first=falling.shift();crushFloor(first,first.rb.translation(),null)
+ }
+ o.grid=g;return g
+}
+function encodeCuts(o){
+ if(!o.grid||o.cuts)return o.cuts;
+ const {original,data}=o.grid,runs=[];
+ for(let i=0;i<data.length;i++)if(original[i]&&!data[i]){
+   let a=i;while(i+1<data.length&&original[i+1]&&!data[i+1])i++;
+   runs.push(a,i-a+1)
+ }
+ return o.cuts=runs
+}
+function cellCenter(g,i){
+ return V(g.ox+(i%g.X+.5)*g.dx,(floor(i/g.P)+.5)*g.dy,g.oz+(floor(i%g.P/g.X)+.5)*g.dz)
+}
+function gridInside(g,x,z,pad,y){
+ let {ox,oz,X,Y,Z,P,dx,dy,dz,data}=g;
+ let x0=max(0,floor((x-pad-ox)/dx)),x1=min(X-1,floor((x+pad-ox)/dx));
+ let z0=max(0,floor((z-pad-oz)/dz)),z1=min(Z-1,floor((z+pad-oz)/dz));
+ for(let h=y==null?0:max(0,floor((y-.11)/dy));h<=min(Y-1,floor((y==null?1.67:y+.11)/dy));h++)
+ for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++)if(data[h*P+j*X+i])return true;
+ return g.o.rooms.items.some(q=>q.kind!=='pier'&&q.kind!=='partition'&&!g.o.broken.has(q.i)&&(y==null||y<q.h)&&abs(x-q.x)<q.w/2+pad&&abs(z-q.z)<q.l/2+pad)
+}
+// Grid traversal stops on the actual occupied cell, including ceilings and interior walls.
+function gridRay(g,start,dir,limit){
+ let {ox,oz,X,Y,Z,P,dx,dy,dz,data}=g;
+ let a=[(start.x-ox)/dx,start.y/dy,(start.z-oz)/dz],v=[dir.x/dx,dir.y/dy,dir.z/dz],size=[X,Y,Z],lo=.001,hi=limit,axis=0;
+ for(let d=0;d<3;d++){
+  if(abs(v[d])<1e-9){if(a[d]<0||a[d]>=size[d])return null;continue}
+  let left=-a[d]/v[d],right=(size[d]-a[d])/v[d];
+  if(min(left,right)>lo){lo=min(left,right);axis=d}
+  hi=min(hi,max(left,right));if(hi<lo)return null
+ }
+ let c=a.map((u,i)=>floor(u+(lo+.00001)*v[i])),inc=v.map(Math.sign);
+ let next=c.map((u,i)=>inc[i]?(u+(inc[i]>0?1:0)-a[i])/v[i]:Infinity);
+ while(lo<hi&&c[0]>=0&&c[1]>=0&&c[2]>=0&&c[0]<X&&c[1]<Y&&c[2]<Z){
+  let k=c[1]*P+c[2]*X+c[0];
+  if(data[k])return {range:lo,f:axis===0?(v[0]>0?3:1):axis===2?(v[2]>0?2:0):abs(dir.x)>abs(dir.z)?(dir.x>0?3:1):(dir.z>0?2:0),k};
+  axis=next[0]<next[1]?0:1;if(next[2]<next[axis])axis=2;
+  c[axis]+=inc[axis];lo=next[axis];next[axis]+=abs(1/v[axis])
+ }
+ return null
+}
+// Greedy solid runs leave actual thickness along a torn edge. No box spans an opening.
+function solidRuns(g,source=g.data,only=null){
+ let {X,Z,Y,P,dx,dy,dz,ox,oz}=g,A=only?source:source.slice(),out=[];
+ for(let j=0;j<(only?only.length:A.length);j++){
+  let i=only?only[j]:j,mat=A[i];if(!mat)continue;
+  let y=floor(i/P),z=floor(i%P/X),x=i%X,w=1,l=1,h=1;
+  while(x+w<X&&A[i+w]===mat)w++;
+  row:while(z+l<Z){for(let u=0;u<w;u++)if(A[i+l*X+u]!==mat)break row;l++}
+  layer:while(y+h<Y&&y+h!==g.tier+1){
+    for(let v=0;v<l;v++)for(let u=0;u<w;u++)if(A[i+h*P+v*X+u]!==mat)break layer;
+    h++
+  }
+  for(let b=0;b<h;b++)for(let v=0;v<l;v++)A.fill(0,i+b*P+v*X,i+b*P+v*X+w);
+  out.push({x:ox+(x+w*.5)*dx,z:oz+(z+l*.5)*dz,y:(y+h*.5)*dy,w:w*dx,h:h*dy,l:l*dz,mat,ix:x,iy:y,iz:z,wx:w,wz:l,hy:h})
+ }
+ return out
+}
+
+
+function blockColor(g,k){
+ return k===CAST?g.o.clr:k===BRICK&&g.B.villa?0xa5684b:k===STUD&&g.B.villa?0xd4c4a6:fractureTone[k]
+}
+function clad(m,g,r,origin){
+ let {o,X,Z,dx,dz}=g,{x,y,z,w,h,l,mat:k}=r;
+ let [a,b,c,d]=g.skin[r.iy],edges=[r.iz+r.wz-1===d,r.ix+r.wx-1===c,r.iz===b,r.ix===a];
+ let u0=x-origin.x,v0=y-origin.y,q0=z-origin.z,col=blockColor(g,k);
+ let bt=y-h*.5,top=y+h*.5,base=bt-origin.y;
+ for(let f=0;f<4;f++){
+   let nx=[0,1,0,-1][f],nz=[1,0,-1,0][f],wide=nx?l:w,D=(nx?w:l)*.5;
+   const p=(u,v)=>[u0+nx*D+nz*u,base+v,q0+nz*D-nx*u];
+   let tint=col,kind=24,uv;
+   if(edges[f]){
+     let L=nx?(d-b+1)*dz:(c-a+1)*dx,s=(x-o.x)*nz-(z-o.z)*nx+L*.5-wide*.5;
+     if(k===FASCIA){
+       let y0=g.ground*g.dy,span=round(2.29/g.dy)*g.dy,v=1-(o.type+1)/16+.001;
+       uv=[.002+.496*s/L,v+.0605*(bt-y0)/span,.002+.496*(s+wide)/L,v+.0605*(top-y0)/span];tint=0xffffff;kind=5
+     }else if(k===GLAZING){
+       let v=(o.type%8)/8;
+       uv=[s/L,v+.002+.121*bt/floorHeight(o),(s+wide)/L,v+.002+.121*top/floorHeight(o)];tint=0xd5d6de;kind=4
+     }else if(k===COPING){
+       tint=o.accent;kind=1
+     }else if(k===CAST||k===PIER&&bt>=floorHeight(o)-.01){
+       let roof=r.iy>g.tier?o.h*.69:floorHeight(o)+.28;
+       uv=[s/44,(bt-roof)/54,(s+wide)/44,(top-roof)/54];tint=o.clr;kind=2
+     }else if(k===PIER||k===BRICK){tint=k===PIER?0x454758:0x30303d;kind=0}
+   }else if(k===GLAZING||k===FASCIA){kind=22;tint=0x89888c}
+   else if(k===STUD){kind=22;tint=0xd4c9ba}
+   m.quad(p(-wide*.5,0),p(wide*.5,0),p(wide*.5,h),p(-wide*.5,h),tint,kind,uv,[nx,0,nz])
+ }
+ let A=u0-w/2,C=u0+w/2,B=q0-l/2,D=q0+l/2,H=base+h;
+ m.quad([A,H,D],[C,H,D],[C,H,B],[A,H,B],k===DECK?0x898993:col,k===DECK?21:24);
+ m.quad([A,base,B],[C,base,B],[C,base,D],[A,base,D],k===DECK?0x555460:col,24)
+}
+function drawGrid(m,o,near,B){
+ const g=createGrid(o,B),zero=V();
+ for(let r of g.boxes??=solidRuns(g))clad(m,g,r,zero);
+ if(near){
+  drawInside(m,o);
+  const {x,z,w,l,h,type}=o;
+  let low=min(h*.53,5),base=o.tier?h*.69:h;
+  if(B.villa)for(let s of [-1,1])for(let n=-3;n<=3;n++){
+    let X=x+s*(w/2+2),Z=z+n*(l+2)/7;
+    recordProp(m,'hedge',X,Z,1.1,(l+2)/7,1.28,()=>m.box(X,.64,Z,1.1,1.28,(l+2)/7,0x305040))
+  }
+  if(B.villa&&!o.lostCrown&&type%2===0)for(let s of [-1,1]){
+    m.quad([x-w/2-1,h,z+s*(l/2+1)],[x+w/2+1,h,z+s*(l/2+1)],[x+w/2,h+3,z],[x-w/2,h+3,z],0x974d3b,7,[0,0,19,13],[0,.9,s*.26])
+  }
+  if(o.tier&&!o.lostCrown){
+    m.box(x,h+2,z,w*.48,4,l*.46,0x404357);m.box(x,h+14,z,.46,26,.46,0x667083);
+    m.box(x,h+27,z,1.25,1.25,1.25,0xff3355,1)
+  }
+  // Keep intact attached street signage unless its anchors have actually gone.
+  if(B.core&&!o.signsDown&&!o.lostCrown){
+   for(let s of [-1,1]){
+    let wall=s>0?g.X-1:0,Z=z-l*.2,X=x+s*(w*.5+.17);
+    function intact(position,bottom,top,half){
+     let k0=max(0,floor((position-half-g.oz)/g.dz)),k1=min(g.Z-1,floor((position+half-g.oz)/g.dz));
+     for(let j=max(0,floor(bottom/g.dy));j<min(g.Y,Math.ceil(top/g.dy));j++)
+       for(let k=k0;k<=k1;k++)if(!g.data[j*g.P+k*g.X+wall])return false;
+     return true
+    }
+    if(h>30&&(type%2===0||type===7)&&intact(Z,8.5,26.5,6)){
+     let u=.501+type%2*.25,v=.002+floor(type/2)%2*.375,P=X+s*.19;
+     m.box(X,17.5,Z,.35,18.6,12.6,0x181d26);
+     m.quad([P,8.5,Z+s*6],[P,8.5,Z-s*6],[P,26.5,Z-s*6],[P,26.5,Z+s*6],0xffffff,19,[u,v,u+.247,v+.371])
+    }
+    let t=(type+(s==1?3:0))%16,H=min(19,h-6);X=x+s*(w/2+1.15);Z=z+l*.33;
+    if(H>=5&&intact(Z,7,7+H,.36)){
+     m.box(X,7+H/2,Z,2.16,H+.22,.6,0x101323);
+     sides(m,X,Z,2.18,.64,7,7+H,0xffffff,5,[.501+t/32,.751,.53+t/32,.999]);
+     m.box(X+s*1.09,7+H/2,Z,.092,H,.85,neon[t%6],1)
+    }
    }
-   falling.push({mesh:piece,rb,collider,o,speed,born:t,w,h,l,source:a.source})
+  }
+  let y=g.ground*g.dy;
+  for(let i=4;i<g.X-2;i+=max(6,round(5/g.dx)))for(let j=4;j<g.Z-3;j+=max(6,round(5/g.dz))){
+    let k=g.ground*g.P+j*g.X+i;
+    if(g.data[k]&&g.data[k-g.X]&&g.data[k+g.X])m.box(g.ox+(i+.5)*g.dx,y-.047,g.oz+(j+.5)*g.dz,.26,.08,1.82,0xc1d9ed,1)
   }
  }
 }
-let nextQuake=0;
-function crushFloor(a,p,other){
- const {rb,mesh,speed:v,o}=a;
- const magnitude=hypot(v.x,v.y,v.z),reach=max(a.w,a.l)*.57;
- const x=p.x,z=p.z,y=max(.7,p.y-min(a.h,reach)*.45);
- if(hypot(x-here().x,z-here().z)<155){
-  if(t>nextQuake){nextQuake=t+.24;shake=max(shake,clamp(magnitude/28,.24,1));noiseSound(.51,.36);tone(108,26,.53,.32)}
-  dust(x,y,z,min(12,3+.3*magnitude));
-  for(let i=0;i<(quality===0?4:10);i++){
-   let s=.43+dice()*1.57,theta=dice()*TAU;
-   let piece=toss(x+rnd()*reach,y+dice()*1.6,z+rnd()*reach,s*1.46,s*.53,s,pick([o.clr,0x393945,0x6a6770,0x969084],dice),
-    320,sin(theta),cos(theta),min(15,magnitude*.32)*(.3+dice()));
-   let k=piece.rb.linvel();
-   piece.rb.setLinvel(vector(k.x+.32*v.x,k.y,k.z+.32*v.z),true)
-  }
-  if(y<9){
-   for(let cell of cells)if(dist(cell,p)<reach+1.3)queueBurst(cell,.12+.2*dice())
-   for(let car of simCars){
-    let r=hypot(car.x-x,car.z-z);
-    if(r>reach+4||t-(car.lastRubble??-1)<.38)continue;
-    car.lastRubble=t;
-    let dv=clamp((reach+4-r)*magnitude*.16,1,12),nx=(car.x-x)/(r||1),nz=(car.z-z)/(r||1);
-    car.rb.applyImpulse(vector(car.mass*dv*nx,0,car.mass*dv*nz),true);
-    impactCar(car,{x:car.x-1.2*nx,z:car.z-1.2*nz},dv,null);readCar(car,0)
-   }
-   for(let s of mounted.values()){
-    if(abs(s.B.x+60-x)>78||abs(s.B.z+60-z)>78)continue;
-    for(let item of s.solids)if(item.B&&item.kind!=='curb'&&dist(item,p)<reach)
-      shatterProp(item,p,rnd(),rnd(),4)
-   }
-  }
+function mountGrid(s,o){
+ const g=createGrid(o,s.B);
+ if(!g.physics){
+   let mask=g.data.slice();
+   for(let i=0;i<mask.length;i++)if(mask[i])mask[i]=1;
+   g.physics=solidRuns(g,mask)
  }
- if(other?.kind==='upper'&&!other.o.collapsed&&a.source!=='chain'&&magnitude>3){
-  let b=other.o,dx=x-b.x,dz=z-b.z;
-  let f=abs(dx)>abs(dz)?(dx>0?1:3):(dz>0?0:2);
-  weaken(other.section,b,f,min(19,3+magnitude*.7),'chain')
+ for(let r of g.physics){
+   let base=r.iy*g.dy,nx=r.w<r.l,kind=base<1.82?'wall':'upper';
+   let f=nx?(r.x<o.x?3:1):(r.z<o.z?2:0);
+   addSolid(s,{x:r.x,z:r.z,base,w:r.w,l:r.l,h:r.h,kind,o,f,volume:true})
  }
- sim.removeRigidBody(rb);mesh.removeFromParent();mesh.geometry.dispose()
+ mountInside(s,o)
 }
+function refreshSolids(s,o){
+ for(let item of s.solids)if(item.o===o)removeSolid(item);
+ if(!o.collapsed)mountGrid(s,o)
+}
+function recordFracture(s,g){
+ let {o,B}=g;
+ o.cuts=null;g.boxes=g.physics=null;
+ o.holes??=[0,1,2,3].map(f=>new Float32Array(wallAxes(o,f).N));
+ cityWear.set(o,[B.id,B.houses.indexOf(o)]);
+ dirty.add(B.id);
+ // Remount the collision field before the next substep, independently of rendering.
+ if(mounted.get(B.id)===s)refreshSolids(s,o)
+}
+
+// Follow each pier through the storey below its load. Loose bays shear at
+// the unsupported span, then a face-connected flood finds hanging fragments.
+function checkLoads(g){
+ let {X,Y,P,Z,data:A,floors,levels}=g;
+ let failed=new Uint8Array(A.length),held=0,bearings=0,weakest=1;
+ for(let l=0;l<floors.length;l++){
+   let top=floors[l],start=l?floors[l-1]+1:0,posts=levels[l];if(!posts?.length||top<=start)continue;
+   let good=[],bad=[];
+   for(let k of posts){
+    let intact=!start||!!A[(start-1)*P+k]&&!failed[(start-1)*P+k];
+    for(let h=start;h<top&&intact;h++)if(A[h*P+k]!==PIER||failed[h*P+k])intact=false;
+    (intact?good:bad).push(k)
+   }
+   if(!l){held=good.length;bearings=posts.length}
+   if(!bad.length)continue;
+   let fraction=good.length/posts.length;
+   weakest=min(weakest,fraction);
+   if(fraction<.51){
+     failed.fill(1,start*P);break
+   }
+   // Columns can redistribute weight through nearby beams, but cannot bridge a lost bay.
+   if(bad.length===1&&posts.length>=12)continue;
+   let reach=min(g.o.w,g.o.l)*.158;
+   for(let k=0;k<P;k++){
+     let x=k%X,z=floor(k/X);
+     let nearest=list=>{
+       let n=Infinity;
+       for(let s of list){let u=(s%X-x)*g.dx,v=(floor(s/X)-z)*g.dz;n=min(n,u*u+v*v)}
+       return sqrt(n)
+     };
+     let missing=nearest(bad);
+     if(missing>reach*1.6)continue;
+     let span=nearest(good)-missing;
+     if(span<reach+sin(x*7.35+z*3.6)*.42)continue;
+     // Carry a crack up the stack; the setback can independently remain supported.
+     let end=top+1;
+     for(let h=start;h<end;h++)failed[h*P+k]=1
+   }
+ }
+ const q=new Int32Array(g.total),connected=new Uint8Array(A.length);
+ let head=0,tail=0;
+ function visit(k){
+   if(!connected[k]&&A[k]&&!failed[k]){connected[k]=1;q[tail++]=k}
+ }
+ for(let i=0;i<P;i++)visit(i);
+ while(head<tail){
+  let i=q[head++],x=i%X,z=floor(i%P/X);
+  if(x)visit(i-1);if(x<X-1)visit(i+1);if(z)visit(i-X);if(z<Z-1)visit(i+X);
+  if(i>=P)visit(i-P);if(i<A.length-P)visit(i+P)
+ }
+ let loose=[];
+ for(let i=0;i<A.length;i++)if(A[i]&&!connected[i])loose.push(i);
+ let fraction=tail/g.total;
+ g.balance=weakest;g.count=tail;
+ g.o.wear=structureLife(g.o)*(1-fraction*(.47+.53*(bearings?held/bearings:1)));
+ return loose
+}
+function chipCloud(g,indices,p,kick,nx,nz,limit=46){
+ let {data:A}=g,glass=0,frac=max(1,indices.length/(quality===0?limit*.6:limit));
+ for(let j=0;j<indices.length;j+=frac){
+   let k=indices[floor(j)],q=cellCenter(g,k),mat=A[k];
+   let dir=V(q.x-p.x,q.y-p.y,q.z-p.z).normalize();
+   let scale=mat===GLAZING?.44:mat===PIER?.83:.67;
+   let size=scale*(.48+dice()*.59),glazed=mat===GLAZING||mat===CAST;
+   let dx=nx*.56+dir.x*.48,dz=nz*.56+dir.z*.48;
+   let part=toss(q.x,q.y,q.z,g.dx*size,g.dy*size*(.54+dice()*.51),g.dz*size*(glazed?.43:.92),blockColor(g,mat),
+     glazed?218:731,dx,dz,kick*(.16+.72*dice()),glazed||j%4!==0);
+   let v=part.rb.linvel();part.rb.setLinvel(vector(v.x,v.y+dir.y*kick*.48,v.z),true);
+   if(glazed&&glass++<6)shards(q.x,q.y,q.z,0xb4ceda,3,dx,dz,kick*.76)
+ }
+}
+function carve(s,o,p,rx,ry,rz,nx,nz,kick,source){
+ if(!s||o.collapsed)return 0;
+ const g=createGrid(o,s.B),{X,Y,Z,P,data:A,ox,oz,dx,dy,dz}=g;
+ const x0=max(0,floor((p.x-ox-rx*1.22)/dx)),x1=min(X-1,floor((p.x-ox+rx*1.22)/dx));
+ const y0=max(0,floor((p.y-ry*1.22)/dy)),y1=min(Y-1,floor((p.y+ry*1.22)/dy));
+ const z0=max(0,floor((p.z-oz-rz*1.22)/dz)),z1=min(Z-1,floor((p.z-oz+rz*1.22)/dz));
+ let cut=[];
+ for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){
+   let k=y*P+z*X+x,m=A[k];if(!m)continue;
+   let d=((ox+(x+.5)*dx-p.x)/rx)**2+(((y+.5)*dy-p.y)/ry)**2+((oz+(z+.5)*dz-p.z)/rz)**2;
+   let variation=.89+.23*(.5+.5*sin(k*43.114+z*9.12));
+   if(d>tough[m]*tough[m]*variation)continue;
+   cut.push(k)
+ }
+ if(!cut.length)return 0;
+ chipCloud(g,cut,p,kick,nx,nz);
+ for(let i of cut)A[i]=0;
+ let loose=checkLoads(g);
+ if(loose.length){
+   let detached=A.slice();
+   for(let k of loose)A[k]=0;
+   releaseGrid(g,loose,detached,p,nx,nz,kick,source)
+ }
+ if(!o.lostCrown&&cut.concat(loose).some(i=>i>=(Y-1)*P))o.lostCrown=true;
+ if(!g.count){
+   o.collapsed=true;o.wear=structureLife(o);mapDirty=true;
+   if(source!=='chain'){
+    let reward=round((470+min(145,o.h)*9)/50)*50;
+    credits+=reward;toast('Building down   /   +'+money(reward))
+   }
+ }
+ if(loose.length>60&&dist(here(),o)<148){
+  let stress=clamp(Math.log2(loose.length)/16,.22,1);
+  for(let j=0;j<min(6,loose.length/75);j++){
+   let i=loose[floor(dice()*loose.length)],q=cellCenter(g,i);
+   dust(q.x,q.y,q.z,1.7+stress*3.7)
+  }
+  shake=max(shake,.38*stress);tone(92,23,1.32,.21*stress);noiseSound(.66,.16*stress)
+ }
+ recordFracture(s,g);dust(p.x,p.y,p.z,min(4.6,1+sqrt(cut.length)*.097));
+ if(o.collapsed)save();
+ return cut.length+loose.length
+}
+function punchWall(item,point,v,nx,nz,kick){
+ let {section:s,o}=item;
+ let r=clamp(1.06+.058*v,1.5,4.35),h=clamp(1.33+.035*v,1.61,3.7),deep=r*(.78+.009*min(51,v));
+ return carve(s,o,V(point.x,1.04,point.z),abs(nx)>.7?deep:r,h,abs(nz)>.7?deep:r,nx,nz,kick,'crash')
+}
+function structureLife(o){return round(60+min(175,o.h*.94)+.46*(o.w+o.l))}
+let mapDirty=false,nextQuake=0;
+
+// Group adjacent cells into compound rigid bodies. A cluster preserves its
+// missing cells and its original facade coordinates even while tumbling.
+function releaseGrid(g,loose,A,p,nx,nz,kick,source){
+ const {X,Y,Z,P}=g;
+ if(loose.length<7){chipCloud({...g,data:A},loose,p,kick,nx,nz,6);return}
+ let minX=X,maxX=0,minY=Y,maxY=0,minZ=Z,maxZ=0;
+ for(let i of loose){
+  let x=i%X,y=floor(i/P),z=floor(i%P/X);
+  minX=min(minX,x);minY=min(minY,y);minZ=min(minZ,z);
+  maxX=max(maxX,x);maxY=max(maxY,y);maxZ=max(maxZ,z)
+ }
+ const w=maxX-minX+1,h=maxY-minY+1,l=maxZ-minZ+1;
+ const target=quality===0?28:62;
+ let size=max(4,Math.ceil(4.4/g.dx));
+ const count=()=>Math.ceil(w/size)*Math.ceil(l/size)*Math.ceil(h/size);
+ while(count()>target)size++;
+ const queued=new Uint8Array(A.length),temp=new Uint8Array(A.length);
+ for(let i of loose)queued[i]=1;
+ const groups=[],crumbs=[];
+ for(let k of loose){
+   if(queued[k]!==1)continue;
+   let stack=[k],j=0;queued[k]=2;
+   let a=minX+floor((k%X-minX)/size)*size,b=minZ+floor((floor(k%P/X)-minZ)/size)*size,c=minY+floor((floor(k/P)-minY)/size)*size;
+   function push(i){if(queued[i]===1){queued[i]=2;stack.push(i)}}
+   while(j<stack.length){
+     let i=stack[j++],x=i%X,y=floor(i/P),z=floor(i%P/X);
+     if(x>a)push(i-1);if(x<min(X-1,a+size-1))push(i+1);
+     if(z>b)push(i-X);if(z<min(Z-1,b+size-1))push(i+X);
+     if(y>c)push(i-P);if(y<c+size-1)push(i+P)
+   }
+   if(stack.length<6){for(let i of stack)crumbs.push(i);continue}
+   for(let i of stack)temp[i]=A[i];
+   let boxes=solidRuns(g,temp,stack);
+   groups.push({boxes,n:stack.length})
+ }
+ if(crumbs.length)chipCloud({...g,data:A},crumbs,p,kick*.65,nx,nz,16);
+ groups.sort((a,b)=>b.n-a.n);
+ for(let i=0;i<min(groups.length,target+18);i++){
+   let {boxes,n}=groups[i],q=boxes[0],power=min(2.8,kick/(2+Math.cbrt(n)*.57));
+   let spin=clamp(1.3/Math.cbrt(n),.04,.72),dx=(q.x-g.o.x)/g.o.w,dz=(q.z-g.o.z)/g.o.l;
+   let velocity=V(nx*power*.48+dx*1.86,-.17-.38*dice(),nz*power*.48+dz*1.86);
+   let omega=V((nz+rnd()*.65)*spin,rnd()*spin*.41,(-nx+rnd()*.65)*spin);
+   releaseBody(g,boxes,velocity,omega,source)
+ }
+}
+function retireSlab(a){
+ if(!a.rb)return;
+ for(let c of a.shapes)bodies.delete(c.handle);
+ sim.removeRigidBody(a.rb);a.rb=null;
+ a.mesh.removeFromParent();a.mesh.geometry.dispose()
+}
+function releaseBody(g,boxes,velocity,omega,source,parent=null){
+ if(!boxes.length)return;
+ let budget=quality===0?49:106;
+ if(falling.length>=budget){
+   let idx=falling.findIndex(a=>!a.rb||a.rb.isSleeping());
+   if(idx<0)idx=falling.findIndex(a=>a.calm);
+   if(idx<0)idx=0;
+   retireSlab(falling.splice(idx,1)[0])
+ }
+ let center=V(),volume=0,b=new Batch();
+ for(let r of boxes){
+   let mass=r.w*r.l*r.h;
+   center.x+=r.x*mass;center.y+=r.y*mass;center.z+=r.z*mass;volume+=mass
+ }
+ center.multiplyScalar(1/volume);
+ for(let r of boxes)clad(b,g,r,center);
+ let q=parent?parent.mesh.quaternion.clone():new T.Quaternion();
+ let p=center.clone();
+ if(parent){
+  let offset=p.sub(parent.center).applyQuaternion(q);
+  velocity.add(V().crossVectors(omega,offset));p.add(parent.mesh.position)
+ }
+ let mesh=b.mesh();mesh.position.copy(p);mesh.quaternion.copy(q);scene.add(mesh);
+ let desc=RB().dynamic().setTranslation(p.x,p.y,p.z).setRotation(q)
+  .setLinvel(velocity.x,velocity.y,velocity.z).setAngvel(omega)
+  .setLinearDamping(.052).setAngularDamping(.27).setSoftCcdPrediction(.34);
+ let rb=sim.createRigidBody(desc),shapes=[];
+ let a={kind:'slab',mesh,o:g.o,g,source,rb,center,boxes,shapes,born:t,volume,generation:parent?parent.generation+1:0,speed:velocity};
+ // Use broad solids only for the motion solver on very large multi-storey islands.
+ // Rendering and further fractures keep the original cells.
+ let list=boxes;
+ if(boxes.length>38){
+  let bins=new Map();
+  for(let r of boxes){
+    let k=r.mat===DECK||r.mat===PARAPET?'floor'+r.iy:r.mat===PIER?'post'+r.ix+','+r.iz:r.w>r.l?'z'+r.iz:'x'+r.ix;
+    let q=bins.get(k)||[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+    for(let j=0;j<3;j++){
+      let u=[r.x,r.y,r.z][j],h=[r.w,r.h,r.l][j]*.5;
+      q[j]=min(q[j],u-h);q[j+3]=max(q[j+3],u+h)
+    }
+    bins.set(k,q)
+  }
+  list=[...bins.values()].map(([x,y,z,X,Y,Z])=>({x:(x+X)/2,y:(y+Y)/2,z:(z+Z)/2,w:X-x,h:Y-y,l:Z-z,mat:DECK}))
+ }
+ let total=list.reduce((n,r)=>n+r.w*r.l*r.h,0);
+ for(let r of list){
+   let density=clamp((r.mat===GLAZING?112:r.mat===PIER?720:380)*volume/total,1,850);
+   let c=sim.createCollider(CD().cuboid(r.w*.492,r.h*.492,r.l*.492).setTranslation(r.x-center.x,r.y-center.y,r.z-center.z)
+    .setDensity(density).setCollisionGroups(0x00100017).setFriction(.67).setRestitution(.063)
+    .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(340),rb);
+   bodies.set(c.handle,a);shapes.push(c)
+ }
+ falling.push(a);return a
+}
+function impactSlab(a,p,force){
+ if(!a.rb)return;
+ if(a.prop){
+  if(force>5.8||a.prop!=='palm'&&force>4.5)splinter(a,force);
+  return
+ }
+ let {boxes,g,mesh}=a;
+ let local=p.clone().sub(mesh.position).applyQuaternion(mesh.quaternion.clone().invert()).add(a.center);
+ let parts=[[],[]],minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,minY=Infinity,maxY=-Infinity;
+ for(let r of boxes){
+   minX=min(minX,r.x-r.w*.5);maxX=max(maxX,r.x+r.w*.5);minY=min(minY,r.y-r.h*.5);maxY=max(maxY,r.y+r.h*.5);minZ=min(minZ,r.z-r.l*.5);maxZ=max(maxZ,r.z+r.l*.5)
+ }
+ let crush=force>3.45&&a.generation<5&&a.volume>3&&maxY-minY>1.65;
+ let axis=!crush&&maxY-minY>max(maxX-minX,maxZ-minZ)?'y':maxX-minX>maxZ-minZ?'x':'z',len=axis==='x'?'w':axis==='y'?'h':'l';
+ let lo=axis==='x'?minX:axis==='y'?minY:minZ,hi=axis==='x'?maxX:axis==='y'?maxY:maxZ;
+ let plane=clamp(local[axis],lo+.29*(hi-lo),hi-.29*(hi-lo));
+ let v=a.rb.linvel(),spin=a.rb.angvel(),shatter=force>6&&a.generation<2&&a.volume>1.3&&falling.length<(quality===0?43:94);
+ let budget=quality===0?4:10;
+ // Crush concrete and shear columns on the loaded side. Split on cell
+ // boundaries and preserve the original skin coordinates on both sides.
+ let fractured=0,loss=clamp(.279*force+1.12,1.3,min(6.6,(maxY-minY)*.71));
+ let bottom=local.y<=(maxY+minY)/2;
+ function trim(r,axis,n,low){
+   let [size,key,count,step]=axis==='x'?['w','ix','wx',g.dx]:axis==='z'?['l','iz','wz',g.dz]:['h','iy','hy',g.dy];
+   return {...r,[key]:r[key]+(low?0:r[count]-n),[count]:n,[size]:n*step,[axis]:r[axis]+(low?-1:1)*(r[count]-n)*step*.5}
+ }
+ for(let r of boxes){
+   if(crush){
+    let d=bottom?r.y-.5*r.h-minY:maxY-(r.y+.5*r.h);
+    let depth=loss*(1+.225*sin(r.ix*41+r.iz*29)+.12*rnd());
+    let rows=clamp(round((depth-d)/g.dy),0,r.hy);
+    if(rows>0){
+      fractured+=rows*r.wx*r.wz;
+      if(rows===r.hy)continue;
+      r=trim(r,'y',r.hy-rows,!bottom)
+    }
+   }
+   let cut=r[axis]-r[len]/2,far=cut+r[len];
+   if(shatter&&plane>cut+.21&&plane<far-.21){
+     let unit=axis==='x'?g.dx:axis==='y'?g.dy:g.dz;
+     let seam=cut+round((plane-cut)/unit)*unit;
+     if(seam>cut+.12&&seam<far-.12){
+       parts[0].push(trim(r,axis,round((seam-cut)/unit),true));
+       parts[1].push(trim(r,axis,round((far-seam)/unit),false));continue
+     }
+   }
+   parts[+(r[axis]>plane)].push(r)
+ }
+ const split=shatter&&parts[0].length&&parts[1].length;
+ if(split||fractured||a.volume<1.1&&force>5){
+   let pieces=parts.slice(0,2);retireSlab(a);
+   if(fractured&&!split){
+      let u=V(v.x*.62,min(-.76,v.y+.23*a.speed.y),v.z*.62).clampLength(0,31);
+      releaseBody(g,parts[0].concat(parts[1]),u,V(spin.x+rnd()*.49,spin.y,spin.z+rnd()*.49),a.source,a)
+   }
+   if(split)for(let j=0;j<2;j++){
+    let kick=V();kick[axis]=(j?1:-1)*min(2.6,.14*force);kick.applyQuaternion(mesh.quaternion);
+    let vel=V(v.x,fractured?min(v.y+.26*a.speed.y,-.78):v.y,v.z).add(kick).clampLength(0,38);
+    releaseBody(g,pieces[j],vel,V(spin.x+rnd()*.32,spin.y+rnd()*.23,spin.z+rnd()*.32),a.source,a)
+   }
+ }
+ if(dist(here(),p)<135){
+   if(t>=nextQuake){nextQuake=t+.16;shake=max(shake,min(.74,.028*force));tone(89,27,.42,.23);noiseSound(.29,.24)}
+   dust(p.x,p.y,p.z,clamp(force*.5,2.6,8.4));
+   for(let j=0;j<budget;j++){
+    let size=.12+(fractured?.96:.43)*dice(),ang=dice()*TAU;
+    toss(p.x+rnd()*1.54,p.y+.25,p.z+rnd()*1.54,size,size*.57,size*.91,blockColor(g,pick(boxes,dice).mat),432,sin(ang),cos(ang),min(8,force*.35),j%4!==0)
+   }
+ }
+}
+function slabContact(a,other,impulse,ha,hb){
+ if(a?.kind!=='slab'||!a.rb||a.calm||t-a.born<.065||a.collision?.impulse>=impulse)return;
+ if(other?.kind==='slab'&&other.o===a.o&&t-a.born<.12)return;
+ if(impulse<max(32,.28*a.rb.mass()))return;
+ a.collision={other,impulse,ha,hb}
+}
+function stepTopple(dt){
+ let chain=0;
+ for(let a of [...falling]){
+   if(!a.rb)continue;
+   let p=a.rb.translation(),vel=a.rb.linvel(),hit=a.collision;a.collision=null;
+   a.mesh.position.copy(p);a.mesh.quaternion.copy(a.rb.rotation());
+   if(p.y< -8||dist(here(),p)>260){retireSlab(a);continue}
+   if(a.rb.isSleeping())continue;
+   if(a.calm&&hypot(vel.x,vel.y,vel.z)>3)a.calm=false;
+   // A hard fall buckles the remaining supports as load reaches the courses below.
+   if(!a.prop&&a.volume>7&&a.generation<4&&t-a.born>.45&&a.rb.linvel().y>-.9&&a.rb.linvel().y<.7&&a.o.collapsed){
+     let base=Infinity,top=-Infinity;
+     for(let b of a.boxes){base=min(base,b.y-b.h/2);top=max(top,b.y+b.h/2)}
+     if(top-base>3.25){
+       let stress=0,point;
+       for(let shape of a.shapes){
+         sim.contactPairsWith(shape,c=>{
+           if(bodies.get(c.handle)===a)return;
+           sim.contactPair(shape,c,m=>{
+             if(m.numSolverContacts()&&m.solverContactPoint(0).y<p.y-.65){
+              let f=0;for(let i=0;i<m.numContacts();i++)f+=abs(m.contactImpulse(i));
+              if(f>stress){stress=f;point=V().copy(m.solverContactPoint(0))}
+             }
+           })
+         })
+       }
+       if(stress>dt*a.rb.mass()*1.52&&point){
+         impactSlab(a,point,min(9,3.6+stress/(dt*a.rb.mass())*.24));
+         if(!a.rb)continue
+       }
+     }
+   }
+   if(hit){
+    let dv=hypot(vel.x-a.speed.x,vel.y-a.speed.y,vel.z-a.speed.z),speed=hypot(a.speed.x,a.speed.y,a.speed.z);
+    let force=min(speed+1+(a.prop?2.6:0),max(dv,hit.impulse/max(1,a.rb.mass())));
+    if(force>3.6){
+     let at=V(p.x,p.y,p.z),ca=sim.getCollider(hit.ha),cb=sim.getCollider(hit.hb);
+     if(ca&&cb)sim.contactPair(ca,cb,m=>{if(m.numSolverContacts())at.copy(m.solverContactPoint(0))});
+     at.y=max(.12,at.y);
+     let obj=hit.other;
+     if(obj?.o&&obj.o!==a.o&&obj.section&&!obj.o.collapsed&&a.source!=='chain'&&force>6&&chain<2){
+      let radius=clamp(.49*Math.cbrt(a.volume)+force*.092,1.1,5.1);chain++;
+      carve(obj.section,obj.o,at,radius,radius,radius,vel.x/(speed||1),vel.z/(speed||1),force*.43,'chain')
+     }else if(obj?.B&&obj.collider&&obj.kind!=='curb'&&force>5)shatterProp(obj,at,rnd(),rnd(),5);
+     if(a.rb){impactSlab(a,at,force);a.calm=true}
+    }
+   }
+   a.speed=vel
+ }
+ for(let i=falling.length-1;i>=0;i--)if(!falling[i].rb)falling.splice(i,1)
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // Map, HUD and controls
 const mapBase=document.createElement('canvas');mapBase.width=mapBase.height=1600;
@@ -7426,6 +8162,11 @@ function pickSurface(){
  let range=137,hit=null;
  if(dir.y<-.001)range=min(range,-start.y/dir.y);
  function test(o,w,l,H,section,kind){
+  if(kind==='house'&&o.grid){
+    let r=gridRay(o.grid,start,dir,range);
+    if(r&&r.range<range){range=r.range;hit={o,kind,section,f:r.f}}
+    return
+  }
   aimBox.min.set(o.x-w/2,0,o.z-l/2);aimBox.max.set(o.x+w/2,H,o.z+l/2);
   let ray=aimRay;
   for(let n=0;n<2;n++){
@@ -7461,15 +8202,22 @@ function pickSurface(){
   test(o,w,l,o.spec.H,null,'vehicle')
  }
  // Don't show a second building's health through moving storeys.
- if(towers.length||falling.length){
+ if(falling.length){
   const inv=new T.Matrix4(),localRay=new T.Ray();
-  for(let a of [...towers,...falling]){
-   let g=a.mesh;g.updateMatrix();
+  for(let a of falling){
+   if(!a.rb)continue;
+   if(!a.rb)continue;
+   let g=a.mesh;g.updateMatrix();g.updateMatrixWorld(true);
    if(!g.geometry.boundingBox)g.geometry.computeBoundingBox();
    localRay.copy(aimRay).applyMatrix4(inv.copy(g.matrix).invert());
    if(!localRay.intersectBox(g.geometry.boundingBox,intercept))continue;
-   let d=intercept.applyMatrix4(g.matrix).distanceTo(start);
-   if(d<range){range=d;hit={kind:'moving',o:a}}
+   const contact=new T.Raycaster(start,dir,.04,range).intersectObject(g,false)[0];
+   if(contact&&contact.distance<range){range=contact.distance;hit={kind:'moving',o:a}}
+
+
+
+
+
   }
  }
  let p=aimRay.at(range,V());return {hit,p,range}
@@ -7541,20 +8289,21 @@ function burst(shot){
   let {nx,nz}=wallAxes(o,f);
   let live=mounted.get(section.B.id);
   if(live){
-   if(p.y<6.4&&punchable(o,f,p)){
-    punchWall({section:live,o,f,arcade:true},p,pulse?13:48,-nx,-nz,pulse?6:11)
-   }else{
-    scarsOnWall(o,p,f,pulse);
-    dust(p.x,p.y,p.z,pulse?1.8:3.7);
-    shards(p.x,p.y,p.z,0xadced8,pulse?7:20,nx,nz,5);
-    for(let i=0;i<(pulse?5:13);i++)toss(p.x,p.y,p.z,.37,.36,.49,pick(materials.core.col,dice),260,nx,nz,2+6*dice())
-   }
-   weaken(live,o,f,item.power,'gear')
+   let r=pulse?1.34:rift?4.65:6.45;
+   carve(live,o,p,r,r*.91,r,-nx,-nz,pulse?6:12,'impact')
+
+
+
+
+
+
+
+
   }
  }
  if(hit?.kind==='moving'){
   let a=hit.o,k=falling.indexOf(a);
-  if(k>=0&&item.id==='nova'){crushFloor(a,a.rb.translation(),null);falling.splice(k,1)}
+  if(k>=0&&a.rb){carveLoose(a,p,pulse?1.4:rift?4.6:6.45);if(!a.rb&&falling.includes(a))falling.splice(falling.indexOf(a),1)}
   else dust(p.x,p.y,p.z,2.5)
  }
  if(hit?.kind==='fitting'){
@@ -7586,23 +8335,23 @@ function burst(shot){
  }
  if(ride&&hit){heat=min(5,heat+(pulse?.045:.22));quiet=0}
 }
-function punchable(o,f,p){
- let {nx,nz,X,Z}=wallAxes(o,f);
- return gapHeight(o,f,(p.x-X)*nz-(p.z-Z)*nx)<.1
-}
-const wallMarks=[];
-function scarsOnWall(o,p,f,pulse){
- let {nx,nz}=wallAxes(o,f);
- let batch=new Batch(),a=atan2(nx,nz),r=pulse?1.05:2.85;
- for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
-  let d=hypot(i,j);if(d>4.6+rnd())continue;
-  let u=i*r*.2,y=j*r*.2;
-  batch.box(u,y,rnd()*.04,.21*r,.21*r,.1,d>3.38?pick([0x242332,0x644341,0x504857],dice):pick([0x151623,0x0c0b11,0x191822],dice))
- }
- let m=batch.mesh();m.position.set(p.x+nx*.15,p.y,p.z+nz*.15);m.rotation.y=a;scene.add(m);
- wallMarks.push({o,m});
- if(wallMarks.length>42){let {m}=wallMarks.shift();m.removeFromParent();m.geometry.dispose()}
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function stepPowers(dt){
  if((triggerHeld||down('KeyJ'))&&equipped)firePower();
  boosting=!!(ride&&(endless||unlocks.has('boost'))&&down('ShiftLeft','ShiftRight')&&down('KeyW','ArrowUp')&&charge>.002);
@@ -7652,10 +8401,10 @@ function makeCore(item){
  scene.add(g);return g
 }
 function drawPowers(){
- for(let i=wallMarks.length-1;i>=0;i--){
-  let {o,m}=wallMarks[i];
-  if(o.collapsed||dist(here(),o)>282){m.removeFromParent();m.geometry.dispose();wallMarks.splice(i,1)}
- }
+
+
+
+
  let item=gear[equipped];
  focusHit=item&&!job?pickSurface().hit:null;
  if(lastCore!==equipped){
@@ -7695,7 +8444,7 @@ function powerHud(){
   life.hidden=focusHit?.kind!=='house';
   if(!life.hidden){
    let o=focusHit.o,pct=clamp(1-(o.wear||0)/structureLife(o));
-   life.querySelector('span').textContent='Structure '+Math.ceil(100*pct)+'%';
+   life.querySelector('span').textContent='Integrity '+Math.ceil(100*pct)+'%';
    life.querySelector('b').style.width=(100*pct)+'%'
   }
  }
@@ -7927,11 +8676,14 @@ function overload(p,r,depth,source){
    let f=abs(dx)-o.w/2>abs(dz)-o.l/2?(dx>0?1:3):(dz>0?0:2);
    let wallDistance=max(0,min(o.w/2-abs(dx),o.l/2-abs(dz)));
    if(wallDistance>range*.86)continue;
-   if(depth>0||source)weaken(s,o,f,round((1-d/range)*r*8.6),'chain');
-   if(!o.collapsed&&p.y<5&&punchable(o,f,p)){
-    let wall=wallAxes(o,f);
-    punchWall({section:s,o,f,arcade:true},p,32,-wall.nx,-wall.nz,10)
+   if(depth>0||source){
+     let radius=max(.85,min(7.65,range*.72));
+     carve(s,o,p,radius,radius*.89,radius,-Math.sign(dx),-Math.sign(dz),10,'chain')
    }
+
+
+
+
   }
   for(let part of s.solids)if(part.piece&&p.y<part.h+range*.6&&dist(p,part)<range*.72)
    breakInside(part,p,(part.x-p.x)/range,(part.z-p.z)/range,8);
@@ -8133,6 +8885,7 @@ let godMode=false,noPolice=false,endless=false;
   }
   if(act==='clean'){
    for(let obj of chunks.splice(0))sim.removeRigidBody(obj.rb);
+   for(let a of falling.splice(0))retireSlab(a);
    wreckage.length=0;msg='Loose debris removed.'
   }
   if(act==='backup'){
