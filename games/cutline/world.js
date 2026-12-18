@@ -289,6 +289,7 @@ function sceneProps(reversed,sorted){
  if(!reversed){
   coachwork.render(g,close,pref.eco?1:1.15)
   for(const fn of mist)fn()
+  if(collisions.debris.length)crashFX(g,roadLocation,false)
  }
 }
 function reflectedVehicle(a){
@@ -297,28 +298,27 @@ function reflectedVehicle(a){
  if(rear<.6)return
  const k=F/rear,pos=proj(z,a.x),width=k*c.w
  if(pos[0]<-width*2||pos[0]>W+width*2)return
- const yaw=a.yaw+Math.atan((curve(a.z+1)-curve(a.z-1))*.5-slope)
- const x=a.x-c.l*.5*Math.sin(a.yaw),brake=player?p.brake>.16:a.braking
- const w=c.w*.5,h=c.h
- const far=a.x+c.l*.5*Math.sin(a.yaw)
+ const brake=player?p.brake>.16:a.braking,w=c.w*.5,h=c.h
  const body=night?'#040914':tone(c.color,.31,8)
  const taillight=clamp((c.body==='e'?.54:.49)*h,.48,.96)
- const l=proj(rear,x-w),r=proj(rear,x+w)
- poly('#050912',l,r,proj(front,far+w),proj(front,far-w))
- const t=proj(rear,x-w,h*.63),b=proj(rear,x+w,h*.63)
+ const co=Math.cos(a.yaw),sn=Math.sin(a.yaw)
+ const local=(x,y,d)=>proj(z+d*co-x*sn,a.x+x*co+d*sn,y)
+ const l=c.l*.5
  for(const s of side){
-  poly(body,proj(rear,x+w*s),proj(front,far+w*s),proj(front,far+w*s,h*.62),proj(rear,x+w*s,h*.62))
+  poly(body,local(w*s,0,-l),local(w*s,0,l),local(w*s,h*.62,l),local(w*s,h*.62,-l))
+  poly(body,local(-w,0,l*s),local(w,0,l*s),local(w,h*.62,l*s),local(-w,h*.62,l*s))
  }
- poly(body,l,r,b,t)
- poly('#070c16',t,b,proj(z,x+w*.77,h),proj(z,x-w*.77,h))
+ poly('#070c16',local(-w,h*.62,-l),local(w,h*.62,-l),local(w*.77,h,0),local(-w*.77,h,0))
+ if(a.ignited){glow(...local(0,.86,l*.6),width*.83,width*1.13,'#ff5812',.81);return}
+ if(co<0)return
  const beam=brake?1:(night?.98:.52)
  for(const s of side){
-  const a=proj(rear,x+w*.77*s,taillight)
+  const a=local(w*.77*s,taillight,-l)
   glow(...a,width*.31,width*.77,'#e40809',beam*.86)
   glow(...a,width*.139,width*.55,'#ff1910',beam)
   glow(...a,width*.083,width*.13,'#ffe3a0',beam)
  }
- if(c.light==='bar'||c.light==='ring')stroke('#fe2b18',k*.048,proj(rear,x-w*.75,taillight),proj(rear,x+w*.75,taillight))
+ if(c.light==='bar'||c.light==='ring')stroke('#fe2b18',k*.048,local(-w*.75,taillight,-l),local(w*.75,taillight,-l))
 }
 function wetRoad(sorted){
  const display=g,eyeHeight=eye,mb=mirrorBuffer
@@ -601,8 +601,8 @@ function drawCar(a,player,close,mist){
    const v=proj(Math.max(1,dist-c.l*.49),a.x-Math.sin(a.yaw)*c.l*.49+c.w*.365*h)
    glow(...v,size*.46,size*.104,'#f31e0c',braking?.52:.17)
  }
- const opts={player,wheelTravel:a.z,positionZ:a.z,lateral:a.x,pitch:player?p.pitch:0,x:pt[0],y:hor,dist,scale:F,elevation:eye,heading,dark:night,brake:braking,blink:a.lane!==a.goal&&Math.sin(sim*11)>0?Math.sign(a.goal-a.lane):0,details:player||size>59,light:bright,roll:player?p.roll:0}
- if(!player&&z>(pref.eco?19:31)){
+ const opts={player,shell:a.shell,wreck:a.wreck,burn:a.ignited,wheelTravel:a.travel??a.z,positionZ:a.z,lateral:a.x,pitch:a.pitch||0,x:pt[0],y:hor,dist,scale:F,elevation:eye,heading,dark:night,brake:braking,blink:a.lane!==a.goal&&Math.sin(sim*11)>0?Math.sign(a.goal-a.lane):0,details:player||size>59,light:bright,roll:a.roll||0}
+ if(!player&&!a.shell&&z>(pref.eco?19:31)){
   const viewAngle=heading-Math.atan2(pt[0]-vanish,F)
   const angleStep=Math.round(viewAngle*9)
   const id=[c.id,a.col,braking,opts.blink,angleStep,pref.cam,!!maps[c.atlas||0].naturalWidth].join('/')
@@ -653,6 +653,7 @@ function paintWorld(){
  if(!cam)sorted.push(p)
  sorted.sort((a,b)=>a.z-b.z)
  asphalt(sorted)
+ if(collisions.tracks.length)wheelMarks(g,roadLocation)
  if(!night&&!wet){
   for(let n=Math.floor(camZ/32)*32+8;n<camZ+108;n+=32){
    const z=n-camZ
@@ -692,5 +693,148 @@ function paintWorld(){
  }
  g.fillStyle=vig;g.fillRect(0,0,W,H)
  if(p.flash>0){g.fillStyle='rgba(255,52,25,'+p.flash*.66+')';g.fillRect(0,0,W,H)}
+ impactView()
 }
-
+// Road-space effects. Both views sample the same particles, tracks, poses,
+// and deformed meshes at simulation time, including when driving past a crash.
+function wheelMarks(q,loc){
+ q.save();q.lineCap='round'
+ for(const [x,z,X,Z,time] of collisions.tracks){
+  const a=loc(x,z,.009),b=loc(X,Z,.009)
+  if(!a||!b)continue
+  q.globalAlpha=.51*clamp((time+7-sim)/2)
+  q.strokeStyle='#040711';q.lineWidth=clamp(.172*b[2],.5,32)
+  q.beginPath();q.moveTo(a[0],a[1]);q.lineTo(b[0],b[1]);q.stroke()
+ }
+ q.restore()
+}
+function crashFX(q,loc,mini){
+ q.save()
+ const halo=(x,y,r,rgb,alpha)=>{
+  if(r<.3||alpha<=0)return
+  const gr=q.createRadialGradient(x,y,0,x,y,r)
+  gr.addColorStop(0,rgb+'ff');gr.addColorStop(.44,rgb+'97');gr.addColorStop(1,rgb+'00')
+  q.globalAlpha=clamp(alpha);q.fillStyle=gr;q.fillRect(x-r,y-r,r*2,r*2)
+ }
+ for(const particle of collisions.debris){
+  const o=particle,pos=loc(o.x,o.z,o.y)
+  if(!pos)continue
+  const [x,y,k]=pos,t=o.life/o.total,r=clamp(o.r*k,.6,q.canvas.height*.29)
+  if(x< -4*r||x>q.canvas.width+4*r||y< -4*r||y>q.canvas.height+4*r)continue
+  if(!mini&&!pref.cam&&o.z>p.z+1&&Math.abs(x-vanish)<F*car.w*.062&&y>hor+(eye-car.h)*F/10)continue
+  if(o.kind==='smoke'){
+   halo(x,y,r*(3.41-2.27*t),o.col,t*.55)
+  }else if(o.kind==='flame'){
+   q.globalCompositeOperation='lighter'
+   halo(x,y,r*1.72,'#ff4f09',t*.88);halo(x,y,r*.86,'#ffcd47',t)
+   q.globalCompositeOperation='source-over'
+  }else if(o.kind==='spark'){
+   const u=loc(o.x-.032*o.vx,o.z-.032*o.vz,o.y-.032*o.vy)
+   if(!u)continue
+   q.globalAlpha=clamp(t*2);q.strokeStyle=t>.63?'#fff2a2':'#ff932e';q.lineWidth=Math.max(.75,r)
+   q.beginPath();q.moveTo(x,y);q.lineTo(u[0],u[1]);q.stroke()
+   if(!pref.eco)halo(x,y,4*r,'#ff6620',t*.68)
+  }else{
+   q.save();q.globalAlpha=clamp(t*4);q.translate(x,y);q.rotate(t*17+o.vx)
+   q.fillStyle=o.col;q.beginPath();q.moveTo(-r,-r*.3);q.lineTo(r*.45,-r*.54);q.lineTo(r,r*.42);q.lineTo(-r*.5,r*.7);q.fill()
+   q.strokeStyle='#f1fcffab';q.lineWidth=.67;q.stroke();q.restore()
+  }
+ }
+ for(const a of vehicles){
+  if(!a.ignited)continue
+  const t=sim-a.ignition,pt=loc(a.x,a.z,1.07)
+  if(!pt||t<0||t>.65)continue
+  const [x,y,k]=pt,r=k*(.91+t*6)
+  q.globalCompositeOperation='lighter'
+  halo(x,y,r*2.65,'#ff5515',1-t*1.7);halo(x,y,r,'#fff49c',1-t*3.8)
+  q.globalCompositeOperation='source-over'
+ }
+ q.restore()
+}
+function roadLocation(x,z,h){
+ z-=camZ
+ if(z<.82||z>146)return
+ const a=proj(z,x,h)
+ return [a[0],a[1],F/z]
+}
+let incidentFeed,lastIncident,lastFeedTime=-1
+function impactView(){
+ const marker=collisions.camera
+ if(!marker||!pref.impactCam)return
+ const small=W<650||W<H
+ const width=Math.min(W*(small?.54:.35),H*.542,580),height=width*.363
+ const left=(W-width)/2,top=small?.105*H:H*.019
+ const since=sim-marker.start
+ const a=marker.focus
+ if(!incidentFeed)incidentFeed=surface(480,174)
+ const feed=incidentFeed
+ if(lastIncident!==marker||sim-lastFeedTime>=(pref.eco?.077:.039)){
+  const q=feed.getContext('2d'),w=feed.width,h=feed.height
+  lastIncident=marker;lastFeedTime=sim
+  // An independent roadside tracking camera, no time scaling or change
+  // to the main driving camera. Widen the shot as the pileup grows.
+  const extent=clamp((marker.group.count-1)*.34)
+  const distance=9.75+5*extent,elev=3.05+2.65*extent,lens=419
+  const angle=marker.side*-.82,sn=Math.sin(angle),cs=Math.cos(angle)
+  const horizon=h*.54-(elev-.7)*lens/distance
+  const project=(x,z,y)=>{
+   const dx=x-a.x,dz=z-a.z,d=distance+sn*dx+cs*dz
+   if(d<.5||d>42)return
+   const k=lens/d
+   return [w*.5+(cs*dx-sn*dz)*k,horizon+(elev-y)*k,k,d]
+  }
+  q.fillStyle=gradient(q,0,0,0,h,night?['#344355','#18212a','#111724']:wet?['#727f8e','#4a5561','#313e49']:['#a3a6ac','#656c71','#3f434d'])
+  q.fillRect(0,0,w,h)
+  // Clip a strip analytically against the camera's near plane.
+  function strip(x0,x1,z0,z1,y,color){
+   const near=x=>a.z+(.52-distance-sn*(x-a.x))/cs
+   const lo=Math.max(z0,near(x0),near(x1))
+   if(z1<=lo)return
+   const corners=[project(x0,lo,y),project(x1,lo,y),project(x1,z1,y),project(x0,z1,y)]
+   if(corners.some(p=>!p))return
+   q.fillStyle=color;q.beginPath()
+   for(const p of corners)q.lineTo(p[0],p[1])
+   q.closePath();q.fill()
+  }
+  for(let j=-2;j<=2;j++){
+   const x=j*LANE
+   for(let n=-2;n<=2;n++)if(Math.abs(j)!==2||n===0){
+    const line=12*(Math.floor(a.z/12)+n)
+    strip(x-.067,x+.067,Math.abs(j)===2?a.z-24:line,Math.abs(j)===2?a.z+26:line+4.37,.002,j===-2?'#eeae45':'#c7d2deab')
+   }
+  }
+  for(const s of side){
+   const x=ROAD*s
+   strip(x-.28,x+.28,a.z-24,a.z+23,.95,night?'#566576':'#a7b0bb')
+  }
+  wheelMarks(q,project)
+  const batch=[]
+  const nearby=vehicles.filter(b=>Math.abs(b.z-a.z)<18&&Math.abs(b.x-a.x)<12)
+  if(Math.abs(p.z-a.z)<12)nearby.push(p)
+  for(const b of nearby){
+   const pos=project(b.x,b.z,0),c=b===p?car:b.c
+   if(!pos||pos[3]<3.1||pos[0]<-pos[2]*3.5||pos[0]>w+pos[2]*3.5)continue
+   const [x,y,k,dist]=pos
+   q.fillStyle='#02061072'
+   q.beginPath();q.ellipse(x,y-k*.08,k*c.w*.96,k*.41,0,0,TAU);q.fill()
+   const pose={originX:w*.5,offset:(x-w*.5)/k,y:horizon,dist,scale:lens,elevation:elev,
+    heading:b.yaw-angle,dark:night,brake:b===p?b.brake>.16:b.braking,details:b===a||!pref.eco&&dist<12,
+    lateral:b.x,positionZ:b.z,light:.9,roll:b.roll||0,pitch:b.pitch||0,wheelTravel:b.travel??b.z,
+    shell:b.shell,burn:b.ignited,wreck:b.wreck}
+   batch.push({c,col:b.col||c.color,pose})
+  }
+  coachwork.render(q,batch)
+  crashFX(q,project,true)
+  q.fillStyle=gradient(q,0,0,0,45,['#050913da','#05091300']);q.fillRect(0,0,w,45)
+  q.fillStyle='#ff714c';q.beginPath();q.arc(18,17,4.2,0,TAU);q.fill()
+  q.font='800 13px Inter, sans-serif';q.fillStyle='#ffffff';q.textAlign='left';q.fillText('IMPACT CAM',30,22)
+  const label=marker.group.count>1?marker.group.count+' CARS':a.wreck?'WRECKED':'LIVE'
+  q.textAlign='right';q.fillStyle='#d4ff40';q.fillText(label,w-14,22)
+ }
+ g.save()
+ g.globalAlpha=clamp(Math.min(since*13,(marker.until-sim)*4.7))
+ g.beginPath();g.roundRect(left,top,width,height,Math.max(5,width*.032));g.clip()
+ g.drawImage(feed,left,top,width,height)
+ g.strokeStyle='#cfdeedaa';g.lineWidth=Math.max(2,width*.006);g.stroke()
+ g.restore()
+}

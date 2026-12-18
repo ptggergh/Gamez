@@ -1,5 +1,5 @@
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, exp=(rate,dt)=>1-Math.exp(-rate*dt),random=(a,b)=>mix(a,b,Math.random()),pick=a=>a[Math.random()*a.length|0]
-const pref={steering:1,weather:3,density:1,eco:/CrOS/.test(navigator.userAgent)||navigator.hardwareConcurrency<=4,volume:true,metric:false,cam:0,best:0,money:8500,chosen:0,owned:{0:[0,0,0,0]},shake:true}
+const pref={impactCam:true,steering:1,weather:3,density:1,eco:/CrOS/.test(navigator.userAgent)||navigator.hardwareConcurrency<=4,volume:true,metric:false,cam:0,best:0,money:8500,chosen:0,owned:{0:[0,0,0,0]},shake:true}
 try{Object.assign(pref,JSON.parse(localStorage.getItem("cutline.save.v1")||'{}'))}catch{}
 function save(){try{localStorage.setItem("cutline.save.v1",JSON.stringify(pref))}catch{}}
 const key={},heldControls=new Map(),MPH=2.236936, LANE=3.78, lanex=n=>(n-1.5)*LANE
@@ -27,7 +27,7 @@ function release(){heldControls.clear();tapUntil=tapDirection=0;for(const k in k
 function start(){
  release();car=cars[pref.chosen];wet=!!(pref.weather%2);night=pref.weather>1;sim=0;spin=0
  p={...stats(car),x:lanex(1),z:0,v:23,vy:0,yaw:0,r:0,steer:0,pitch:0,roll:0,pitchRate:0,rollRate:0,g:2,rev:.5,shift:0,gas:0,brake:0,ax:0,ay:0,score:0,earned:0,hpLeft:100,combo:1,time:0,passes:0,near:0,max:1,high:23,shake:0,flash:0,wall:0,hurt:0,cx:lanex(1),crash:0}
- vehicles=[];[49,116,32,76].forEach((first,lane)=>{
+ collisions.reset();vehicles=[];[49,116,32,76].forEach((first,lane)=>{
    let z=first
    while(z<405){spawn(lane,z);z+=spacing()}
  })
@@ -45,6 +45,10 @@ function ai(dt){
  for(const a of vehicles){
    const dz=a.z-p.z
    a.check-=dt;a.hit=Math.max(0,a.hit-dt)
+   if(collisions.motion(a,dt)){
+    tail[a.goal]=Math.max(tail[a.goal],a.z-p.z)
+    continue
+   }
    if(a.check<0&&a.lane==a.goal){
      a.check=random(8,23)
      const g=a.lane+(Math.random()<.5?-1:1)
@@ -54,7 +58,7 @@ function ai(dt){
    }
    let desired=a.base
    for(const k of (a.lane==a.goal?[a.lane]:[a.lane,a.goal])){
-    for(const b of bucket[k])if(b.z>a.z&&b.z-a.z<42)desired=Math.min(desired,Math.max(0,b.v+.42*(b.z-a.z-20)))
+    for(const b of bucket[k])if(b.z>a.z&&b.z-a.z<42&&(!b.shell||Math.abs(b.x-a.x)<(b.c.w+a.c.w)*.6))desired=Math.min(desired,Math.max(0,b.v+.42*(b.z-a.z-20)))
    }
    if(dz<0&&-dz<38&&Math.abs(a.x-p.x)<(car.w+a.c.w)*.52)desired=Math.min(desired,Math.max(0,p.v+(-dz-9)*.48))
    const dv=desired-a.v
@@ -67,7 +71,9 @@ function ai(dt){
    a.yaw=mix(a.yaw,Math.atan2(a.x-last,Math.max(7,a.v)*dt),exp(5,dt))
    tail[a.goal]=Math.max(tail[a.goal],a.z-p.z)
  }
- vehicles=vehicles.filter(a=>a.z>p.z-75&&a.z<p.z+500)
+ const incident=collisions.camera
+ const rearLimit=incident?Math.min(p.z-75,incident.focus.z-45):p.z-75
+ vehicles=vehicles.filter(a=>a.z>rearLimit&&a.z<p.z+500)
  for(let j=0;j<4;j++){
   if(tail[j]<315)spawn(j,p.z+Math.max(tail[j],298)+spacing())
  }
@@ -117,7 +123,8 @@ function contact(a,hit){
  const dx=p.x-a.x,dz=p.z-a.z,b=a.c
  const {nx,nz}=hit,depth=-hit.gap
  const ratio=b.kg/(p.kg+b.kg),diff=p.v-a.v
- const impact=Math.max(0,-nx*(p.vy-a.v*a.yaw)-nz*diff)
+ const relativeX=p.vy-collisions.lateral(a)
+ const impact=Math.max(0,-nx*relativeX-nz*diff)
  const force=(1.13*impact)*ratio
  p.x+=nx*depth*ratio;p.z+=nz*depth*ratio;a.x-=nx*depth*(1-ratio);a.z-=nz*depth*(1-ratio)
  p.vy=clamp(p.vy+force*nx,-10,10);p.v=clamp(p.v+force*nz,0,150)
@@ -131,12 +138,12 @@ function contact(a,hit){
    a.hit=1.6;a.passed=true
    damage(clamp(4+.138*impact*impact+Math.abs(diff)*.33+impact*1.21,4,100))
  }
+ collisions.fromPlayer(a,nx,nz,force*(1-ratio)/ratio,impact,dx,relativeX,diff)
 }
 function damage(n){
  if(p.hurt>0)return
  p.hpLeft=Math.max(0,p.hpLeft-n);p.hurt=.38;p.flash=.32;p.shake=clamp(n/42);p.combo=1;p.time=0
- beep('hit');notice(p.hpLeft>0?'Impact  −'+Math.ceil(n)+'%':'Wrecked','#ff7759')
- if(!p.hpLeft)p.crash=.72
+ beep('hit');notice('Impact','#ff7759')
 }
 function reward(a){
  a.passed=true
@@ -153,11 +160,8 @@ function reward(a){
  if(close){notice((a.near<.42?'Razor edge':'Close call')+'  +'+fmt(score),'#d4ff40');beep('pass')}
 }
 function step(dt){
- if(p.crash>0){
-   p.crash-=dt;p.flash=.2;p.shake*=.96;p.z+=p.v*dt*.2;p.v*=.98
-   if(p.crash<=0)finish()
-   return
- }
+ // The meter shows recent impacts. The player keeps driving even at zero.
+ if(p.hurt<-.74)p.hpLeft=Math.min(100,p.hpLeft+dt*18)
  sim+=dt
  p.shake*=Math.exp(-6*dt);p.flash-=dt;p.hurt-=dt;p.wall-=dt
  const input=((key.d?1:0)-(key.a?1:0))||(sim<=tapUntil?tapDirection:0)
@@ -241,6 +245,7 @@ function step(dt){
    }
    if(a.seen&&!a.passed&&dz< -full-.38)reward(a)
  }
+ collisions.solve(dt)
 }
 let ctxAudio,motor,sub,filter,vol,wind,master,noise
 function audioStart(){

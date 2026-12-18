@@ -100,7 +100,7 @@ const coachwork=(()=>{
    }
    return base
   }
-  const archZ=[-L+R,L-R,back,wind,top,brow]
+  const archZ=[-L+R,L-R,back,wind,top,brow,...series(detail?22:10).map(t=>mix(-L+R,L-R,t))]
   for(const a of axles){
    const r=rubber+.038
    archZ.push(a-r-.005,a+r+.005)
@@ -250,12 +250,15 @@ const coachwork=(()=>{
    for(const s of pair)grid([-.45,1],[-.019,.026],(t,d)=>blade(s,t,d),PAINT,[s,0,0])
   }
   // Tread, sidewalls, ventilated discs and paired spokes. Rotate only the rims.
+  const wheels=[]
   for(const s of pair)for(const a of axles){
+   wheels.push({begin:verts.length*10,side:s,axle:a})
    const ring=series(detail?26:12)
    const wheel=(u,r,d)=>[s*(w+d),rubber+rubber*r*Math.sin(u*TAU),a+rubber*r*Math.cos(u*TAU)]
    const n=[s,0,0],band=(r0,r1,d,m)=>grid(ring,[r0,r1],(u,r)=>wheel(u,r,d),m,n)
    grid(ring,[-.249,-.211,-.059,-.024],(u,d)=>wheel(u,d<-.215||d>-.04?.94:1,d),RUBBER,n)
    band(.68,.956,-.021,RUBBER);band(.001,.692,-.041,INK)
+   wheels[wheels.length-1].end=verts.length*10
    if(!detail)continue
    band(.646,.707,-.014,ALLOY);band(.002,.532,-.033,DISC);band(.468,.491,-.031,VENT)
    block(s*(w-.032),rubber,a-.134,.012,.165,.069,c.hp>260?CALIPER:ALLOY)
@@ -268,6 +271,7 @@ const coachwork=(()=>{
    }
    axle=0
    band(0,.174,-.004,ALLOY);band(0,.099,0,VENT)
+   wheels[wheels.length-1].end=verts.length*10
   }
   if(detail){
    if(!c.electric){
@@ -283,7 +287,7 @@ const coachwork=(()=>{
    }
    if(c.hp>250)for(let j=-2;j<=2;j++)block(j*.142,sill+.008,-L+.102,.015,.113,.199,VENT)
   }
-  const geometry={v:new Float32Array(verts.flat()),i:new Uint16Array(indices),rubber,detail}
+  const geometry={v:new Float32Array(verts.flat()),i:new Uint16Array(indices),rubber,detail,wheels}
   if(models.size>30)models.delete(models.keys().next().value)
   models.set(id,geometry)
   return geometry
@@ -307,7 +311,7 @@ const coachwork=(()=>{
  }
  function draw(c,color,pose){
   const {dist,scale,heading=0,elevation,brake,dark,blink,light=0,pitch=0,roll=0}=pose
-  const geo=make(c,!!pose.details),v=geo.v,idx=geo.i,tex=finish(c)
+  const geo=collisions.skin(make(c,!!pose.details),c,pose.shell),v=geo.v,idx=geo.i,tex=finish(c)
   if(projected.length<v.length)projected=new Float32Array(v.length)
   const f=projected,cs=Math.cos(heading),sn=Math.sin(heading),zRoad=pose.positionZ||0,xRoad=pose.lateral||0
   const paint=parseInt(color.slice(1),16),red=paint>>16,green=(paint>>8)&255,blue=paint&255
@@ -374,7 +378,8 @@ const coachwork=(()=>{
    }
    f[i+3]=r;f[i+4]=g;f[i+5]=b
   }
-  const out=pixels.data
+  const out=pixels.data,marks=pose.shell?.marks
+  const burned=pose.burn? .39:pose.wreck?.72:1
   for(let j=0;j<idx.length;j+=3){
    const a=idx[j]*10,b=idx[j+1]*10,d=idx[j+2]*10,m=v[a+6]
    if(m===SIGNAL&&(!blink||blink*v[a]<=0))continue
@@ -405,6 +410,26 @@ const coachwork=(()=>{
       const tail=ty<tex.h*.43&&td[uv]>td[uv+1]*1.72+18&&td[uv]>td[uv+2]*1.41+20
       const light=tail?(brake?1.95:dark?1.37:1.06):r
       bv=td[uv+2]*light+g*1.05;g=td[uv+1]*light+g;r=td[uv]*light+(tail?15:g*.047)
+     }
+     if(marks&&(m===PAINT||m===GLASS||m===TRIM)){
+      const X=v[a]*t+v[b]*l+v[d]*k,Y=v[a+1]*t+v[b+1]*l+v[d+1]*k,Z=v[a+2]*t+v[b+2]*l+v[d+2]*k
+      r*=burned;g*=burned;bv*=burned
+      for(let n=0;n<marks.length;n++){
+       const mark=marks[n],side=Math.abs(mark.face)===1
+       const edge=clamp((side?X:Z)*mark.face/.61)
+       if(!edge)continue
+       const u=(side?Z:X)-mark.along,h=Y-mark.y,reach=mark.span+.29*mark.force
+       if(Math.abs(u)>reach||Math.abs(h)>.73)continue
+       const d=(u/reach)**2+(h/(.1+mark.force*.48))**2
+       const scar=clamp(1-d)*(.26+.24*mark.force)*edge
+       const line=h+.061*u+.004*Math.sin(u*18+mark.grain*15)
+       const band=Math.round(line*25),noise=Math.sin(211*band+mark.grain*314)
+       const scratch=Math.abs(line*25-band+.31*noise+.21*u*noise)<.061&&Math.abs(u+.18*noise)<reach*(.74+.24*noise)
+       const metal=scratch&&Math.abs(line)<.09+mark.force*.08&&d<1?edge*(.60+.3*noise):0
+       const breakage=m===GLASS&&mark.force>.41&&Math.abs(Math.sin(Math.atan2(h-.491,u)*6+mark.grain*4+.21*Math.sin(52*u+12*h)))>.984?.75*clamp(1.08-1.2*Math.hypot(h-.491,u)):0
+       const paint=1-scar
+       r=mix(r*paint,185,metal+breakage);g=mix(g*paint,195,metal+breakage);bv=mix(bv*paint,206,metal+breakage)
+      }
      }
      const offset=at*4
      out[offset]=r;out[offset+1]=g;out[offset+2]=bv;out[offset+3]=255
@@ -450,6 +475,7 @@ const coachwork=(()=>{
  flat in int mat;
  uniform vec4 base, road, state;
  uniform sampler2D fascia;
+ uniform vec4 damage, scars[6], cuts[6];
  out vec4 color;
  float sat(float v){return clamp(v,0.,1.);}
  float sq(float v){return v*v;}
@@ -505,6 +531,48 @@ const coachwork=(()=>{
     if(mat==11)co=vec3(255.,174.,22.);
     if(mat==7)co=vec3(197.,216.,238.)+night*50.;
    }
+   if(damage.x>.5){
+    co*=mix(1.,.68,damage.y);
+    co=mix(co,vec3(23.,22.,24.)+co*.185,damage.z);
+    if(mat==0||mat==1||mat==5||mat==6||mat==7){
+     for(int i=0;i<6;i++){
+      if(float(i)>=damage.x)break;
+      vec4 hit=scars[i];
+      bool side=abs(hit.x)<1.5;
+      float f=cuts[i].x,seed=cuts[i].y;
+      float dist=(side?localPos.x:localPos.z)*sign(hit.x);
+      if(dist<=.04)continue;
+      float u=(side?localPos.z:localPos.x)-hit.y;
+      float v=localPos.y-hit.z;
+      float edge=smoothstep(.035,side?.61:1.14,dist);
+      float reach=hit.w+.29*f;
+      if(abs(u)>reach+.16||abs(v)>1.45)continue;
+      float h=v+.057*u+.005*sin(13.*u+seed*25.)+.002*cos(39.*u);
+      float elliptical=sq(u/reach)+sq(v/(.13+f*.47));
+      float ragged=.66+.26*sin(31.*u+13.*v)+.12*cos(22.*v+6.*u);
+      float bruise=sat(1.05-elliptical)*ragged*edge;
+      float scuff=(1.-smoothstep(.58,1.,abs(u)/reach))*(1.-smoothstep(.07,.125+f*.13,abs(h)));
+      float band=floor(h*24.+.5);
+      float variation=sin(band*132.+seed*23.);
+      float groove=abs(h*24.-band+.28*variation+.11*u*variation+.052*sin(67.*u+230.*h));
+      scuff*=1.-smoothstep(.51+variation*.23,.74+variation*.26,abs(u+.19*variation)/reach);
+      float streak=(1.-smoothstep(.019,.14,groove))*scuff*edge;
+      if(mat==1){
+       // A fan of tapered cracks in glass above a hard impact.
+       vec2 q=vec2(u,v-.49);
+       float angle=atan(q.y,q.x)+seed*.9;
+       float crack=abs(sin(angle*6.+sin(21.*length(q))*.11+sin(angle*5.)*.61));
+       float mask=edge*sat((f-.29)*3.)*sat(1.-length(q)/(.3+f*.74));
+       co=mix(co,vec3(187.,206.,215.),mask*(.16+.84*(1.-smoothstep(.018,.10,crack))));
+      }else{
+       co*=1.-sat((.27+.19*f)*bruise+.18*scuff*edge);
+       co=mix(co,vec3(176.,187.,194.),sat(streak*(.75+.25*sin(h*91.))));
+       co+=vec3(28.,31.,34.)*bruise*ragged*(1.-smoothstep(.06,.24,groove));
+       if(f>.45&&mat==5)co*=1.-.32*edge*sat(1.15-elliptical);
+      }
+     }
+    }
+   }
    color=vec4(co/255.,1.);
  }`
  let glPass,glAttempted=false
@@ -521,7 +589,7 @@ const coachwork=(()=>{
   compile(gl.VERTEX_SHADER,vertexSource);compile(gl.FRAGMENT_SHADER,fragmentSource);gl.linkProgram(prog)
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog))
   const loc={}
-  for(const n of ['lens','view','body','wheel','state','road','base'])loc[n]=gl.getUniformLocation(prog,n)
+  for(const n of ['lens','view','body','wheel','state','road','base','damage','scars[0]','cuts[0]'])loc[n]=gl.getUniformLocation(prog,n)
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)
   const textures=new Map(),objects=new Map()
   function bindTexture(c){
@@ -534,17 +602,27 @@ const coachwork=(()=>{
    gl.generateMipmap(gl.TEXTURE_2D)
    return !!t
   }
-  function bindModel(c,detail){
-   const key=2*c.id+Number(detail)
-   if(objects.has(key)){const obj=objects.get(key);gl.bindVertexArray(obj.va);return obj}
-   const data=make(c,detail),va=gl.createVertexArray(),vert=gl.createBuffer(),index=gl.createBuffer()
+  const scars=new Float32Array(24),cuts=new Float32Array(24)
+  function bindModel(c,detail,shell){
+   const key=2*c.id+Number(detail)+(shell?1000:0)
+   if(objects.has(key)){
+    const obj=objects.get(key);gl.bindVertexArray(obj.va)
+    if(shell&&(obj.last!==shell||obj.revision!==shell.revision)){
+     const mesh=collisions.skin(make(c,detail),c,shell)
+     gl.bindBuffer(gl.ARRAY_BUFFER,obj.vert)
+     gl.bufferData(gl.ARRAY_BUFFER,mesh.v,gl.DYNAMIC_DRAW)
+     obj.last=shell;obj.revision=shell.revision
+    }
+    return obj
+   }
+   const data=collisions.skin(make(c,detail),c,shell),va=gl.createVertexArray(),vert=gl.createBuffer(),index=gl.createBuffer()
    gl.bindVertexArray(va)
    gl.bindBuffer(gl.ARRAY_BUFFER,vert);gl.bufferData(gl.ARRAY_BUFFER,data.v,gl.STATIC_DRAW)
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data.i,gl.STATIC_DRAW)
    for(let i=0;i<3;i++){
     gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?4:3,gl.FLOAT,false,40,i*12)
    }
-   const obj={va,vert,index,rubber:data.rubber,count:data.i.length}
+   const obj={va,vert,index,rubber:data.rubber,count:data.i.length,last:shell,revision:shell?.revision}
    if(objects.size>=40){
     const [id,old]=objects.entries().next().value
     gl.deleteVertexArray(old.va);gl.deleteBuffer(old.vert);gl.deleteBuffer(old.index);objects.delete(id)
@@ -557,7 +635,17 @@ const coachwork=(()=>{
    if(h>layer.height)layer.height=Math.ceil(h/128)*128
    gl.viewport(0,layer.height-h,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
    for(const {c,col,pose:o} of batch){
-    const obj=bindModel(c,!!o.details),hasMap=bindTexture(c)
+    const obj=bindModel(c,!!o.details,o.shell),hasMap=bindTexture(c)
+    const marks=o.shell?.marks
+    gl.uniform4f(loc.damage,marks?.length||0,+!!o.wreck,+!!o.burn,0)
+    if(marks){
+     for(let i=0;i<marks.length;i++){
+      const m=marks[i],k=i*4
+      scars[k]=m.face;scars[k+1]=m.along;scars[k+2]=m.y;scars[k+3]=m.span
+      cuts[k]=m.force;cuts[k+1]=m.grain
+     }
+     gl.uniform4fv(loc['scars[0]'],scars);gl.uniform4fv(loc['cuts[0]'],cuts)
+    }
     const paint=parseInt(col.slice(1),16),spin=(o.wheelTravel||0)/obj.rubber
     gl.uniform4f(loc.view,o.offset||0,-o.elevation,o.dist,0)
     gl.uniform4f(loc.lens,2*o.scale/w,2*o.scale/h,2*((o.originX??o.x)-x)/w-1,1-2*(o.y-y)/h)
