@@ -72,12 +72,23 @@ function cost(i){return [1250,900,750,1100][i]*(1+pref.owned[current][i])}
 function showroom(t){
  let q=$('turn').getContext('2d'),c=cars[current]
  q.clearRect(0,0,1000,480)
- let l=q.createRadialGradient(500,372,8,500,372,350)
- l.addColorStop(0,'#7c9ac655');l.addColorStop(1,'#849cb900');q.save();q.scale(1,.28);q.fillStyle=l
- q.translate(0,900);q.fillRect(0,0,1000,800);q.fillStyle='#000b';q.beginPath();q.ellipse(500,461,324,151,0,0,TAU);q.fill();q.restore()
- let heading=angle+(!drag?.active?Math.sin(t*.00038)*.115:0)
- let f=Math.min(2870,3410/Math.max(1,c.h/1.3),9220/(c.w+Math.abs(Math.sin(heading))*c.l))
- carMesh(q,c,c.color,{x:500,y:228-1.53*f/12,dist:12,scale:f,elevation:2.17,heading,dark:false,light:.7})
+ const heading=angle+(!drag?.active?Math.sin(t*.00038)*.075:0)
+ const cs=Math.cos(heading),sn=Math.sin(heading),elevation=c.h+1.01
+ const f=Math.min(2680,3890/c.h,8730/(c.w+Math.abs(sn)*c.l))
+ const y=228-(elevation-c.h*.52)*f/12
+ // Project the shadow onto the same ground plane as all four wheels.
+ q.save()
+ for(let j=0;j<9;j++){
+  const x=c.w*.49+j*.024,z=c.l*.45+j*.034
+  q.beginPath()
+  for(const [u,v] of [[-.87,-1],[.87,-1],[1,-.86],[1,.86],[.87,1],[-.87,1],[-1,.86],[-1,-.86]]){
+   const k=f/(12+z*v*cs-x*u*sn)
+   q.lineTo(500+(x*u*cs+z*v*sn)*k,y+elevation*k)
+  }
+  q.closePath();q.fillStyle='rgba(0,2,8,'+(.245-.025*j)+')';q.fill()
+ }
+ q.restore()
+ carMesh(q,c,c.color,{x:500,y,dist:12,scale:f,elevation,heading,dark:false,light:.7})
 }
 const flex=(a,b)=>'<div class="flex"><span>'+a+'</span><b>'+b+'</b></div>'
 function modal(type,heading,contents,button='',label=''){
@@ -153,7 +164,7 @@ screen.onchange=e=>{
 }
 screen.oncancel=e=>{e.preventDefault();closeModal()}
 $('turn').onpointerdown=e=>{drag={x:e.clientX,angle,active:true};e.target.setPointerCapture(e.pointerId)}
-$('turn').onpointermove=e=>{if(drag?.active)angle=clamp(drag.angle+(e.clientX-drag.x)*.007,-1.12,1.12)}
+$('turn').onpointermove=e=>{if(drag?.active)angle=drag.angle+(e.clientX-drag.x)*.011}
 $('turn').onlostpointercapture=()=>{drag=null}
 const drivingKeys={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',Space:' '}
 const keyName=e=>drivingKeys[e.code]||drivingKeys[e.key]||e.key.toLowerCase()
@@ -242,3 +253,4 @@ function simulate(at){
  audioTick()
 }
 setInterval(()=>{if(mode=='race')simulate()},12)
+

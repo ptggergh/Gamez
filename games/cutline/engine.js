@@ -72,16 +72,50 @@ function ai(dt){
   if(tail[j]<315)spawn(j,p.z+Math.max(tail[j],298)+spacing())
  }
 }
-// Four separating axes for oriented vehicle footprints.
-function contact(a){
- const dx=p.x-a.x,dz=p.z-a.z,b=a.c,cp=Math.cos(p.yaw),sp=Math.sin(p.yaw),ca=Math.cos(a.yaw),sa=Math.sin(a.yaw)
- let depth=1e6,nx,nz
- for(let [x,z] of [[cp,-sp],[sp,cp],[ca,-sa],[sa,ca]]){
-   let d=x*dx+z*dz
-   const overlap=.49*(car.w*Math.abs(cp*x-sp*z)+car.l*Math.abs(sp*x+cp*z)+b.w*Math.abs(ca*x-sa*z)+b.l*Math.abs(sa*x+ca*z))-Math.abs(d)
-   if(overlap<=0)return
-   if(overlap<depth){depth=overlap;nx=x*Math.sign(d||1);nz=z*Math.sign(d||1)}
+// The bumper and the hitbox use the same plan-view corner radius (metres).
+// Folding mirrors, exhaust tips and aero trim do not cause impacts.
+function bumperRadius(c){
+ return Math.min(c.w*.2,({p:.145,v:.15,u:.19,w:.215,h:.225,s:.24,c:.275,e:.31})[c.body]||.23)
+}
+function footprint(a,c){
+ const r=bumperRadius(c),w=c.w*.5-r,l=c.l*.5-r
+ const cs=Math.cos(a.yaw),sn=Math.sin(a.yaw)
+ return {x:a.x,z:a.z,cs,sn,r,w,l,halfX:w*Math.abs(cs)+l*Math.abs(sn)+r,halfZ:l*Math.abs(cs)+w*Math.abs(sn)+r}
+}
+// A rounded rectangle is the sum of an inner rectangle and a disc. Use
+// face normals for overlapping cores and exact point-to-edge separation
+// for disjoint corners. The normal points from traffic towards the player.
+function clearance(A,B){
+ const dx=A.x-B.x,dz=A.z-B.z
+ const dot=Math.abs(A.cs*B.cs+A.sn*B.sn),cross=Math.abs(A.cs*B.sn-A.sn*B.cs)
+ let best=-Infinity,nx=0,nz=0
+ function axis(x,z,extent){
+   const d=dx*x+dz*z,gap=Math.abs(d)-extent
+   if(gap>best){best=gap;nx=d>=0?x:-x;nz=d>=0?z:-z}
  }
+ axis(A.cs,-A.sn,A.w+B.w*dot+B.l*cross)
+ axis(A.sn,A.cs,A.l+B.l*dot+B.w*cross)
+ axis(B.cs,-B.sn,B.w+A.w*dot+A.l*cross)
+ axis(B.sn,B.cs,B.l+A.l*dot+A.w*cross)
+ if(best>0){
+   let least=Infinity
+   function corners(a,b,sign){
+    for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2){
+      const x=a.x-b.x+i*a.w*a.cs+j*a.l*a.sn,z=a.z-b.z-i*a.w*a.sn+j*a.l*a.cs
+      const u=x*b.cs-z*b.sn,v=x*b.sn+z*b.cs
+      const du=u-clamp(u,-b.w,b.w),dv=v-clamp(v,-b.l,b.l),d=du*du+dv*dv
+      if(d<least){least=d;nx=sign*(du*b.cs+dv*b.sn);nz=sign*(dv*b.cs-du*b.sn)}
+    }
+   }
+   corners(A,B,1);corners(B,A,-1)
+   best=Math.sqrt(least)
+   if(best>1e-8){nx/=best;nz/=best}
+ }
+ return {gap:best-A.r-B.r,nx,nz}
+}
+function contact(a,hit){
+ const dx=p.x-a.x,dz=p.z-a.z,b=a.c
+ const {nx,nz}=hit,depth=-hit.gap
  const ratio=b.kg/(p.kg+b.kg),diff=p.v-a.v
  const impact=Math.max(0,-nx*(p.vy-a.v*a.yaw)-nz*diff)
  const force=(1.13*impact)*ratio
@@ -187,7 +221,7 @@ function step(dt){
  p.z+=ds;p.high=Math.max(p.high,p.v);p.cx=mix(p.cx,p.x,exp(10,dt))
  p.score+=ds*clamp((p.v-18)/27)*.53*p.combo;p.earned+=ds*clamp((p.v-15)/24)*.17
  p.time=Math.max(0,p.time-dt);if(!p.time)p.combo=1
- const maxX=ROAD-.49*(car.w*Math.cos(p.yaw)+car.l*Math.abs(Math.sin(p.yaw)))
+ const maxX=ROAD-footprint(p,car).halfX
  if(Math.abs(p.x)>maxX){
    const side=Math.sign(p.x)
    if(p.wall<=0&&p.v>1){damage(6+Math.abs(p.vy)*2.7);p.v*=.84;p.wall=1.5}
@@ -197,10 +231,14 @@ function step(dt){
  for(const a of vehicles){
    const dz=a.z-p.z
    if(Math.abs(dz)>9)continue
-   const full=(car.l+a.c.l)*.5,side=Math.abs(a.x-p.x)-(car.w+a.c.w)*.5
-   if(Math.abs(dz)<full+.55&&side<.9)contact(a)
+   const playerHull=footprint(p,car),otherHull=footprint(a,a.c)
+   const full=playerHull.halfZ+otherHull.halfZ
    if(dz>0&&dz<full+1)a.seen=true
-   if(Math.abs(dz)<full)a.near=Math.min(a.near,Math.max(0,side))
+   if(Math.abs(dz)<full&&Math.abs(a.x-p.x)<playerHull.halfX+otherHull.halfX+1.16){
+     const hit=clearance(playerHull,otherHull)
+     if(hit.gap<-.00001)contact(a,hit)
+     else a.near=Math.min(a.near,Math.max(0,hit.gap))
+   }
    if(a.seen&&!a.passed&&dz< -full-.38)reward(a)
  }
 }
@@ -237,3 +275,4 @@ function beep(type){
  else{s.frequency.value=type=='pass'?550+18*p.combo:430;s.frequency.exponentialRampToValueAtTime(s.frequency.value*1.5,t+.09);s.connect(g)}
  g.gain.value=hit?.92:.065;g.gain.exponentialRampToValueAtTime(.0001,t+(hit?.64:.26));g.connect(master);s.start();s.stop(t+.68)
 }
+
