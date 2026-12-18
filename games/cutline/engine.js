@@ -141,13 +141,14 @@ function contact(a,hit){
  collisions.fromPlayer(a,nx,nz,force*(1-ratio)/ratio,impact,dx,relativeX,diff)
 }
 function damage(n){
- if(p.hurt>0)return
+ if(p.hurt>0||p.hpLeft===0)return
  p.hpLeft=Math.max(0,p.hpLeft-n);p.hurt=.38;p.flash=.32;p.shake=clamp(n/42);p.combo=1;p.time=0
+ if(p.hpLeft===0)p.crash=1.6
  beep('hit');notice('Impact','#ff7759')
 }
 function reward(a){
  a.passed=true
- if(p.v<24||p.v-a.v<2||p.hurt>0)return
+ if(p.hpLeft===0||p.v<24||p.v-a.v<2||p.hurt>0)return
  let amount=42,close=a.near<1.15
  p.passes++
  if(close){
@@ -160,12 +161,17 @@ function reward(a){
  if(close){notice((a.near<.42?'Razor edge':'Close call')+'  +'+fmt(score),'#d4ff40');beep('pass')}
 }
 function step(dt){
- // The meter shows recent impacts. The player keeps driving even at zero.
- if(p.hurt<-.74)p.hpLeft=Math.min(100,p.hpLeft+dt*18)
+ // At zero the result is final. Keep the collision simulation and camera
+ // live briefly while braking, with scoring and recovery locked.
+ const lost=p.hpLeft===0
+ if(lost){
+  p.crash-=dt
+  if(p.crash<=0){finish();return}
+ }else if(p.hurt<-.74)p.hpLeft=Math.min(100,p.hpLeft+dt*18)
  sim+=dt
  p.shake*=Math.exp(-6*dt);p.flash-=dt;p.hurt-=dt;p.wall-=dt
- const input=((key.d?1:0)-(key.a?1:0))||(sim<=tapUntil?tapDirection:0)
- p.gas=mix(p.gas,key.w&&!key.s?1:0,exp(10,dt));p.brake=mix(p.brake,key.s||key[' ']?1:0,exp(14,dt))
+ const input=lost?0:((key.d?1:0)-(key.a?1:0))||(sim<=tapUntil?tapDirection:0)
+ p.gas=mix(p.gas,!lost&&key.w&&!key.s?1:0,exp(10,dt));p.brake=mix(p.brake,lost||key.s||key[' ']?1:0,exp(14,dt))
 
  const v=p.v,limit=p.top/MPH
  // Gear-specific power curve, tire friction circle, rolling loss and aerodynamic drag
@@ -223,7 +229,9 @@ function step(dt){
  p.x+=p.vy*dt;p.v=clamp(v+dt*p.ax,0,limit+.3)
  const ds=p.v*Math.cos(p.yaw)*dt
  p.z+=ds;p.high=Math.max(p.high,p.v);p.cx=mix(p.cx,p.x,exp(10,dt))
- p.score+=ds*clamp((p.v-18)/27)*.53*p.combo;p.earned+=ds*clamp((p.v-15)/24)*.17
+ if(!lost){
+  p.score+=ds*clamp((p.v-18)/27)*.53*p.combo;p.earned+=ds*clamp((p.v-15)/24)*.17
+ }
  p.time=Math.max(0,p.time-dt);if(!p.time)p.combo=1
  const maxX=ROAD-footprint(p,car).halfX
  if(Math.abs(p.x)>maxX){

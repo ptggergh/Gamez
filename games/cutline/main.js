@@ -96,14 +96,14 @@ function modal(type,heading,contents,button='',label=''){
  if(!screen.open)screen.showModal()
 }
 function controls(){
- modal('controls','Controls','<p class="desc">Overtake within 1.15 m for a close call. Chain passes within six seconds to build a 16× multiplier. Contact resets your streak. The impact meter recovers and your car stays drivable. Only traffic can be wrecked. Pause to end a run and bank credits. Rain adds 20% to pass scores.</p>'+[['Accelerate','W / ↑'],['Brake','S / ↓ / Space'],['Steer','A D / ← →'],['Change camera','C'],['Pause / Resume','Esc / P'],['Sound','M']].map(([a,b])=>flex(a,'<kbd>'+b+'</kbd>')).join('')+'<p class="desc">Tap to adjust your line. Hold to move across lanes, then release to straighten. Change steering sensitivity in Settings. Touchscreens have steering buttons and pedals.</p>','close','Got it')
+ modal('controls','Controls','<p class="desc">Overtake within 1.15 m for a close call. Chain passes within six seconds to build a 16× multiplier. Contact resets your streak. Your impact meter recovers during clean driving. If it hits zero, you lose the run but keep your credits. Only traffic can be wrecked. Rain adds 20% to pass scores.</p>'+[['Accelerate','W / ↑'],['Brake','S / ↓ / Space'],['Steer','A D / ← →'],['Change camera','C'],['Pause / Resume','Esc / P'],['Sound','M']].map(([a,b])=>flex(a,'<kbd>'+b+'</kbd>')).join('')+'<p class="desc">Tap to adjust your line. Hold to move across lanes, then release to straighten. Change steering sensitivity in Settings. Touchscreens have steering buttons and pedals.</p>','close','Got it')
 }
 function settings(){
  const field=(label,k,names,v)=>flex(label,'<select aria-label="'+label+'" data-pref="'+k+'">'+names.map((n,i)=>'<option '+(i===+v?'selected':'')+'>'+n+'</option>').join('')+'</select>')
  modal('settings','Settings',field('Graphics','eco',['High','Chromebook'],pref.eco)+field('Steering','steering',['Smooth','Balanced','Quick'],pref.steering)+field('Speed','metric',['MPH','KM/H'],pref.metric)+field('Camera','cam',cameras,pref.cam)+field('Impact camera','impactCam',['Off','On'],pref.impactCam)+field('Impact shake','shake',['Off','On'],pref.shake)+field('Audio','volume',['Off','On'],pref.volume)+'<p class="desc">Chromebook mode limits resolution and targets 30 FPS. Progress saves in this browser. Vehicle models and performance are approximations.</p>','close','Done')
 }
 function pause(){
- if(mode!=='race'||p.crash>0)return
+ if(mode!=='race'||p.hpLeft===0)return
  release();mode='pause';audioTick()
  modal('pause','Paused',flex('Run score',fmt(p.score))+flex('Earned',cr(p.earned))+'<button class="primary" data-act="resume">Resume</button><button class="secondary" data-act="settings">Settings</button><button class="secondary" data-act="controls">Controls</button><button class="secondary" data-act="finish">End run & bank credits</button>')
 }
@@ -112,7 +112,9 @@ function finish(){
  release();mode='over';audioTick()
  const record=Math.floor(p.score)>pref.best
  pref.best=Math.max(pref.best,Math.floor(p.score));pref.money+=Math.floor(p.earned);save()
- modal('over','Run complete',flex(record?'New personal best':'Score',fmt(p.score))+flex('Distance',distance(p.z))+flex('Top speed',speed(p.high)+' '+units())+flex('Close calls / passes',p.near+' / '+p.passes)+flex('Best multiplier',p.max+'×')+flex('Traffic wrecks',collisions.stats.crashed)+flex('Largest pileup',collisions.stats.chain?collisions.stats.chain+' cars':'—')+flex('Credits banked','<span class="lime">'+cr(p.earned)+'</span>')+'<button class="primary" data-act="start">Run again</button><button class="secondary" data-act="drive">Main menu</button>')
+ const lost=p.hpLeft===0
+ const reason=lost?'<p class="desc">Impact meter depleted. Your car is ready to race again.</p>':''
+ modal('over',lost?'Game over':'Run complete',reason+flex(record?'New personal best':'Score',fmt(p.score))+flex('Distance',distance(p.z))+flex('Top speed',speed(p.high)+' '+units())+flex('Close calls / passes',p.near+' / '+p.passes)+flex('Best multiplier',p.max+'×')+flex('Traffic wrecks',collisions.stats.crashed)+flex('Largest pileup',collisions.stats.chain?collisions.stats.chain+' cars':'—')+flex('Credits banked','<span class="lime">'+cr(p.earned)+'</span>')+'<button class="primary" data-act="start">Run again</button><button class="secondary" data-act="drive">Main menu</button>')
 }
 function closeModal(){
  if(modalType=='over')return change('drive')
@@ -224,7 +226,11 @@ function updateHUD(){
  $('bank').innerHTML=icon('coin')+cr(p.earned)
  $('life').style.transform='scaleX('+p.hpLeft/100+')';$('life').style.background=p.hpLeft<35?'#ff5946':''
  $('event').style.top=pref.impactCam&&collisions.camera?'27%':''
- $('event').style.opacity=clamp((noted-sim)*3)
+ if(p.hpLeft===0){
+  $('event').textContent='Impact meter empty'
+  $('event').style.color='#ff826a'
+  $('event').style.opacity=1
+ }else $('event').style.opacity=clamp((noted-sim)*3)
  $('hint').textContent='W Accelerate    ·    A D Steer    ·    S Brake    ·    C Camera'
  $('hint').style.opacity=(pref.impactCam&&collisions.camera?0:clamp((4-sim)*1.4))
  rpm.forEach((el,i)=>el.classList.toggle('lit',i<p.rev*18))
