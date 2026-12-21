@@ -42,21 +42,21 @@ let favorites = storage.ids('favorites');
 let recent = storage.ids('recent');
 let layout = storage.choice('layout', ['grid', 'list']);
 let size = storage.choice('view', ['medium', 'compact', 'large']);
-let cursor = storage.choice('cursor', ['bolt', 'scope', 'system']);
-const accents = { Lime: '#c3ff32', Ice: '#52eaff', Violet: '#bd96ff', Coral: '#ff7365' };
+let cursor = storage.choice('cursor', ['pixel', 'bolt', 'scope', 'system']);
+const accents = { Theme: null, Lime: '#c3ff32', Ice: '#52eaff', Violet: '#bd96ff', Coral: '#ff7365' };
 let tone = storage.choice('tone', Object.keys(accents));
 let motion = storage.get('motion', 'on') === 'on';
 let trail = storage.get('trail', 'on') === 'on';
 let tab = 'discover',
   genre = 'All games',
-  matches = [],
-  slide = 0;
+  matches = [];
 let toastTimer;
 
 function applyPreferences() {
   const root = document.documentElement;
   root.dataset.cursor = cursor;
-  root.dataset.tone = accents[tone];
+  applyTheme();
+  root.dataset.tone = accents[tone] || themes[theme].color;
   root.dataset.motion = motion && !motionQuery.matches ? 'on' : 'off';
   root.dataset.trail = trail ? 'on' : 'off';
   grid.dataset.size = size;
@@ -127,99 +127,66 @@ document.addEventListener('click', (e) => {
   if (info) details(gameById(info.dataset.info));
 });
 
-// Each feature uses the game's own cover and lettering.
-const features = [
-  [
-    'cutline',
-    'Weave through Tokyo traffic, chain close calls for a 16× multiplier, and tune your pick of 100 cars.',
-  ],
-  [
-    'stillwater',
-    'Explore a quiet forest reserve and photograph 120 species, from the treetops to the lake bed.',
-  ],
-  [
-    'torque',
-    'Choose from 90 cars, swap engines, and race your next rival over a quarter, half, or full mile.',
-  ],
-  ['rigworks', 'Pick your parts, wire custom PCs, and turn a small repair shop into a thriving showroom.'],
-  ['nightshift', 'Take one of 24 cars out into Coast City and rebuild the streets block by block.'],
-];
-const cutlineLogo = `<svg aria-hidden="true" viewBox="0 0 596 110"><g transform="translate(30 0) skewX(-15)">
-  <path fill="white" d="M19 0H88V25H30V85H88V110H0V19Z M94 0H124V85H153V0H183V91L164 110H94Z M189 0H276V25H248V110H217V25H189Z"/>
-  <path fill="var(--lime)" d="M283 0H314V85H358V110H283Z M364 0H395V110H364Z M402 0H433L463 56V0H492V110H461L431 55V110H402Z M499 0H566V25H529V43H565V65H529V85H566V110H499Z"/></g></svg>`;
-
-function showFeature(n) {
-  slide = (n + features.length) % features.length;
-  const [id, copy] = features[slide];
-  const g = gameById(id);
-  hero.dataset.game = id;
-  const img = new Image();
-  img.alt = '';
-  img.draggable = false;
-  img.onload = () => {
-    if (hero.dataset.game !== id) return;
-    byId('backdrop').replaceChildren(img);
-  };
-
-  img.src = g.cover;
-  const title = id === 'cutline' ? cutlineLogo : g.name;
-  byId('headline').innerHTML =
-    `<div class="intro"><h1 aria-label="${g.name}">${title}</h1><p>${copy}</p></div>`;
-  const link = byId('featurePlay');
-  link.href = g.url;
-  link.dataset.play = id;
-  link.setAttribute('aria-label', 'Play now — ' + g.name);
-  byId('featureSave').dataset.save = id;
-  saveLabel(byId('featureSave'));
-  [...byId('steps').children].forEach((b, i) => b.setAttribute('aria-pressed', i === slide));
+const themes = {
+  dusk: { label: 'Twilight', color: '#c4afff', sky: '0deg', base: '#111021' },
+  tide: { label: 'Lagoon', color: '#81e4db', sky: '-61deg', base: '#0b1920' },
+  petal: { label: 'Blossom', color: '#ffb6ce', sky: '43deg', base: '#1c111f' },
+  mist: { label: 'Moonlight', color: '#aaccff', sky: '-20deg', base: '#0e1421' },
+};
+let theme = storage.choice('theme', Object.keys(themes));
+function applyTheme() {
+  const t = themes[theme],
+    root = document.documentElement;
+  root.dataset.theme = theme;
+  root.style.setProperty('--sky', t.sky);
+  root.style.setProperty('--accent', t.color);
+  root.style.setProperty('--bg', t.base);
+  document.querySelector('meta[name=theme-color]').content = t.base;
 }
-features.forEach(([id], i) => {
-  const b = document.createElement('button');
-  b.setAttribute('aria-label', 'Show ' + gameById(id).name);
-  b.onclick = () => showFeature(i);
-  byId('steps').append(b);
-});
-byId('previous').onclick = () => showFeature(slide - 1);
-byId('nextSlide').onclick = () => showFeature(slide + 1);
-hero.addEventListener('keydown', (e) => {
-  if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
-  e.preventDefault();
-  showFeature(slide + (e.key === 'ArrowRight' ? 1 : -1));
-});
-let swipe;
-hero.addEventListener(
-  'touchstart',
-  (e) => {
-    swipe = e.touches.length === 1 ? e.touches[0] : null;
-  },
-  { passive: true },
-);
-hero.addEventListener(
-  'touchmove',
-  (e) => {
-    if (!swipe || e.touches.length !== 1 || !e.cancelable) return;
-    const dx = Math.abs(e.touches[0].clientX - swipe.clientX);
-    const dy = Math.abs(e.touches[0].clientY - swipe.clientY);
-    // A quick sideways fling can otherwise swallow the next tap in Chromium.
-    if (dx > 8 && dx > dy * 1.6) e.preventDefault();
-  },
-  { passive: false },
-);
-hero.addEventListener('touchcancel', () => { swipe = null; });
-hero.addEventListener(
-  'touchend',
-  (e) => {
-    if (!swipe) return;
-    const dx = e.changedTouches[0].clientX - swipe.clientX;
-    const dy = e.changedTouches[0].clientY - swipe.clientY;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) {
-      if (e.cancelable) e.preventDefault();
-      showFeature(slide + (dx < 0 ? 1 : -1));
-    }
-    swipe = null;
-  },
-  { passive: false },
-);
+function pickTheme() {
+  openPanel(
+    '<div class="pad"><h2 id="panelTitle">Choose a theme</h2><div class="themes">' +
+      Object.entries(themes)
+        .map(
+          ([key, t]) =>
+            '<button data-choice="' +
+            key +
+            '" aria-pressed="' +
+            (key === theme) +
+            '" style="--sky:' +
+            t.sky +
+            ';--chip:' +
+            t.color +
+            ';--base:' +
+            t.base +
+            '"><span aria-hidden="true"></span><b>' +
+            t.label +
+            '</b></button>',
+        )
+        .join('') +
+      '</div><small>Your choice stays in this browser.</small></div>',
+    'themes',
+  );
+  panelBody.querySelectorAll('[data-choice]').forEach(
+    (btn) =>
+      (btn.onclick = () => {
+        panel.close();
+        if (theme === btn.dataset.choice) return;
+        theme = btn.dataset.choice;
+        storage.set('theme', theme);
+        const root = document.documentElement;
+        if (root.dataset.motion !== 'on' || !document.startViewTransition) return applyPreferences();
+        const bounds = byId('themes').getBoundingClientRect();
+        root.style.setProperty(
+          '--origin',
+          bounds.left + bounds.width / 2 + 'px ' + (bounds.top + bounds.height / 2) + 'px',
+        );
+        document.startViewTransition(applyPreferences);
+      }),
+  );
+}
+byId('themes').onclick = pickTheme;
+byId('surprise').onclick = () => pick();
 
 const genres = {
   'All games': 'pad',
@@ -231,18 +198,18 @@ const genres = {
   Arcade: 'joystick',
 };
 const picks = [
-  'f1-2026',
   'blockhaven',
+  'f1-2026',
   'outbreak',
+  'deepstrike',
+  'streetline',
+  'stillwater',
+  'yolk-brawl',
   'rigworks',
   'torque',
-  'stillwater',
   'frontline',
-  'streetline',
-  'cutline',
-  'deepstrike',
-  'yolk-brawl',
   'nightshift',
+  'cutline',
 ];
 const curated = [...picks.map(gameById), ...games.filter((g) => !picks.includes(g.id))];
 const sections = { discover: 'Game library', favorites: 'Favorites', recent: 'Recently played' };
@@ -289,6 +256,8 @@ function render() {
   byId('orderText').textContent = sort.selectedOptions[0].textContent;
   sort.title = 'Sort by ' + byId('orderText').textContent;
   byId('random').disabled = matches.length === 0;
+  byId('surprise').disabled = matches.length === 0;
+  byId('random').hidden = !hero.hidden;
   document.querySelectorAll('[data-tab]').forEach((link) => {
     if (link.dataset.tab === tab) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -296,6 +265,7 @@ function render() {
   document
     .querySelectorAll('[data-genre]')
     .forEach((b) => b.setAttribute('aria-pressed', b.dataset.genre === genre));
+  grid.classList.toggle('searching', !!q);
   grid.innerHTML = matches.map(gameCard).join('');
   grid.querySelectorAll('[data-save]').forEach(saveLabel);
   const empty = byId('empty');
@@ -418,7 +388,7 @@ function settings() {
       .join('');
   openPanel(
     `<div class="pad"><h2 id="panelTitle">Arcade settings</h2>
-    <fieldset><legend>Cursor</legend><div class="switch">${choices('cursor', cursor, { bolt: 'Bolt', scope: 'Crosshair', system: 'System' })}</div></fieldset>
+    <fieldset><legend>Cursor</legend><div class="switch">${choices('cursor', cursor, { pixel: 'Pixel', bolt: 'Bolt', scope: 'Crosshair', system: 'System' })}</div></fieldset>
     <div class="check">Cursor color<div class="palette" role="group" aria-label="Cursor color">
       ${Object.entries(accents)
         .map(
@@ -430,7 +400,7 @@ function settings() {
             '" aria-label="' +
             name +
             '" style="--swatch:' +
-            color +
+            (color || themes[theme].color) +
             '" aria-pressed="' +
             (name === tone) +
             '"></button>',
@@ -480,9 +450,9 @@ function about() {
     `<div class="pad">
     <h2 id="panelTitle">About Gamez</h2>
     <p>Gamez is a collection of ${games.length} free browser games. Select a cover to play or use the info button for a closer look. Games open on their own pages with their own controls.</p>
-    <p>Hearts save your picks in this browser. Use the die to choose a random game from your current results.</p>
+    <p>Hearts save your picks in this browser. Use Surprise me or the die to pick a random game from your current results.</p>
     <div class="check">Find a game <kbd>/</kbd></div>
-    <div class="check">Browse featured games <span><kbd>←</kbd> <kbd>→</kbd></span></div>
+    <div class="check">Pick a random game <kbd>R</kbd></div>
     <div class="check">Close or clear search <kbd>Esc</kbd></div>
   </div>`,
     'about',
@@ -508,9 +478,15 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (matches.length === 1) grid.querySelector('a').click();
     else grid.querySelector('a').focus();
-  } else if (!typing && e.target === document.body && !hero.hidden && !e.ctrlKey && !e.metaKey) {
-    if (e.key === 'ArrowLeft') showFeature(slide - 1);
-    if (e.key === 'ArrowRight') showFeature(slide + 1);
+  } else if (
+    !typing &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    e.key.toLowerCase() === 'r' &&
+    !e.repeat &&
+    !e.target.closest('select,input,textarea,[contenteditable]')
+  ) {
+    pick();
   }
 });
 function syncLibrary() {
@@ -536,6 +512,6 @@ motionQuery.addEventListener('change', () => {
 
 byId('year').textContent = new Date().getFullYear();
 applyPreferences();
-showFeature(0);
+
 navigate(readTab(), false);
 if (location.hash === '#about') about();

@@ -1,34 +1,39 @@
 <!doctype html>
-<html lang="en" data-cursor="bolt">
+<html lang="en" data-cursor="pixel" data-theme="dusk">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#0b0c10" />
+    <meta name="theme-color" content="#10101e" />
     <meta
       name="description"
-      content="Play free browser games on Gamez. Race through Tokyo, build a PC, explore a forest or find your next favorite arcade game."
+      content="Play free browser games on Gamez. Browse the arcade, save favorites, and pick up where you left off."
     />
     <title>Gamez — Browser arcade</title>
-    <link rel="icon" href="arcade/bolt.svg" type="image/svg+xml" />
-    <link rel="preload" href="games/cutline/cutline.webp" as="image" fetchpriority="high" />
-    <link rel="stylesheet" href="arcade/home.css" />
+    <link rel="icon" href="arcade/bolt.svg?v=sky" type="image/svg+xml" />
+    <link rel="preload" href="arcade/sky.webp" as="image" fetchpriority="high" />
+    <link rel="stylesheet" href="arcade/home.css?v=sky" />
     <script defer src="arcade/games.js"></script>
-    <script defer src="arcade/home.js"></script>
-    <script defer src="arcade/effects.js"></script>
+    <script defer src="arcade/home.js?v=sky"></script>
+    <script defer src="arcade/effects.js?v=sky"></script>
     <script defer src="arcade/dyno.js"></script>
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <symbol id="wordmark" viewBox="0 0 186 38">
-        <path fill="#c3ff32" d="M16 1h21L24 14h11L7 37l8-17H1zm-3 1H6L1 10h5z" />
-        <g transform="translate(45 7) skewX(-13)" fill="currentColor" fill-rule="evenodd">
-          <path d="M6 0H25V6H8V18H17V15H11V10H25V24H0V6Z" />
-          <path d="M26 24 34 0h14l8 24h-9l-1-4H35l-1 4ZM37 14h7l-2-8h-3Z" />
-          <path d="M58 0H68L74 12 80 0H90V24H82V11L76 23H71L66 11V24H58Z" />
-          <path d="M93 0h22v6h-14v3h13v6h-13v3h14v6H93Z" />
-          <path d="M117 0H140V6L128 18H140V24H117V18L129 6H117Z" />
-        </g>
+      <symbol id="colors" viewBox="0 0 24 24">
+        <path
+          d="M12 2a10 10 0 1 0 0 20h1a2.3 2.3 0 0 0 1.8-3.8c-1.5-1.8-.4-3.6 1.3-3.6h1.8c2.6 0 4.1-1.5 4.1-4C22 6 17.8 2 12 2Z"
+        />
+        <path stroke-width="2.7" d="M7 9h.01M12 6.7h.01M17 9h.01M6.7 14h.01" />
       </symbol>
+      <symbol id="shuffle" viewBox="0 0 24 24">
+        <path
+          d="M3 6h2.7c4.3 0 7.4 12 12 12H21m-3-3 3 3-3 3M3 18h2.7c1.7 0 3-1.8 4-3.3M14 9c1.2-1.9 2.2-3 3.7-3H21m-3-3 3 3-3 3"
+        />
+      </symbol>
+      <symbol id="spark" viewBox="0 0 20 20">
+        <path fill="currentColor" stroke="none" d="M8 0h4v5h3v3h5v4h-5v3h-3v5H8v-5H5v-3H0V8h5V5h3z" />
+      </symbol>
+
       <symbol id="compass" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="9.4" />
         <path d="m16.2 7.8-2.7 5.7-5.7 2.7 2.7-5.7Z" />
@@ -116,7 +121,15 @@
     <header>
       <div class="wrap bar">
         <a class="brand" href="./" aria-label="Gamez home">
-          <svg viewBox="0 0 186 38" aria-hidden="true"><use href="#wordmark" width="182" height="38" /></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 36" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M4 0H8V4H4ZM32 0H36V4H32ZM8 4H12V8H8ZM28 4H32V8H28ZM8 8H32V12H36V16H40V28H36V24H32V28H8V24H4V28H0V16H4V12H8ZM4 28H8V32H4ZM32 28H36V32H32ZM8 32H16V36H8ZM24 32H32V36H24Z"
+            />
+            <path fill="#16132b" class="eyes" d="M10 15H15V22H10Z M25 15H30V22H25Z" />
+            <path fill="#fff" opacity=".68" d="M8 11h5v2H8zM13 9h7v2h-7z" />
+          </svg>
+          <span>Gamez</span>
         </a>
         <nav aria-label="Game library">
           <a href="#games" data-tab="discover" aria-current="page">
@@ -145,8 +158,8 @@
             />
             <kbd>/</kbd>
           </label>
-          <button class="square" id="random" title="Pick a random game" aria-label="Pick a random game">
-            <svg class="icon"><use href="#dice" /></svg>
+          <button class="square" id="themes" title="Change theme" aria-label="Change theme">
+            <svg class="icon"><use href="#colors" /></svg>
           </button>
           <button class="square" id="preferences" title="Arcade settings" aria-label="Arcade settings">
             <svg class="icon"><use href="#gear" /></svg>
@@ -156,38 +169,48 @@
     </header>
 
     <main class="wrap">
-      <section
-        class="hero"
-        id="feature"
-        aria-label="Featured games"
-        aria-roledescription="carousel"
-        tabindex="0"
-      >
-        <div id="backdrop" aria-hidden="true"></div>
-        <div class="rain" aria-hidden="true"></div>
-        <div class="heroCopy">
-          <div class="eyebrow">
-            <i class="stripes"></i>
-            Featured game
-          </div>
-          <div id="headline" aria-live="polite"></div>
-          <div class="actions">
-            <a id="featurePlay" class="primary" href="games/cutline/">
-              <svg class="icon"><use href="#play" /></svg>
-              Play now
-            </a>
-            <button class="save glass" id="featureSave" aria-label="Add Cutline to favorites">
-              <svg class="icon"><use href="#heart" /></svg>
-            </button>
-          </div>
+      <section class="hero" id="feature" aria-label="Gamez arcade">
+        <div id="backdrop" aria-hidden="true">
+          <img src="arcade/sky.webp" alt="" draggable="false" fetchpriority="high" />
         </div>
-        <div class="pagination">
-          <div id="steps"></div>
-          <button class="glass" id="previous" aria-label="Previous featured game">
-            <svg class="icon"><use href="#prev" /></svg>
-          </button>
-          <button class="glass" id="nextSlide" aria-label="Next featured game">
-            <svg class="icon"><use href="#next" /></svg>
+        <div class="skyFx" aria-hidden="true"></div>
+        <div class="heroCopy">
+          <h1 aria-label="Gamez">
+            <svg class="word" viewBox="-2 -1 70 18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="frost" x2="0" y2="1">
+                  <stop offset="0" stop-color="white" />
+                  <stop offset=".56" stop-color="#fffcff" />
+                  <stop offset=".56" stop-color="#efeaff" />
+                  <stop offset="1" stop-color="#d9ccff" />
+                </linearGradient>
+                <g id="letters" fill-rule="evenodd">
+                  <path
+                    transform="translate(0)"
+                    d="M2 0H11V1H12V4H8V3H4V10H8V8H6V6H12V12H11V13H2V12H1V11H0V2H1V1H2Z"
+                  />
+                  <path transform="translate(13)" d="M2 0H10V1H11V2H12V13H8V9H4V13H0V2H1V1H2Z M4 3V6H8V3Z" />
+                  <path
+                    transform="translate(26)"
+                    d="M0 0H4V1H5V2H6V3H7V4H8V3H9V2H10V1H11V0H15V13H11V6H10V7H9V8H6V7H5V6H4V13H0Z"
+                  />
+                  <path transform="translate(42)" d="M0 0H11V3H4V5H10V8H4V10H11V13H0Z" />
+                  <path
+                    transform="translate(54)"
+                    d="M0 0H12V4H11V5H10V6H9V7H8V8H7V9H6V10H12V13H0V9H1V8H2V7H3V6H4V5H5V4H6V3H0Z"
+                  />
+                </g>
+              </defs>
+              <use href="#letters" y="2.5" stroke="#1c1551" stroke-width="1.6" fill="#251952" />
+              <use href="#letters" stroke="#201849" stroke-width="1.6" fill="#201849" />
+              <use href="#letters" y="2" fill="#6248b5" />
+              <use href="#letters" y="1" fill="#9c82ec" />
+              <use href="#letters" fill="url(#frost)" />
+            </svg>
+          </h1>
+          <button id="surprise" class="primary">
+            <svg class="icon"><use href="#shuffle" /></svg>
+            Surprise me
           </button>
         </div>
       </section>
@@ -199,6 +222,9 @@
             <span id="count" aria-live="polite"></span>
           </h2>
           <div class="views">
+            <button class="square" id="random" title="Pick a random game" aria-label="Pick a random game">
+              <svg class="icon"><use href="#dice" /></svg>
+            </button>
             <label class="order">
               <svg class="icon"><use href="#sort" /></svg>
               <span id="orderText">Featured</span>
@@ -224,13 +250,7 @@
         <div id="filters" role="group" aria-label="Filter games by genre"></div>
         <div id="grid"></div>
         <div id="empty" hidden></div>
-        <noscript>
-          Turn on JavaScript to browse the arcade. You can also open
-          <a href="games/cutline/">Cutline</a>
-          or
-          <a href="games/torque/?v=5">Torque</a>
-          directly.
-        </noscript>
+        <noscript>Turn on JavaScript to browse the arcade.</noscript>
       </section>
     </main>
     <footer class="wrap">
