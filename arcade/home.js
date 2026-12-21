@@ -195,6 +195,18 @@ hero.addEventListener(
   { passive: true },
 );
 hero.addEventListener(
+  'touchmove',
+  (e) => {
+    if (!swipe || e.touches.length !== 1 || !e.cancelable) return;
+    const dx = Math.abs(e.touches[0].clientX - swipe.clientX);
+    const dy = Math.abs(e.touches[0].clientY - swipe.clientY);
+    // A quick sideways fling can otherwise swallow the next tap in Chromium.
+    if (dx > 8 && dx > dy * 1.6) e.preventDefault();
+  },
+  { passive: false },
+);
+hero.addEventListener('touchcancel', () => { swipe = null; });
+hero.addEventListener(
   'touchend',
   (e) => {
     if (!swipe) return;
