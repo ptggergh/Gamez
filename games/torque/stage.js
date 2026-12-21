@@ -10,7 +10,7 @@ function selectView(v){
 }
 function refreshVehicle(){
  for(let q of [displayCar?.p,stand,reflection])if(q)dispose(q)
- let c=current(),t=setup()
+ let t=shownTune(),c=powertrain(current(),t)
  displayCar=vehicle(cars3,c,t)
  stand=G(cars3,0,.82,0)
  let isDrive=carView==='drive'

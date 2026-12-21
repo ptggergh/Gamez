@@ -31,24 +31,55 @@ def('diff','Driveline','Differential','Distributes torque more evenly across dri
 def('susp','Driveline','Suspension','Controls weight transfer and reduces wheel hop at launch.','Coilovers','Drag setup')
 def('rim','Driveline','Wheels','Lighter wheels reduce effective rotating mass.','Forged mesh','Magnesium')
 def('diet','Driveline','Weight reduction','Lightweight panels reduce mass and add a carbon finish.','Carbon hood','Carbon roof kit','Full lightweight')
-const baseTune=()=>({...Object.fromEntries(Object.keys(parts).map(k=>[k,0])),boost:100,launch:58,final:100,paint:'',failed:''})
+// Swaps keep the host body, drive layout and transmission. The replacement
+// engine contributes its own mass, power, induction, layout and redline.
+const engines=[
+ ['K20A','I4','2.0','N',220,8400,142],
+ ['EJ257','F4','2.5','T',305,6700,168],
+ ['RB26DETT','I6','2.6','TT',325,8000,256],
+ ['2JZ-GTE','I6','3.0','TT',360,7100,270],
+ ['Coyote','V8','5.0','N',480,7500,206],
+ ['VR38DETT','V6','3.8','TT',600,7100,263],
+ ['LT5','V8','6.2','S',755,6700,252],
+ ['Viper','V10','8.4','N',645,6400,292]
+]
+function powertrain(car,t){
+ if(!t.swap)return car
+ const [code,layout,litres,feed,hp,rpm,weight]=engines[t.swap-1]
+ const mass=55+car.cyl*10+(+car.litres)*19+({N:0,T:13,TT:29,Q:50,S:31})[car.feed]
+ return {...car,layout,litres,code,feed,hp,rpm,cyl:+layout.slice(1),kg:Math.round(car.kg+weight-mass)}
+}
+def('swap','Swaps','Engine swap','Changes the engine model, weight, redline, sound and power. Your other parts transfer to the new motor.',...engines.map(([id,layout,litres])=>id+' · '+litres+'L '+layout))
+def('aero','Body','Ground effects','Replace the front lip, side skirts and rear diffuser. Race kits add grip at speed and a little aerodynamic drag.','Street lip','Track kit','Time attack')
+def('spoiler','Body','Rear wing','Change the rear wing profile. Large wings trade a little top speed for stability and traction.','Wing delete','Ducktail','GT wing','Twin element')
+def('hoodkit','Body','Hood','Change the air outlets on the engine cover. Louvers help the radiator release heat.','Side vents','Race louvers','Carbon scoops')
+def('stripe','Body','Livery','Choose a design, then set its color in Paint.','Center stripe','Twin stripes','Off center','Rally side graphics')
+def('finish','Body','Paint finish','Change the way light reflects off your paint.','Satin','Metal flake','Chrome')
+def('tin','Body','Window tint','Change how much light the windows reflect.','Smoked bronze','Glacier blue','Midnight')
+def('lights','Body','Headlights','Replace the daytime running lights.','Ice blue','Amber','Violet','Neon green')
+def('glow','Body','Underglow','Fit LED strips under the car. Set your own light color in Paint.','RGB lighting')
+def('wheelsize','Driveline','Wheel size','Larger rims change the tyre sidewall. More sidewall helps the launch on a prepared strip.','Drag 16 in','Sport 19 in','Show 21 in')
+def('brakeKit','Driveline','Brake kit','Change the size of the rotors and calipers. Lightweight components reduce unsprung mass.','Big brakes','Carbon ceramic')
+const baseTune=()=>({...Object.fromEntries(Object.keys(parts).map(k=>[k,0])),boost:100,launch:58,final:100,paint:'',accent:'#f7f9ff',rimColor:'',caliper:'#ed3820',neon:'#00eaff',plate:'TORQUE',ride:0,track:0,pressure:0,shiftAt:96,failed:''})
 const feedName={T:'Turbo',N:'Naturally aspirated',TT:'Twin turbo',Q:'Quad turbo',S:'Supercharged'}
-function spec(c,t){
+function spec(car,t){
+ const c=powertrain(car,t)
  const turbo=t.turbo,b=t.boost*.01,force=!turbo&&c.feed==='N'?0:1
  const basePsi=({T:16,N:0,TT:16,Q:21,S:11})[c.feed],psi=(turbo?[0,19,25,33,46][turbo]:basePsi)*b
  const pressure=turbo?[0,.265,.57,1.02,1.69][turbo]*b:(b-1)*.4*force
  const flow=1+t.intake*.024+t.throttle*.012+t.plenum*.018+t.header*.023+t.exhaust*.019+t.cams*.034+t.head*.031+t.ecu*.034
  const meth=[0,.008,.13,.31][t.meth]
  const want=(1+pressure)*flow*(1+meth),fuel=Math.min(1.435+.67*t.pump,1.49+.65*t.inject)
- const rate=Math.min(fuel,want),hp=Math.round(c.hp*rate),kg=Math.round(c.kg*(1-.043*t.diet)+turbo*3+t.rad*2+t.inter*2+t.nitro*4-t.rim*7-t.exhaust*2)
+ const rate=Math.min(fuel,want),hp=Math.round(c.hp*rate),kg=Math.round(c.kg*(1-.043*t.diet)+turbo*3+t.rad*2+t.inter*2+t.nitro*4-t.rim*7-t.exhaust*2+[0,4,-7][t.brakeKit]+[0,-5,2,7][t.wheelsize]+t.aero*2+[0,-2,1,4,6][t.spoiler])
  const rpm=c.rpm+t.ecu*300,slip=1.51+.67*t.clutch
- const mu=[1,1.115,1.32,1.61][t.tyre]*(c.body==='e'||c.hp>550?1.15:c.hp>350?1.065:1)*(1+t.diff*.036+t.susp*.034)
+ const pressureLoss=1-.0007*t.pressure*t.pressure-.002*t.pressure
+ const mu=pressureLoss*[1,1.035,.984,.961][t.wheelsize]*[1,1.115,1.32,1.61][t.tyre]*(c.body==='e'||c.hp>550?1.15:c.hp>350?1.065:1)*(1+t.diff*.036+t.susp*.034)
  const stress=rate+.31*t.turbo/4*b+.04*t.ecu
  const limits=[['Block cracked',1.67+.98*t.block],['Rod failure',1.84+.8*t.rods],['Piston failure',1.9+.79*t.pistons],['Crankshaft failure',2.16+.74*t.crank],['Head gasket failed',2.13+1.1*t.gasket]]
- const heat=(Math.max(0,pressure)*8.7+Math.max(0,rate-1)*2.9+1.5+t.ecu*.4)/(1+.29*t.rad+.19*t.oil+.17*t.inter)
+ const heat=(Math.max(0,pressure)*8.7+Math.max(0,rate-1)*2.9+1.5+t.ecu*.4)/(1+.29*t.rad+.19*t.oil+.17*t.inter+.042*t.hoodkit)
  const first=(c.hp>700?24.8:c.hp>415?21.2:17.8)*(c.gears>=8?.91:1)*(1+.06*(t.gearbox===3))
  const step=({5:1.45,6:1.387,7:1.348,8:1.318,9:1.285})[c.gears]
- const velocities=Array.from({length:c.gears},(_,i)=>first*Math.pow(step,i)*(i?1.085:1)*(rpm/c.rpm)*100/t.final)
+ const velocities=Array.from({length:c.gears},(_,i)=>first*Math.pow(step,i)*(i?1.085:1)*(rpm/c.rpm)*100/t.final*100/(t["ratio"+i]||100))
  const risk=[]
  if(t.turbo>=3&&t.inter<t.turbo-2)risk.push('Charge heat • upgrade intercooler')
  if(heat>7.3&&t.rad<3)risk.push('Coolant heat • upgrade radiator')
@@ -75,7 +106,7 @@ function stage(r,dt,gas){
 function stepCar(r,dt,gas,spray,auto,distance){
  if(r.done)return
  const {s}=r,{c,t}=s; r.sec+=dt;r.flash-=dt
- if(auto&&r.rpm>s.rpm*.962&&r.gear<c.gears&&r.v>s.velocities[r.gear-1]*.81)change(r)
+ if(auto&&r.rpm>s.rpm*(t.shiftAt===96?.962:t.shiftAt/100)&&r.gear<c.gears&&r.v>s.velocities[r.gear-1]*.81)change(r)
  r.cut=Math.max(0,r.cut-dt)
  const vmax=s.velocities[r.gear-1],engaged=gas&&!r.cut
  const launch=r.gear===1&&gas?t.launch/100:.125,road=r.v/vmax
@@ -115,10 +146,10 @@ function stepCar(r,dt,gas,spray,auto,distance){
  r.clutch=on?1-clutch:0
  const pull=on?c.hp*745.7*power*curve*clutch*loss*(c.drive==='AWD'?.835:.89)/(.914*vmax):0
  const traction=c.drive==='AWD'?1:c.drive==='FWD'?clamp(.62-r.acc*.019,.42,.64):clamp((c.rear?.61:.505)+r.acc*.022,.49,.83)
- const grip=s.mu*9.81*s.kg*traction
+ const grip=s.mu*(9.81*s.kg*traction+r.v*r.v*(.033*t.aero+.042*Math.max(0,t.spoiler-1)))
  r.spin=on?clamp((pull/grip-1)*.85):0
  const force=Math.min(grip,pull)*(1-r.spin*(.147-.029*t.susp))
- const drag=.613*r.v*r.v*c.h*c.w*(c.body==='u'?.32:c.body==='e'?.265:.277)+s.kg*9.81*(.011+t.tyre*.0016)+(gas||r.cut?0:Math.min(r.v*150,s.kg*1.45))
+ const drag=(.613+.008*t.aero+.012*Math.max(0,t.spoiler-1)+t.ride*.0006)*r.v*r.v*c.h*c.w*(c.body==='u'?.32:c.body==='e'?.265:.277)+s.kg*9.81*(.011+t.tyre*.0016-.00014*t.pressure)+(gas||r.cut?0:Math.min(r.v*150,s.kg*1.45))
  r.acc=mix(r.acc,(force-drag)/s.kg,1-Math.exp(-dt*28))
  const prevX=r.x,prevV=r.v
  r.v=clamp(r.v+(force-drag)*dt/s.kg,0,vmax*1.004)

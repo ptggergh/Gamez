@@ -12,7 +12,7 @@ function bodyShell(c,t,paints){
  root.add(hood)
  const hash=n=>{let q=Math.sin(n*78.233)*43758.545;return q-Math.floor(q)}
  const bumperRadius=c=>Math.min(c.w*.2,({u:.19,w:.215,h:.225,s:.24,c:.275,e:.31})[c.body])
- const PAINT=0,GLASS=1,RUBBER=2,ALLOY=3,INK=4,TRIM=5,RED=6,WHITE=7,CHROME=8,DISC=9,VENT=10,SIGNAL=11,CALIPER=12,SEAL=13,CARBON=14
+ const PAINT=0,GLASS=1,RUBBER=2,ALLOY=3,INK=4,TRIM=5,RED=6,WHITE=7,CHROME=8,DISC=9,VENT=10,SIGNAL=11,CALIPER=12,SEAL=13,CARBON=14,ACCENT=15
  let lid=false
  const batches=new Map()
  function emit(va,ix,mat){
@@ -105,6 +105,13 @@ function bodyShell(c,t,paints){
    if(detail){
     const sidePoint=(z,t,offset=.003)=>[s*(bodyWidth(z,t)+offset),mix(sill,shoulder(z),t),z]
     const mid=(brow+top)*.5,endDoor=axles[1]-rubber-.06,begin=axles[0]+rubber+.06
+    if(t.stripe===4){
+     for(let i=0;i<3;i++){
+      const base=begin+.024+.155*i
+      grid([0,1],series(16),(a,b)=>sidePoint(base+.102*a+.34*b,.135+.63*b,.011),ACCENT,normal)
+     }
+     grid(series(20),[0,1],(a,b)=>sidePoint(mix(begin+.6,endDoor,a),.165+.048*b,.009),ACCENT,normal)
+    }
     const split=!coupe&&!exotic&&!van
     for(const z of split?[begin,mid,endDoor]:[begin,endDoor]){
      grid(heights,[-1,1],(t,i)=>sidePoint(z+i*.0036+.023*Math.sin(t*Math.PI),t,.006),SEAL,normal)
@@ -217,10 +224,42 @@ function bodyShell(c,t,paints){
    const u=mix(lo,hi,i),z=mix(from,to,j)
    return [u*(w-.026),crown(z,u),z]
   },mat,up)
+  const stripes=[[],[[-.199,.199]],[[-.258,-.037],[.037,.258]],[[.304,.486],[.519,.565]],[]][t.stripe]
+  function deckStripes(z0,z1){
+   for(let [lo,hi] of stripes){
+    grid(series(7),series(30),(i,j)=>{
+     const u=mix(lo,hi,i),z=mix(z0,z1,j)
+     return [u*(w-.026),crown(z,u)+.004,z]
+    },ACCENT,up)
+   }
+  }
+  if(c.rear)deckStripes(wind+.066,L-R)
+  else if(!hatch)deckStripes(-L+R,back-.055)
   if(c.rear)deck(-1,1,hinge,L-R);else deck(-1,1,-L+R,hinge)
   for(const s of pair)deck(s*rim,s,hinge,endH)
   lid=true
   deck(-rim+.004,rim-.004,hinge,endH,t.diet?CARBON:PAINT)
+  deckStripes(hinge,endH)
+  if(t.hoodkit){
+   const zz=mix(hinge,endH,.55),sgn=c.rear?-1:1
+   for(let k of pair){
+    let x=k*w*.565,z=zz,f=crown(zz,.565)
+    const length=Math.min(.455,Math.abs(hinge-endH)*.54)
+    if(t.hoodkit===3){
+     grid(series(9),series(10),(i,j)=>{
+       let u=(i-.5)*.194+k*.564,z=zz+sgn*length*(j-.5)
+       return [u*w,crown(z,u)+.011+.079*j*(1-(2*i-1)**6),z]
+     },CARBON,up)
+     block(x,crown(zz+length*.5*sgn,.564)+.033,zz+length*.5*sgn,.141,.059,.018,INK)
+    }else{
+     for(let j=0;j<(t.hoodkit===2?6:3);j++){
+      let d=zz+sgn*length*(j/6-.41)
+      block(x,crown(d,.565)+.013,d,.185,.022,.054,CARBON)
+      block(x,crown(d,.565)+.025,d+.019,.174,.009,.012,ACCENT)
+     }
+    }
+   }
+  }
   if(c.rear){for(let i=0;i<5;i++)block(0,belt+.022,-L+.32+.124*i,w*1.16,.029,.068,INK)}
   if((c.make==='Subaru'&&!/BRZ/.test(c.model))||/Hellcat|Demon|Evo/.test(c.model)){
     const zz=hinge+(endH-hinge)*.53
@@ -294,7 +333,46 @@ function bodyShell(c,t,paints){
    quad([-.043,h,t],[.043,h,t],[.012,h+.078,t-.059],[-.012,h+.078,t-.059],PAINT,rear)
    for(const s of pair)quad([s*.043,h,t],[0,h,t+.104],[0,h+.013,t+.104],[s*.012,h+.078,t-.059],PAINT,[s,0,0])
   }
-  if(hatch||c.wing){
+  for(let [lo,hi] of stripes){
+   grid(series(7),steps,(a,b)=>{
+    let u=mix(lo,hi,a)*(w-.026)/roofW
+    return [u*roofW,h-.041*u*u+.011+.008*Math.sin(Math.PI*b),mix(paneZ(-1,1,u),paneZ(1,1,u),b)]
+   },ACCENT,up)
+  }
+  if(t.aero){
+   let a=t.aero
+   grid(uu,[0,1],(u,j)=>[u*(w+.012*a),sill-.021+.009*u*u,L-dz(u*w)+.044*a-j*.317],CARBON,up)
+   grid(uu,[0,1],(u,j)=>[u*(w+.012*a),sill-.022+.009*u*u+.032*j,L-dz(u*w)+.044*a],a>=2?ACCENT:CARBON,front)
+   for(let k of pair){
+    block(k*(w+.015),sill+.006,0,.09,.052,c.wb-.73,CARBON)
+    block(k*(w+.059),sill-.014,0,.017,.022,c.wb-.735,a>1?ACCENT:CARBON)
+    if(a>1){
+     block(k*(w+.026),sill+.014,L-R,.049,.116,.34,CARBON)
+     for(let j=-2;j<=2;j++)block(j*.23,.147,-L+.064,.028,.135,.31,CARBON)
+    }
+    if(a===3){
+     for(let j=0;j<2;j++){
+      grid(series(10),[0,1],(i,q)=>[k*(w*(.71+.29*i)+q*.069),.199+.116*j+.105*i,L-.024-i*i*R+.087*q],CARBON,up)
+     }
+    }
+   }
+  }
+  if(t.spoiler>=2){
+   const size=t.spoiler,base=hatch?h-.03:belt-.039,z=hatch?top-.156:-L+.068
+   const y=base+(size===2?.085:size===3?.268:.426)
+   const span=w*(size===2?.858:size===3?.99:1.06)
+   for(let k of pair){
+    if(size>2){
+     block(k*span*.62,(y+base)*.5,z+.055,.031,y-base+.056,.105,CARBON)
+     block(k*span,y+.008,z,.024,size===4?.201:.115,.315,CARBON)
+     block(k*(span+.002),y+.065,z,.028,.016,.271,ACCENT)
+    }
+   }
+   if(size===2)block(0,y-.031,z+.016,span*1.97,.101,.148,PAINT)
+   block(0,y,z,2*span,.042,size===2?.196:.26,CARBON)
+   block(0,y,z-(size===2?.096:.136),2*span,.025,.018,ACCENT)
+   if(size===4)block(0,y+.084,z-.067,2*span,.027,.145,CARBON)
+  }else if(!t.spoiler&&(hatch||c.wing)){
    const raised=c.wing===2&&!hatch
    const z=hatch?top-.092:-L+.119,y=hatch?h-.01:belt+(raised?h*.206:.043)
    if(raised)for(const s of pair){

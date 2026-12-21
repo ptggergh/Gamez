@@ -224,3 +224,58 @@ kbd{background:#0004;border:1px solid #ffffff4d;padding:4px 6px;font:700 11px Ar
 @media(max-height:700px) and (max-aspect-ratio:1.03){:root{--top:77px}nav{top:39px;height:38px}.identity{top:calc(var(--top) + 10px)}h1{font-size:41px}.views{bottom:27%}.stat b{font-size:18px}.stats{bottom:20%}.make{font-size:13px}.views button{padding:4px 7px}.workname{display:none}}
 @media(max-width:920px){.switch button{padding:7px 8px;font-size:11px}.switch{gap:1px}}
 @media(max-width:360px){.switch button{padding:7px 5px}}
+
+/* Career and parts store */
+:root{--mint:#82f9b5}
+.cash{color:var(--mint);font:700 21px Race,sans-serif;letter-spacing:.5px;line-height:1;border:1px solid #68fdaa40;background:#17382c66;border-radius:5px;min-height:39px;padding:0 14px;font-variant-numeric:tabular-nums}
+.cash:after{content:'›';margin-left:3px;color:#c2f7da;font:18px Arial}
+.cash:hover{color:#afffd8;background-color:#174b37}
+.balance{font-size:48px;color:var(--mint)}
+.mint,.options .fitted small,.scope b{color:var(--mint)!important}
+details{border-top:1px solid #ffffff20;padding:13px 0}
+summary{font-weight:bold;cursor:pointer;font-size:13px}
+details[open] summary{padding-bottom:8px}
+.ledger,.receipt,.previewbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ledger{padding:5px 0;color:#bbc1cc;font-size:12px}
+.ledger b{color:#fff;white-space:nowrap}
+.ledger.earned,.ledger.earned b{color:#82ebb4}
+.receipt{background:#0c36294d;border:1px solid #69efa735;padding:12px 15px;margin:0 0 12px;border-radius:5px}
+.receipt>div+div{text-align:right}.receipt b{font:700 26px Race,sans-serif;color:var(--mint)}
+.receipt>div+div b{color:white}
+.receipt~.pbuttons{margin-top:8px}
+.scope{padding-bottom:12px;align-items:center}
+.scope b{margin-left:auto;font:700 22px Race,sans-serif}
+.scope button.on{background:#fff2;color:white}
+.sticker{display:block;font-size:13px;letter-spacing:.2px;margin-top:8px;color:#ff986c}
+.grid button>div{flex:1}
+.grid button h4{line-height:1.02}
+.showcase{margin-top:10px;display:inline-block;padding:5px 8px;font-weight:bold;font-size:10px;text-transform:uppercase;letter-spacing:1.1px;background:#151b25bc;color:#ff8855;border-left:2px solid var(--red)}
+.options .viewing{border-color:#ff7248;background:#ff52261f}
+.options .viewing small{color:#ff8056}
+.options .sale small{font-size:14px;letter-spacing:.2px;color:#f8f8f8;font-weight:700}
+.options em{color:#7afabb;font-size:10px;display:inline-block;margin-left:5px;font-weight:bold}
+.options .downhp{color:#ff9768}
+.previewbar{padding:12px 18px 3px;border-top:1px solid #ff805574;background:linear-gradient(#ff572016,transparent)}
+.previewbar b{display:block;font:700 20px Race,sans-serif;text-transform:uppercase}
+.previewbar>div+div{text-align:right;color:#a8b1bf;font-size:11px;white-space:nowrap}
+.previewbar strong{display:block;color:#fff;font-size:15px}
+.previewbar+.workactions{border:0}
+.previewbar+.workactions button:last-child{flex:1.8;white-space:nowrap;padding:0 6px}
+.workactions button{min-height:39px}
+.build{overscroll-behavior:contain}
+.custom #plate{width:136px;text-transform:uppercase;color:#ffda91;text-align:center;padding:8px;letter-spacing:1px;font-weight:bold}
+.tune b{font-size:12px}
+@media(min-width:721px) and (max-width:1020px){nav{gap:16px}nav button{font-size:11px}.cash{padding:0 9px;min-height:34px;font-size:18px}.tools{gap:6px}}
+@media(max-width:760px){.cash{padding:0 9px;font-size:17px;min-height:34px}.cash:after{display:none}.scope button{padding:7px 6px;font-size:11px}.scope b{font-size:17px}}
+@media(max-width:720px) and (max-aspect-ratio:1.03){
+ .showcase{margin-top:5px;font-size:9px}.previewbar{padding:7px 14px 2px}.previewbar b{font-size:17px}
+ .workactions{padding:7px 15px}.actions .hot{font-size:17px}.build p{margin:5px 0 12px}.options button{padding:10px 9px}
+ .actions{gap:8px}.title{padding-bottom:15px}.dialog .row .linebtn,.dialog .row .hot{padding:0 12px;font-size:16px}
+}
+@media(max-height:550px) and (min-aspect-ratio:1.03){
+ .tools{gap:4px}.cash{min-height:30px;font-size:15px;padding:0 6px}
+ nav button{font-size:10px;letter-spacing:.4px}nav{gap:10px}.logo{font-size:17px}
+ .previewbar{padding:5px 10px 0}.previewbar b{font-size:16px}
+ .workactions{gap:7px}.workactions button{padding:0 8px;min-height:33px}.build{padding:9px}.tabs button{font-size:11px}
+}
+

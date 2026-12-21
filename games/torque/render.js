@@ -136,20 +136,22 @@ function tailPaint(c,t){
  return material(0xffffff,.26,.49,{map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.31})
 }
 function wheels(parent,c,t,axles,rubber){
- let res=[],w=c.w*.5,r=rubber,a=t.tyre,ww=.216+(c.hp>440?.05:.01)+.025*a,rim=r*(.693-.032*a)
+ let res=[],w=c.w*.5,r=rubber,a=t.tyre,ww=.216+(c.hp>440?.05:.01)+.025*a,rim=r*([.693,.578,.768,.861][t.wheelsize]-.032*a)
  let finish=t.rim===2?iron:t.rim===1||c.make==='Subaru'?gold:chrome
  const rubberMat=alloy(0x121318,.09,.67),side=alloy(0x21232a,.05,.63)
+ if(t.rimColor)finish=material(t.rimColor,.57,.23)
+ const caliper=material(t.caliper,.42,.256)
  for(let z of axles)for(let k of [-1,1]){
-  let x=k*(w-.021+.009*a),q=G(parent,x,r,z)
+  let x=k*(w-.021+.009*a+t.track*.001),q=G(parent,x,r,z)
   if(k<0)q.rotation.y=PI
   cyl(q,rubberMat,-ww/2,0,0,r*.977,ww-.02,'x',48)
   for(let e of [-ww+.012,-.015])ring(q,rubberMat,e,0,0,r*.914,r*.083,'x',48)
   for(let s of [.967,.79,.735])ring(q,side,.003,0,0,s*r,.002,'x',48)
   for(let i=0;i<3-a;i++)ring(q,black,-ww*((i+1)/(4-a)),0,0,r*.967,.004,'x',48)
   cyl(q,ink,.004,0,0,rim,.011,'x',48)
-  cyl(q,steel,.013,0,0,rim*.777,.012,'x',36)
+  cyl(q,t.brakeKit===2?iron:steel,.013,0,0,rim*(.777+.059*t.brakeKit),.012,'x',36)
   for(let j=0;j<3;j++)ring(q,iron,.021,0,0,rim*(.48+.128*j),.0027,'x',48)
-  box(q,red,.026,0,rim*.62,.028,rim*.84,.067)
+  box(q,caliper,.026,0,rim*.62,.028,rim*(.84+t.brakeKit*.165),.067+t.brakeKit*.019)
   ring(q,finish,.028,0,0,rim,.011,'x',48);ring(q,chrome,.018,0,0,rim*1.038,.003,'x',48)
   const n=t.rim===2?5:t.rim===1?12:c.id%2?6:10
   for(let i=0;i<n;i++){
@@ -174,18 +176,29 @@ function wheels(parent,c,t,axles,rubber){
 function vehicle(parent,c,t,full=true){
  const p=G(parent)
  let col=t.paint||c.color
- const paint=material(col,.57,.205,{envMapIntensity:1.26}),glass=material(0x080f19,.29,.203,{envMapIntensity:.289})
- const paints=[paint,glass,matte,steel,black,tailPaint(c,t),brake,white,chrome,iron,alloy(0x202229),orange,red,ink,alloy(0x171d23,.61,.23)]
+ const paint=material(col,[.57,.24,.77,.925][t.finish],[.205,.65,.24,.104][t.finish],{envMapIntensity:[1.26,.86,1.79,1.94][t.finish]})
+ const glass=material([0x080f19,0x362021,0x183f5c,0x040406][t.tin],.29,.203,{envMapIntensity:[.289,.38,.595,.071][t.tin]})
+ const lightColor=[0xecfaff,0x32d0ff,0xff9621,0xc479ff,0xb7ff27][t.lights]
+ const paints=[paint,glass,matte,steel,black,tailPaint(c,t),brake,unlit(lightColor),chrome,iron,alloy(0x202229),orange,red,ink,alloy(0x171d23,.61,.23),material(t.accent,.36,.22)]
  const body=bodyShell(c,t,paints),{root,hood,axles,rubber,belt,hinge,endH}=body
- p.add(root);root.position.y=-.013*t.susp
+ p.add(root);root.position.y=-.013*t.susp+t.ride*.001
  const rims=wheels(p,c,t,axles,rubber)
  const l=c.l/2,hw=c.w/2
  const shadow=pad(p,contactMat,0,.006,0,c.w*1.48,c.l*1.32)
  shadow.renderOrder=1
+ if(t.glow){
+  const a=unlit(t.neon,{map:soft,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.84})
+  for(let k of [-1,1]){
+   const lateral=pad(p,a,k*(hw+.028),.022,0,1.32,c.l*.97)
+   const axial=pad(p,a,0,.023,l*k,c.w*1.55,1.24)
+   lateral.renderOrder=axial.renderOrder=4
+   box(root,unlit(t.neon),k*hw,.077,0,.039,.012,c.wb-.721)
+  }
+ }
  const effects=G(root)
  for(let k of [-1,1]){
-  glow(effects,k*hw*.69,belt-.246,l-.008,0xbbddff,.75,.28,.44)
-  glow(effects,k*hw*.69,belt-.246,l+.006,0xa5dfff,1.8,.084,.28)
+  glow(effects,k*hw*.69,belt-.246,l-.002,lightColor,.85,.35,t.lights?.98:.44)
+  glow(effects,k*hw*.69,belt-.246,l+.006,lightColor,1.8,.084,t.lights?.67:.28)
   glow(effects,k*hw*.72,belt-.181,-l-.03,0xff1808,1.05,.33,.4)
   let x=k*hw*.67,r=.048+t.exhaust*.012
   for(let j=0;j<(t.exhaust>=2?1:2);j++){
@@ -200,7 +213,7 @@ function vehicle(parent,c,t,full=true){
   box(root,steel,0,.264,l+.017,.77,.128,.035)
   for(let i=0;i<7;i++)box(root,iron,0,.207+i*.018,l+.038,.754,.008,.012)
  }
- let plate=panel(root,sign('TORQUE','#ffb88e','#0b0c11'),0,belt-.264,-l+.001,.458,.153)
+ let plate=panel(root,sign(plateText(t.plate),'#ffb88e','#0b0c11'),0,belt-.264,-l+.001,.458,.153)
  plate.rotation.y=PI
  if(c.make==='Subaru'&&c.model!=='BRZ tS'){
   let mark=mesh(root,new T.SphereGeometry(.062,20,12),alloy(0x05276b),0,.604,l+.042)

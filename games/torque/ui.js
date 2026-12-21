@@ -1,7 +1,6 @@
 const $=id=>document.getElementById(id),ui=$('ui'),overlay=$('overlay')
-const SAVE='gamez.torque.v1'
-let profile={index:0,builds:{},records:{},history:[],wins:0,runs:0,low:/CrOS/.test(navigator.userAgent)||navigator.hardwareConcurrency<=4,volume:true,auto:false,distance:402.336,target:-1}
-try{Object.assign(profile,JSON.parse(localStorage.getItem(SAVE)||'{}'))}catch{}
+let profile=account[account.mode]
+for(const [k,v] of Object.entries({low:/CrOS/.test(navigator.userAgent)||navigator.hardwareConcurrency<=4,volume:true,auto:false,distance:402.336}))profile[k]??=v
 let lastNotice,modal='',cat='Airflow',partId='turbo',run=null,held={},filter='',lastKey='',timeCache={},lookupRival=false
 const distName=d=>d<300?'1/8 mile':d>600?'1/2 mile':'1/4 mile'
 const best=(c=current(),d=profile.distance)=>profile.records[c.id+'-'+d]
@@ -10,7 +9,7 @@ const layout=c=>c.layout.replace('F','Flat-').replace('I','Inline-')
 const cp=(v,n=2)=>String(v).padStart(n,'0')
 const mods=t=>Object.keys(parts).filter(k=>t[k]!==0).length
 const palette=['#1252ed','#262932','#e5e9ea','#da1e23','#f7651f','#ffc832','#28a791','#7631ec','#e64996']
-function save(){try{localStorage.setItem(SAVE,JSON.stringify(profile))}catch{notify('Browser storage unavailable. Progress lasts this session.')}}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(account))}catch{notify('Browser storage unavailable. Progress lasts this session.')}}
 function notify(s){
  $('toast').textContent=s;$('toast').className='show'
  clearTimeout(lastNotice);lastNotice=setTimeout(()=>$('toast').className='',2350)
@@ -35,84 +34,86 @@ const ib=(a,i,title,cls='ib')=>btn(a,icon(i),cls,title)
 function header(){
  return `<header><button class="logo" data-a="garage" aria-label="Torque garage"><i></i>TORQUE</button>
  <nav>${[['garage','Garage'],['cars','Cars'],['workshop','Workshop'],['times','Time slips']].map(([k,n])=>btn(k,n,(modal||mode)===k?'active':'')).join('')}</nav>
- <div class="tools">${ib('sound',profile.volume?'sound':'mute','Toggle sound')+ib('settings','settings','Settings')}</div></header>`
+ <div class="tools">${btn('wallet',free()?'Free Play':money(profile.cash),'cash','Career cash and Free Play')+ib('sound',profile.volume?'sound':'mute','Toggle sound')+ib('settings','settings','Settings')}</div></header>`
 }
 function stat(id,n,v,u=''){
  return `<div class="stat">${icon(id,22)}<div><small>${n}</small><b>${v}</b> <em>${u}</em></div></div>`
 }
 function garageUI(){
  const c=current(),t=setup(),s=spec(c,t),l=c.model.length
- const bestTime=best()?.time
+ const bestTime=best()?.time, motor=s.c
  ui.innerHTML=header()+`<section class="identity">
  <div class="make"><i></i>${c.make}<span>${c.year}</span></div>
  <h1 class="${l>16?'tiny':l>10?'long':l>6?'mid':''}">${c.model}</h1>
- <div class="motorline">${c.litres}L ${layout(c)} <span>/</span> ${feedName[c.feed]} <span>/</span> ${c.drive}</div>
+ <div class="motorline">${motor.litres}L ${layout(motor)} <span>/</span> ${t.turbo?partName('turbo',t.turbo):feedName[motor.feed]} <span>/</span> ${c.drive}</div>
+ ${!ownsCar()?'<div class="showcase">Dealership preview</div>':t.swap?'<div class="showcase">'+motor.code+' SWAP</div>':''}
  </section>
  <section class="stats">${stat('engine','Power',s.hp.toLocaleString('en-US'),'HP')+stat('weight','Weight',s.kg.toLocaleString('en-US'),'KG')+stat('time',distName(profile.distance)+' best',fmt(bestTime),bestTime?'S':'')}</section>
  <div class="views">${['car','bay','engine'].map((v,i)=>btn('view '+v,icon(['car','engine','wrench'][i],18)+['Exterior','Under hood','Engine'][i],v===carView?'selected':'')).join('')}</div>
  <div class="rotate">${icon('rotate',16)} Drag to rotate</div>
  <div class="garagebottom"><div class="picker">${ib('prev','left','Previous car')+btn('cars',`<span>Car <b>${cp(profile.index+1)}</b> / ${garage.length}</span>`,'carcount','Choose car')+ib('next','right','Next car')}</div>
- <div class="actions">${btn('workshop',icon('wrench')+'Workshop','linebtn')}${t.failed?btn('repair','Rebuild engine','hot'):btn('start','Race '+icon('next',26),'hot')}</div></div>
+ <div class="actions">${garageActions(t)}</div></div>
  ${t.failed?`<div class="fault">${t.failed} · Rebuild required</div>`:''}`
 }
 function choose(i){
+ preview=null
  profile.index=(i+garage.length)%garage.length
+ if(ownsCar())profile.lastOwned=profile.index
  selectView('car');inspect='';refreshVehicle();save()
 }
 function menu(which='garage'){
+ preview=null
+ if(which==='workshop'&&!ownsCar()){carPrompt();return}
  closeModal();held={};mode=which;document.body.dataset.mode=mode
  if(rivalCar)leave3D()
  run=null;quiet()
  if(mode==='workshop'){
   cat='Airflow';partId='turbo';inspect='';selectView('engine');refreshVehicle();workshopUI()
  }else{
-  if(carView!=='car'||inspect){selectView('car');inspect='';refreshVehicle()}
+  if(carView!=='car'||inspect||displayCar.c.id!==current().id){selectView('car');inspect='';refreshVehicle()}
   garageUI()
  }
  dirty=true
 }
 const allCats=[...new Set(Object.values(parts).map(p=>p.group)),'Tune','Paint']
 function partName(id,i){
- if(i===0&&id==='turbo')return feedName[current().feed]
+ if(i===0&&id==='turbo')return feedName[powertrain(current(),setup()).feed]
+ if(i===0&&id==='swap')return 'Stock · '+current().code
+ if(i===0&&['stripe','glow','hoodkit','aero'].includes(id))return 'None'
  if(i===0&&['meth','nitro'].includes(id))return 'Off'
  if(i===0&&id==='tyre')return 'Street'
  return parts[id].opts[i]
 }
 function workshopUI(){
- const c=current(),t=setup(),s=spec(c,t),p=parts[partId],group=Object.keys(parts).filter(k=>parts[k].group===cat)
+ const c=current(),t=shownTune(),s=spec(c,t),p=parts[partId],group=Object.keys(parts).filter(k=>parts[k].group===cat)
  const chips=allCats.map(n=>btn('cat '+allCats.indexOf(n),n,cat===n?'on':'')).join('')
  let section=''
- if(cat==='Tune'){
-  for(let [k,name,min,max,unit] of [['boost','Boost target',55,125,'%'],['launch','Launch RPM',25,96,''],['final','Final drive',75,130,'%']]){
-   let text=k==='launch'?Math.round(t[k]*s.rpm/100):t[k]+unit
-   section+=`<label class="tune">${name} <b id="t${k}">${text}</b><input type="range" data-range="${k}" value="${t[k]}" min="${min}" max="${max}" ${k==='boost'&&!s.psi?'disabled':''}></label>`
-  }
-  section+=`<p>Higher final drive shortens the gears. A higher launch can spin the tyres. Boost is available with forced induction.</p>`
- }else if(cat==='Paint'){
-  section=`<h3>Body paint</h3><div class="palette">${[c.color,...palette].map(col=>btn('color '+col,`<i style="background:${col}"></i>`,(t.paint||c.color)===col?'on':'','Paint '+col)).join('')}</div><label class="custom">Custom paint<input type="color" value="${t.paint||c.color}" id="custompaint"></label>`
- }else{
-  section=`<div class="tabs slots">${group.map(k=>btn('part '+k,parts[k].name+(t[k]?'<i></i>':''),k===partId?'on':'')).join('')}</div>
+ if(cat==='Tune')section=tuningPanel(c,t)
+ else if(cat==='Paint')section=paintPanel(c,t)
+ else{
+  section=`<div class="tabs slots">${group.map(k=>btn('part '+k,parts[k].name+(setup()[k]?'<i></i>':''),k===partId?'on':'')).join('')}</div>
   <h3>${p.name}</h3><p>${p.desc}</p>
-  <div class="options">${p.opts.map((name,i)=>{
-   let ns=spec(c,{...t,[partId]:i}),delta=ns.hp-s.hp
-   return btn('fit '+i,`<span>${partName(partId,i)}</span><small>${t[partId]===i?'Installed '+icon('check',15):delta?(delta>0?'+':'')+delta+' HP':'Fit '+icon('right',14)}</small>`,i===t[partId]?'fitted':'')
-  }).join('')}</div>`
+  <div class="options">${partButtons(p,c,t,s)}</div>`
  }
  const y=document.querySelector('.build')?.scrollTop||0
- ui.innerHTML=header()+`<div class="bench"><div class="workname"><small>${c.year} ${c.make} / ${c.model}</small><h2>${c.code} &nbsp; ${layout(c)}</h2></div>
+ ui.innerHTML=header()+`<div class="bench"><div class="workname"><small>${c.year} ${c.make} / ${c.model}</small><h2>${s.c.code} &nbsp; ${layout(s.c)}</h2></div>
  <div class="switch">${['car','bay','engine','exploded','drive'].map((v,i)=>btn('view '+v,['Car','Hood','Engine','Exploded','Drive'][i],v===carView?'on':'')).join('')}</div></div>
  <aside><div class="build"><div class="readout"><b>${s.hp} <em>HP</em></b><b>${s.psi.toFixed(1)} <em>PSI</em></b><b>${s.kg} <em>KG</em></b><b>${mods(t)} <em>MODS</em></b></div><div class="tabs cats">${chips}</div>
  ${section}
  ${s.risk.length?`<div class="warn">${s.risk.join('<br>')}</div>`:''}
  <div class="row"><button data-a="restore">Return to stock</button><button data-a="testbuild">Test build ${icon('next',14)}</button></div>
- </div><div class="workactions">${btn('garage','Done','linebtn')+btn(t.failed?'repair':'start',t.failed?'Rebuild':'Race '+icon('next'),'hot')}</div></aside>`
+ </div>${shopFooter(t)}</aside>`
  document.querySelector('.build').scrollTop=y
 }
 function setPart(k,fromCat=false){
- partId=k;let p=parts[k]
- const view=cat==='Paint'||k==='diet'?'car':['tyre','susp','rim','diff'].includes(k)?'drive':['Long block','Fuel'].includes(p?.group)?'exploded':'engine'
+ preview=null;partId=k;let p=parts[k]
+ const view=['Paint','Body','Tune'].includes(cat)||k==='diet'?'car':['tyre','susp','rim','diff','brakeKit','wheelsize'].includes(k)?'drive':['Long block','Fuel'].includes(p?.group)?'exploded':'engine'
  inspect=k||''
  if(fromCat||carView!==view)selectView(view)
+ if(cat==='Body'){
+  camAngle=k==='spoiler'?2.36:k==='stripe'?.84:.72
+  camPitch=['stripe','hoodkit'].includes(k)?.41:.19
+ }
  refreshVehicle();workshopUI()
 }
 function closeModal(){
@@ -125,23 +126,35 @@ function panelUI(name,title,body,wide=false,canClose=true){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.a===modal))
 }
 function carList(rival=false){
- lookupRival=rival;filter=''
- panelUI('cars',rival?'Choose rival':'Car collection',`<div class="search"><input id="query" placeholder="Search 90 cars by name, engine or drive" aria-label="Search cars"><select id="sort" aria-label="Sort cars"><option value="original">Default order</option><option value="power">Power</option><option value="make">Make</option><option value="best">Best time</option></select></div><div class="grid" id="carlist"></div>`,true)
+ lookupRival=rival;filter='';carFilter='all'
+ panelUI('cars',rival?'Choose rival':free()?'Car collection':'Dealership',`${rival||free()?'':`<div class="scope tabs"><button data-a="scope all" class="on">All 90</button><button data-a="scope owned">Owned · ${Object.keys(profile.owned).length}</button><button data-a="scope affordable">Affordable</button><b>${money(profile.cash)}</b></div>`}<div class="search"><input id="query" placeholder="Search 90 cars by name, engine or drive" aria-label="Search cars"><select id="sort" aria-label="Sort cars"><option value="original">Default order</option><option value="power">Power</option>${rival||free()?"":'<option value="price">Price</option>'}<option value="make">Make</option><option value="best">Best time</option></select></div><div class="grid" id="carlist"></div>`,true)
  fillCars()
 }
 function fillCars(){
  let q=$('query').value.toLowerCase().split(/\s+/)
- let cs=garage.filter(c=>q.every(x=>[c.make,c.model,c.code,c.drive,c.year,c.layout,layout(c)].join(' ').toLowerCase().includes(x)))
+ const builds=new Map()
+ if(!lookupRival)for(const c of garage){
+  const t=profile.builds[c.id]
+  if(t)builds.set(c,spec(c,t))
+ }
+ let cs=garage.filter(c=>{
+  const motor=builds.get(c)?.c||c
+  const description=[c.make,c.model,motor.code,c.drive,c.year,motor.layout,layout(motor)].join(' ').toLowerCase()
+  return q.every(x=>description.includes(x))
+ })
+ if(carFilter==='owned')cs=cs.filter(c=>ownsCar(c))
+ if(carFilter==='affordable')cs=cs.filter(c=>!ownsCar(c)&&priceOf(c)<=profile.cash)
+ if($('sort').value==='price')cs.sort((a,b)=>priceOf(a)-priceOf(b))
  if($('sort').value==='make')cs.sort((a,b)=>a.make.localeCompare(b.make))
- if($('sort').value==='power')cs.sort((a,b)=>b.hp-a.hp)
+ if($('sort').value==='power')cs.sort((a,b)=>(builds.get(b)||b).hp-(builds.get(a)||a).hp)
  if($('sort').value==='best')cs.sort((a,b)=>(best(a)?.time||99)-(best(b)?.time||99))
  $('carlist').innerHTML=cs.map(c=>{
-  const i=garage.indexOf(c),t=profile.builds[c.id]
-  return btn('choose '+i,`<i style="background:${c.color}"></i><div><small>${c.year} &nbsp; ${c.make}</small><h4>${c.model}</h4><span>${c.code} · ${c.drive} · ${!lookupRival&&t?spec(c,t).hp:c.hp} HP</span></div>${icon(i===(lookupRival?profile.target:profile.index)?'check':'right',17)}`,i===(lookupRival?profile.target:profile.index)?'here':'')
+  const i=garage.indexOf(c),build=builds.get(c)
+  return btn('choose '+i,`<i style="background:${build?.t.paint||c.color}"></i><div><small>${c.year} &nbsp; ${c.make}</small><h4>${c.model}</h4><span>${build?.c.code||c.code} · ${c.drive} · ${build?.hp||c.hp} HP</span>${lookupRival||free()?'':`<div class="sticker ${ownsCar(c)?'mint':''}">${ownsCar(c)?'Owned':money(priceOf(c))}</div>`}</div>${icon(i===(lookupRival?profile.target:profile.index)?'check':'right',17)}`,i===(lookupRival?profile.target:profile.index)?'here':'')
  }).join('')||'<p>No matching cars. Try another model or engine code.</p>'
 }
 function recordUI(){
- let rows=profile.history.map(h=>`<div class="sliprow"><div><small>${h.result} · ${distName(h.d)}</small>${h.name}</div><div>${h.fault||fmt(h.time)+' s'}<small>${h.time?h.trap.toFixed(1)+' MPH':'DNF'}</small></div></div>`).join('')
+ let rows=profile.history.map(h=>`<div class="sliprow"><div><small>${h.result} · ${distName(h.d)}</small>${h.name}${h.income?'<small class="mint">+'+money(h.income)+'</small>':''}</div><div>${h.fault||fmt(h.time)+' s'}<small>${h.time?h.trap.toFixed(1)+' MPH':'DNF'}</small></div></div>`).join('')
  panelUI('times','Time slips',`<div class="summary">${profile.runs} passes &nbsp; / &nbsp; ${profile.wins} wins</div><div class="log">${rows||'<p>Your last 30 runs will appear here. Finish a pass to set your first personal best.</p>'}</div>${btn('close','Back','linebtn')}`)
 }
 function settings(){
@@ -153,13 +166,13 @@ function settings(){
  <label>Rival${btn('rival',profile.target<0?'Auto match':garage[profile.target].model,'lightbtn')}</label>
  ${profile.target>=0?btn('reset-rival','Use auto match','textbtn'):''}
  <p>Hold W or ↑ through the lights. Shift with Space at the green band. N uses nitrous if fitted. C changes the camera. Esc pauses.</p>
- <p>All cars and parts are unlocked. Builds and passes save in this browser. Models, specifications and damage are game approximations.</p>
+ <p>Use the balance in the garage to see Career goals or switch to Free Play. Builds and results save in this browser. Models, specifications and damage are game approximations.</p>
  <div class="row"><a href="../../">Gamez home</a>${btn('close','Done','hot')}</div></div>`)
  for(let n of overlay.querySelectorAll('select'))n.value=+profile[n.dataset.select]
 }
 function forecast(){
- let r=predict(spec(current(),setup()),profile.distance),ref=predict(spec(current(),baseTune()),profile.distance)
- panelUI('test','Build test',`<small>Simulated ${distName(profile.distance)} • auto shifts</small><h2 class="result">${r.fault||fmt(r.finish)+' s'}</h2><p>${r.fault?'Failure at '+Math.floor(r.x)+' m. '+tip(r.fault):'Trap speed '+r.trap.toFixed(1)+' mph · 0–60 in '+fmt(r.time60,2)+' s'}</p><p>Coolant ${r.temp.toFixed()} °C · Charge air ${r.iat.toFixed()} °C · Damage ${Math.min(100,Math.round(r.damage*100))}%</p><div class="splits"><div><small>Stock ET</small><b>${fmt(ref.finish)} s</b></div><div><small>Difference</small><b>${r.finish?((r.finish>ref.finish?'+':'')+(r.finish-ref.finish).toFixed(3)+' s'):'DNF'}</b></div><div><small>60 ft</small><b>${fmt(r.sixty)} s</b></div></div><p>This test uses any fitted nitrous and leaves your engine intact.</p>${btn('close','Back to workshop','linebtn')}`)
+ let r=predict(spec(current(),shownTune()),profile.distance),ref=predict(spec(current(),baseTune()),profile.distance)
+ panelUI('test','Build test',`<small>Simulated ${distName(profile.distance)} • auto shifts</small><h2 class="result">${r.fault||fmt(r.finish)+' s'}</h2><p>${r.fault?'Failure at '+Math.floor(r.x)+' m. '+tip(r.fault):'Trap speed '+r.trap.toFixed(1)+' mph · 0–60 in '+fmt(r.time60,2)+' s'}</p><p>Coolant ${r.temp.toFixed()} °C · Charge air ${r.iat.toFixed()} °C · Damage ${Math.min(100,Math.round(r.damage*100))}%</p><div class="splits"><div><small>Stock ET</small><b>${fmt(ref.finish)} s</b></div><div><small>Difference</small><b>${r.finish?((r.finish>ref.finish?'+':'')+(r.finish-ref.finish).toFixed(3)+' s'):'DNF'}</b></div><div><small>60 ft</small><b>${fmt(r.sixty)} s</b></div></div><p>This simulation includes your preview and any fitted nitrous. Tests leave the engine intact and pay no cash.</p>${btn('close','Back to workshop','linebtn')}`)
 }
 function repair(){
  setup().failed='';save();notify('Engine rebuilt. Your tune is unchanged.')
@@ -224,10 +237,12 @@ function raceTarget(){
  return ranked[Math.random()*Math.min(3,ranked.length)|0][0]
 }
 function startRace(reuse=false){
+ if(!ownsCar())return carPrompt()
+ if(preview)return notify('Buy the preview or cancel it first.')
  if(setup().failed){notify('Rebuild the engine first.');return}
  closeModal();wake();held={}
  const d=profile.distance,other=reuse&&run?run.other:raceTarget()
- run={r:racer(spec(current(),setup())),ai:racer(spec(other,baseTune())),state:'stage',clock:-1.8,after:0,other,d,pause:false,auto:profile.auto,delay:.19+Math.random()*.29,beep:-1}
+ run={perfect:0,paid:false,r:racer(spec(current(),setup())),ai:racer(spec(other,baseTune())),state:'stage',clock:-1.8,after:0,other,d,pause:false,auto:profile.auto,delay:.19+Math.random()*.29,beep:-1}
  mode='race';document.body.dataset.mode=mode;begin3D(other,d)
  ui.innerHTML=`<div class="racehead"><div class="event"><small>${distName(d)} · VS</small><b>${other.make} ${other.model}</b></div><div class="progress"><div><span>YOU</span><span id="elapsed">0.000 s</span></div><div class="line"><i id="mine"></i><i id="them"></i></div><small id="meters">0 / ${d.toFixed()} M</small></div>
  <div class="tools">${ib('cam','cam','Change camera (C)')+ib('pause','pause','Pause race (Esc)')}</div></div>
@@ -246,7 +261,7 @@ function hold(key,value){
 }
 function shift(){
  if(run?.state!=='go'||run.pause||run.auto)return
- let g=run.r.gear;change(run.r);if(g!==run.r.gear)chirp(0,.18,.18)
+ let g=run.r.gear;change(run.r);if(g!==run.r.gear){chirp(0,.18,.18);if(run.r.quality==='Perfect')run.perfect++}
 }
 function pause(){
  if(!run||run.r.done)return
@@ -301,19 +316,22 @@ function updateHUD(){
  if(nb){nb.style.setProperty('--fill',(r.bottle/3.3*100)+'%');nb.disabled=r.bottle<=0}
 }
 function results(){
+ if(run.state==='done')return
  run.state='done';quiet();holdAllOff()
  const {r,ai,d}=run,old=best()
  const win=!!r.finish&&(!ai.finish||r.finish<ai.finish+run.delay)
  const result=r.fault?'DNF':win?'Win':'Loss',pb=r.finish&&(!old||r.finish<old.time)
  if(pb)profile.records[current().id+'-'+d]={time:r.finish,tune:{...setup()}}
  profile.runs++;if(win)profile.wins++
- profile.history.unshift({d,time:r.finish,trap:r.trap,result,name:current().make+' '+current().model,fault:r.fault})
+ const paid=reward(run,win,pb)
+ profile.history.unshift({income:paid.total,d,time:r.finish,trap:r.trap,result,name:current().make+' '+current().model,fault:r.fault})
  profile.history.length=Math.min(30,profile.history.length);save()
  let split=(label,value)=>`<div><small>${label}</small><b>${value}</b></div>`
  panelUI('done',r.fault?'Run ended':win?'Victory':'Defeat',`<small>${distName(d)} · ${current().model} · ${run.auto?'Automatic':'Manual'}</small>
  <h2 class="result">${r.fault||fmt(r.finish)+' s'}</h2>
  ${r.fault?`<p>At ${Math.floor(r.x)} m · ${tip(r.fault)}</p>`:`<div class="summary">${pb?'Personal best! &nbsp; ':''}${run.other.model} · ${ai.finish?fmt(ai.finish+run.delay)+' s':'Behind you'}</div>`}
  <div class="splits">${split('60 ft',fmt(r.sixty)+' s')+split('0–60 mph',fmt(r.time60)+' s')+split('Trap speed',fmt(r.trap,1)+' mph')+split('1/8 mile',fmt(r.eighth)+' s')+split('Coolant',r.temp.toFixed()+' °C')+split('Damage',Math.min(100,Math.round(r.damage*100))+'%')}</div>
+ ${receipt(paid)}
  <div class="pbuttons">${setup().failed?btn('repair','Rebuild & tune','hot'):btn('retry','Race again','hot')+btn('workshop','Workshop','linebtn')}${btn('garage','Garage','linebtn')}</div>`,false,false)
 }
 function toggleAuto(){
@@ -322,11 +340,15 @@ function toggleAuto(){
 }
 function act(a){
  const [v,k]=a.split(' '),t=setup()
+ if(storeActions(v,k))return
  if(v==='sound'){
   profile.volume=!profile.volume;save();if(profile.volume){wake();chirp(675)}else quiet()
   document.querySelector('[data-a="sound"]').innerHTML=icon(profile.volume?'sound':'mute');return
  }
- if(v==='garage'||v==='workshop'){menu(v);return}
+ if(v==='garage'||v==='workshop'){
+  if(v==='garage'&&!ownsCar())choose(profile.lastOwned)
+  menu(v);return
+ }
  if(v==='view'){
   inspect=mode==='workshop'&&partId?partId:''
   selectView(k);refreshVehicle();mode==='garage'?garageUI():workshopUI();return
@@ -348,14 +370,10 @@ function act(a){
   document.querySelector('.build').scrollTop=0
  }
  if(v==='part')setPart(k)
- if(v==='fit'){
-  if(t[partId]===+k)return
-  t[partId]=+k;save();inspect=partId
-  refreshVehicle();workshopUI();wake();chirp(0,.092,.18);notify(partName(partId,+k)+' · '+parts[partId].name)
- }
+ if(v==='fit')return previewPart(+k)
  if(v==='color'){t.paint=k;save();refreshVehicle();workshopUI()}
- if(v==='restore')panelUI('restore','Return to stock?',`<p>This restores the factory build and paint for this car. Your time slips stay saved.</p><div class="row">${btn('close','Cancel','linebtn')+btn('factory','Restore','hot')}</div>`)
- if(v==='factory'){profile.builds[current().id]=baseTune();save();closeModal();refreshVehicle();workshopUI()}
+ if(v==='restore')panelUI('restore','Return to stock?',`<p>This restores the factory build and paint for this car. Owned parts stay in your inventory and are free to refit.</p><div class="row">${btn('close','Cancel','linebtn')+btn('factory','Restore','hot')}</div>`)
+ if(v==='factory'){preview=null;profile.builds[current().id]=baseTune();save();closeModal();refreshVehicle();workshopUI()}
  if(v==='testbuild')forecast()
  if(v==='start'||v==='retry')startRace(v==='retry')
  if(v==='cam'){cameraKind=(cameraKind+1)%4;renderRace(run)}
@@ -373,7 +391,7 @@ document.addEventListener('input',e=>{
  if(n.id==='query')fillCars()
  if(k){
   setup()[k]=+n.value;save()
-  $('t'+k).textContent=k==='launch'?Math.round(+n.value*spec(current(),setup()).rpm/100):n.value+'%'
+  $('t'+k).textContent=tuneLabel(k,setup(),n.dataset.unit)
  }
 })
 document.addEventListener('change',e=>{
@@ -384,8 +402,9 @@ document.addEventListener('change',e=>{
   if(mode==='garage')garageUI();else workshopUI()
  }
  if(n.id==='sort')fillCars()
- if(n.id==='custompaint'){setup().paint=n.value;save();refreshVehicle();workshopUI()}
- if(n.dataset.range)workshopUI()
+ if(n.dataset.paint){setup()[n.dataset.paint]=n.value;save();refreshVehicle();workshopUI()}
+ if(n.id==='plate'){setup().plate=plateText(n.value);n.value=setup().plate;camAngle=PI-.22;camPitch=.116;camZoom=.83;save();refreshVehicle()}
+ if(n.dataset.range){if(['track','ride'].includes(n.dataset.range))refreshVehicle();workshopUI()}
 })
 const touches=new Map()
 document.addEventListener('pointerdown',e=>{
@@ -400,6 +419,7 @@ for(let name of ['pointerup','pointercancel','lostpointercapture'])document.addE
 window.addEventListener('keydown',e=>{
  let k=e.key.toLowerCase()
  if(k==='escape'){
+  if(!modal&&preview){act('cancelpart');return}
   if(modal==='pause')act('resume');else if(modal==='done')menu();else if(modal)closeModal();else if(mode==='race')pause();else menu()
   return
  }
@@ -436,4 +456,5 @@ function frame(now){
  }else if(dirty)renderGarage()
  requestAnimationFrame(frame)
 }
-setSize();refreshVehicle();menu();renderGarage();$('loading').hidden=true;requestAnimationFrame(frame)
+if(!ownsCar())profile.index=profile.lastOwned
+ setSize();refreshVehicle();menu();save();renderGarage();$('loading').hidden=true;requestAnimationFrame(frame)
