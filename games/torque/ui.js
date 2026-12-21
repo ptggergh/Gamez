@@ -32,7 +32,7 @@ const btn=(a,s,c='',title='')=>`<button data-a="${a}" class="${c}" ${title?'aria
 const ib=(a,i,title,cls='ib')=>btn(a,icon(i),cls,title)
 function header(){
  return `<header><button class="logo" data-a="garage" aria-label="Torque garage"><i></i>TORQUE</button>
- <nav>${[['garage','Garage'],['cars','Cars'],['workshop','Workshop'],['times','Time slips']].map(([k,n])=>btn(k,n,(modal||mode)===k?'active':'')).join('')}</nav>
+ <nav>${[['garage','Garage'],['cars','Cars'],['workshop','Workshop'],...(free()?[]:[['inventory','Inventory']]),['times','Time slips']].map(([k,n])=>btn(k,n,(modal||mode)===k?'active':'')).join('')}</nav>
  <div class="tools">${btn('wallet',free()?'Free Play':money(profile.cash),'cash','Career cash and Free Play')+ib('sound',profile.volume?'sound':'mute','Toggle sound')+ib('settings','settings','Settings')}</div></header>`
 }
 function stat(id,n,v,u=''){
@@ -81,7 +81,7 @@ function partName(id,i){
  if(i===0&&['stripe','glow','hoodkit','aero'].includes(id))return 'None'
  if(i===0&&['meth','nitro'].includes(id))return 'Off'
  if(i===0&&id==='tyre')return 'Street'
- return parts[id].opts[i]
+ return itemName(id,i,setup().swap)
 }
 function workshopUI(){
  const c=current(),t=shownTune(),s=spec(c,t),p=parts[partId],group=Object.keys(parts).filter(k=>parts[k].group===cat)
@@ -91,7 +91,8 @@ function workshopUI(){
  else if(cat==='Paint')section=paintPanel(c,t)
  else{
   section=`<div class="tabs slots">${group.map(k=>btn('part '+k,parts[k].name+(setup()[k]?'<i></i>':''),k===partId?'on':'')).join('')}</div>
-  <h3>${p.name}</h3><p>${p.desc}</p>
+  <h3>${p.name}</h3><p>${partId==='turbo'&&motorKits[t.swap]?'Matched induction kits change boost, response and heat. Check cooling and engine strength before racing.':partId==='swap'&&free()?'The replacement motor starts stock. Your body, wheels and driveline stay fitted.':p.desc}</p>
+  ${engineNote(t)}
   <div class="options">${partButtons(p,c,t,s)}</div>`
  }
  const y=document.querySelector('.build')?.scrollTop||0
@@ -100,6 +101,7 @@ function workshopUI(){
  <aside><div class="build"><div class="readout"><b>${s.hp} <em>HP</em></b><b>${s.psi.toFixed(1)} <em>PSI</em></b><b>${s.kg} <em>KG</em></b><b>${mods(t)} <em>MODS</em></b></div><div class="tabs cats">${chips}</div>
  ${section}
  ${s.risk.length?`<div class="warn">${s.risk.join('<br>')}</div>`:''}
+ ${free()?'':btn('inventory','Inventory · Sell parts '+icon('right',13),'textbtn')}
  <div class="row"><button data-a="restore">Return to stock</button><button data-a="testbuild">Test build ${icon('next',14)}</button></div>
  </div>${shopFooter(t)}</aside>`
  document.querySelector('.build').scrollTop=y
@@ -116,6 +118,7 @@ function setPart(k,fromCat=false){
  refreshVehicle();workshopUI()
 }
 function closeModal(){
+ if(modal==='deal'||modal==='motorChange'){inventory(inventoryTab,true);return}
  if(modal==='cars'&&lookupRival&&fromSetup){
   fromSetup=false
   raceMenu(true)
@@ -131,7 +134,7 @@ function panelUI(name,title,body,wide=false,canClose=true){
 }
 function carList(rival=false){
  lookupRival=rival;filter='';carFilter='all'
- panelUI('cars',rival?'Choose rival':free()?'Car collection':'Dealership',`${rival||free()?'':`<div class="scope tabs"><button data-a="scope all" class="on">All 90</button><button data-a="scope owned">Owned · ${Object.keys(profile.owned).length}</button><button data-a="scope affordable">Affordable</button><b>${money(profile.cash)}</b></div>`}<div class="search"><input id="query" placeholder="Search 90 cars by name, engine or drive" aria-label="Search cars"><select id="sort" aria-label="Sort cars"><option value="original">Default order</option><option value="power">Power</option>${rival||free()?"":'<option value="price">Price</option>'}<option value="make">Make</option><option value="best">Best time</option></select></div><div class="grid" id="carlist"></div>`,true)
+ panelUI('cars',rival?'Choose rival':free()?'Car collection':'Dealership',`${rival||free()?'':`<div class="scope tabs"><button data-a="scope all" class="on">All 90</button><button data-a="scope owned">Owned · ${Object.keys(profile.owned).length}</button><button data-a="scope affordable">Affordable</button><button data-a="inventory cars" class="stockLink">Sell cars</button><b>${money(profile.cash)}</b></div>`}<div class="search"><input id="query" placeholder="Search 90 cars by name, engine or drive" aria-label="Search cars"><select id="sort" aria-label="Sort cars"><option value="original">Default order</option><option value="power">Power</option>${rival||free()?"":'<option value="price">Price</option>'}<option value="make">Make</option><option value="best">Best time</option></select></div><div class="grid" id="carlist"></div>`,true)
  fillCars()
 }
 function fillCars(){
@@ -335,7 +338,7 @@ function toggleAuto(){
 }
 function act(a){
  const [v,k]=a.split(' '),t=setup()
- if(handleEvent(v,k)||storeActions(v,k))return
+ if(inventoryActions(v,k)||handleEvent(v,k)||storeActions(v,k))return
  if(v==='sound'){
   profile.volume=!profile.volume;save();if(profile.volume){wake();chirp(675)}else quiet()
   document.querySelector('[data-a="sound"]').innerHTML=icon(profile.volume?'sound':'mute');return
@@ -387,6 +390,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
  let n=e.target,k=n.dataset.range
  if(n.id==='query')fillCars()
+ if(n.id==='stockSearch'){inventoryFilter=n.value;inventoryRows()}
  if(k){
   setup()[k]=+n.value;save()
   $('t'+k).textContent=tuneLabel(k,setup(),n.dataset.unit)

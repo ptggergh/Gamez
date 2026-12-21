@@ -81,11 +81,15 @@ function engine(parent,c,t,explode,selected=''){
  q=part('throttle',0,.6,.28)
  cyl(q,mat(steel),0,y,front+.016,.061+t.throttle*.009,.153,'z')
  cyl(q,black,0,y,front+.093,.052,.022,'z')
- let compressors=t.turbo?1:({TT:2,Q:4,T:1,S:0,N:0})[c.feed]
+ const kit=fittedInduction(t),compressors=kit?kit[1]:t.turbo?1:({TT:2,Q:4,T:1,S:0,N:0})[c.feed]
  q=part('turbo',-.38,.266,.18)
- if(!compressors&&c.feed==='S'){
-  box(q,steel,0,y+.079,0,.227,.118,.453)
-  cyl(q,iron,0,y+.081,.284,.052,.12,'z')
+ if(!compressors&&(kit||c.feed==='S')){
+  const width=.227+t.turbo*.018,top=y+.079+.009*t.turbo
+  box(q,mat(steel),0,top,0,width,.118+.012*t.turbo,.453)
+  for(let j=-4;j<=4;j++)box(q,chrome,0,top+.061+.006*t.turbo,j*.046,width*.94,.01,.009)
+  cyl(q,iron,0,top,.284,.052,.12,'z')
+  for(let j=0;j<3;j++)ring(q,black,0,top,.313+j*.01,.05,.006)
+  for(let k of [-1,1])pipe(q,black,[[k*.05,top,.327],[k*.065,top*.6,.33],[k*.083,.02,.33]],.009)
  }
  for(let i=0;i<compressors;i++){
   const k=i%2?1:-1,x=k*(.398+.022*t.turbo),z=front*.61-(i>1?.335:0),r=.083+t.turbo*.017

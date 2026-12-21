@@ -380,3 +380,75 @@ details[open] summary{padding-bottom:8px}
  .entry{padding:6px 10px}
  .entry b,.entry strong,.estimate b{font-size:18px}
 }
+
+/* Engine selection and parts inventory */
+.fitment{border-left:2px solid #ff7343;padding:8px 10px;color:#ff966f;background:#ff693812;font-weight:700;font-size:12px;margin-bottom:11px;line-height:1.4}
+.fitment span{display:block;color:#c6cbd3;font-weight:400;font-size:11px;margin-top:2px}
+.options em.kitDetail{display:block;margin:4px 0 0;color:#9eaab9;font-weight:400;font-size:11px}
+.options button small{white-space:nowrap;flex-shrink:0;font-size:10px}
+.scope .stockLink{color:#ff956b}
+.dialog.stockDialog{width:min(100%,700px);display:flex;flex-direction:column;max-height:min(90vh,830px)}
+.stockDialog .title{padding-bottom:10px}
+.stockHead{padding-bottom:12px;border-bottom:1px solid #ffffff20}
+.stockHead b{font:700 25px Race,sans-serif}
+.stockTabs{padding:16px 0 12px}
+.stockTabs button{flex:1;background:#ffffff04;padding:10px 3px;white-space:nowrap}
+.stockTabs button.on{background:var(--red);color:#fff}
+#stockRows,.saleList{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:3px}
+#stockSearch{flex-shrink:0;font-size:13px;margin-bottom:9px}
+.stockRow{display:grid;grid-template-columns:5px 1fr auto;gap:15px;align-items:center;padding:15px 6px;border-bottom:1px solid #ffffff17}
+.stockRow i{height:46px;transform:skew(-7deg);border-radius:1px}
+.stockRow small,.saleList small{font-size:10px;letter-spacing:1px}
+.stockRow h4{font-size:22px}
+.stockRow span{display:block;color:#b5bdc8;font-size:12px}
+.itemActions{display:flex;gap:9px;align-items:center;justify-content:flex-end}
+.fitBtn,.offerBtn{font-size:13px;white-space:nowrap;padding:11px 15px;border-radius:4px;background:#ffffff0a;border:1px solid #ffffff30}
+.offerBtn{color:var(--mint);background:#2485591a;border:1px solid #6defb855}
+.offerBtn:hover{background:#24855955;color:white}
+.saleBtns{margin-top:18px;gap:10px}
+.saleBtns button{flex:1;padding:0 10px}
+.saleList{max-height:35vh;margin:10px 0}
+.saleList .ledger{border-bottom:1px solid #ffffff1f;padding:10px 0}
+.saleList small{margin-top:4px}
+#stockFoot{padding-top:12px}
+#stockFoot p{margin:0;font-size:12px}
+.emptyStock{padding:36px 10px;text-align:center}
+.emptyStock h4{margin-top:12px}
+.emptyStock svg{color:#ff8053}
+.emptyStock p{max-width:360px;margin:auto}
+@media(min-width:721px) and (max-width:1010px){
+ nav{gap:12px}nav button{font-size:10px;letter-spacing:.6px}
+}
+@media(max-width:800px){
+ nav{gap:8px}nav button{font-size:10px;letter-spacing:.35px}
+}
+@media(max-width:520px){
+ .stockDialog .title{padding-bottom:5px}
+ .stockRow{padding:12px 3px;gap:9px;grid-template-columns:4px 1fr auto}
+ .stockRow h4{font-size:18px}
+ .stockRow small{font-size:9px;letter-spacing:.5px}
+ .stockRow span{font-size:11px}
+ .stockTabs button{font-size:11px}
+ .itemActions{flex-direction:column-reverse;gap:5px;align-items:stretch}
+ .itemActions small{text-align:center}
+ .stockHead b{font-size:20px}
+ .fitBtn,.offerBtn{font-size:12px;padding:9px 10px}
+ .stockTabs{padding:12px 0 10px}
+ #stockFoot p{line-height:1.35}
+ .scope b{margin-left:0}
+}
+@media(max-width:375px){
+ nav{gap:5px}nav button{font-size:9px;letter-spacing:.1px}
+ .stockTabs button{font-size:10px}
+ .stockRow h4{font-size:16px}
+}
+@media(max-height:540px) and (min-aspect-ratio:1.03){
+ .stockDialog{padding:12px 17px}
+ .stockDialog .title,.stockHead{padding-bottom:3px}
+ .stockTabs{padding:5px 0}
+ .stockTabs button,#stockSearch{padding:7px}
+ .stockHead{position:absolute;left:49%;margin-top:5px;gap:7px}
+ .stockHead b{font-size:19px}
+ .stockHead small{display:none}
+ #stockFoot{padding-top:5px}
+}

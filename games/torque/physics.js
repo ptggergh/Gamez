@@ -43,13 +43,42 @@ const engines=[
  ['LT5','V8','6.2','S',755,6700,252],
  ['Viper','V10','8.4','N',645,6400,292]
 ]
+// Engine-specific hardware is game-balanced. Each induction option gives its
+// name, compressor count (zero for a blower), pressure, power gain and spool time.
+const motorKits=[null,
+ {price:.88,rpm:340,flow:1.08,cam:'VTEC',head:'K-series',header:'4–2–1',induction:[
+  ['K street single',1,12,.31,.14],['K twin-scroll',1,19,.65,.22],['K race single',1,29,1.19,.34],['K drag single',1,40,1.82,.48]]},
+ {price:1.02,rpm:275,flow:.96,cam:'AVCS',head:'EJ boxer',header:'Boxer',induction:[
+  ['EJ quick spool',1,18,.21,.11],['EJ twin-scroll',1,24,.5,.2],['Rotated single',1,32,.96,.34],['Rotated drag kit',1,43,1.51,.51]]},
+ {price:1.18,rpm:310,flow:1.04,cam:'RB',head:'RB six-port',header:'Divided',induction:[
+  ['RB ceramic twins',2,17,.24,.12],['RB hybrid twins',2,23,.54,.2],['RB high-mount single',1,32,1.09,.41],['RB drag twins',2,45,1.68,.45]]},
+ {price:1.22,rpm:320,flow:1.07,cam:'JZ',head:'JZ six-port',header:'JZ tubular',induction:[
+  ['JZ sequential twins',2,18,.26,.13],['JZ parallel twins',2,24,.59,.22],['JZ top-mount single',1,34,1.16,.38],['JZ drag single',1,48,1.84,.53]]},
+ {price:1.28,rpm:300,flow:1.12,cam:'Ti-VCT',head:'Coyote four-valve',header:'Cross-plane',induction:[
+  ['Twin-screw blower',0,10,.28,.055],['Race blower',0,16,.51,.065],['Coyote twin turbos',2,26,1.01,.29],['Coyote drag twins',2,39,1.62,.4]]},
+ {price:1.48,rpm:280,flow:1.03,cam:'VR',head:'VR twin-bank',header:'V6 split',induction:[
+  ['VR hybrid twins',2,20,.22,.13],['VR race twins',2,26,.49,.205],['VR forward twins',2,35,1.01,.32],['VR drag twins',2,45,1.62,.41]]},
+ {price:1.55,rpm:240,flow:.93,cam:'LT pushrod',head:'LT rectangle-port',header:'LT long-tube',induction:[
+  ['LT ported blower',0,15,.17,.047],['LT high-flow blower',0,20,.42,.052],['LT race blower',0,26,.74,.064],['LT drag blower',0,32,1.22,.076]]},
+ {price:1.73,rpm:230,flow:.98,cam:'V10 pushrod',head:'V10 twin-bank',header:'5–1',induction:[
+  ['V10 street twins',2,9,.25,.17],['V10 sport twins',2,16,.55,.22],['V10 race twins',2,24,.98,.32],['V10 drag twins',2,36,1.57,.43]]}
+]
+const fittedInduction=t=>motorKits[t.swap]?.induction[t.turbo-1]
+const engineKeys=Object.keys(parts).filter(key=>['Airflow','Long block','Cooling','Fuel'].includes(parts[key].group))
+const enginePart=key=>engineKeys.includes(key)
+function withPart(t,key,i){
+ if(key!=='swap'||i===t.swap)return {...t,[key]:i}
+ const next={...t,swap:i,boost:100,launch:58,shiftAt:96,failed:''}
+ for(const id of engineKeys)next[id]=0
+ return next
+}
 function powertrain(car,t){
  if(!t.swap)return car
  const [code,layout,litres,feed,hp,rpm,weight]=engines[t.swap-1]
  const mass=55+car.cyl*10+(+car.litres)*19+({N:0,T:13,TT:29,Q:50,S:31})[car.feed]
  return {...car,layout,litres,code,feed,hp,rpm,cyl:+layout.slice(1),kg:Math.round(car.kg+weight-mass)}
 }
-def('swap','Swaps','Engine swap','Changes the engine model, weight, redline, sound and power. Your other parts transfer to the new motor.',...engines.map(([id,layout,litres])=>id+' · '+litres+'L '+layout))
+def('swap','Swaps','Engine swap','Each swap starts with a stock engine and a fresh tune. Engine parts go to Inventory. Your body, wheels and driveline stay fitted.',...engines.map(([id,layout,litres])=>id+' · '+litres+'L '+layout))
 def('aero','Body','Ground effects','Replace the front lip, side skirts and rear diffuser. Race kits add grip at speed and a little aerodynamic drag.','Street lip','Track kit','Time attack')
 def('spoiler','Body','Rear wing','Change the rear wing profile. Large wings trade a little top speed for stability and traction.','Wing delete','Ducktail','GT wing','Twin element')
 def('hoodkit','Body','Hood','Change the air outlets on the engine cover. Louvers help the radiator release heat.','Side vents','Race louvers','Carbon scoops')
@@ -64,14 +93,16 @@ const baseTune=()=>({...Object.fromEntries(Object.keys(parts).map(k=>[k,0])),boo
 const feedName={T:'Turbo',N:'Naturally aspirated',TT:'Twin turbo',Q:'Quad turbo',S:'Supercharged'}
 function spec(car,t){
  const c=powertrain(car,t)
+ const kit=motorKits[t.swap],induction=fittedInduction(t)
  const turbo=t.turbo,b=t.boost*.01,force=!turbo&&c.feed==='N'?0:1
- const basePsi=({T:16,N:0,TT:16,Q:21,S:11})[c.feed],psi=(turbo?[0,19,25,33,46][turbo]:basePsi)*b
- const pressure=turbo?[0,.265,.57,1.02,1.69][turbo]*b:(b-1)*.4*force
- const flow=1+t.intake*.024+t.throttle*.012+t.plenum*.018+t.header*.023+t.exhaust*.019+t.cams*.034+t.head*.031+t.ecu*.034
+ const basePsi=({T:16,N:0,TT:16,Q:21,S:11})[c.feed],psi=(induction?induction[2]:turbo?[0,19,25,33,46][turbo]:basePsi)*b
+ const pressure=turbo?(induction?induction[3]:[0,.265,.57,1.02,1.69][turbo])*b:(b-1)*.4*force
+ let flow=1+t.intake*.024+t.throttle*.012+t.plenum*.018+t.header*.023+t.exhaust*.019+t.cams*.034+t.head*.031+t.ecu*.034
+ if(kit)flow=1+(flow-1)*kit.flow
  const meth=[0,.008,.13,.31][t.meth]
  const want=(1+pressure)*flow*(1+meth),fuel=Math.min(1.435+.67*t.pump,1.49+.65*t.inject)
  const rate=Math.min(fuel,want),hp=Math.round(c.hp*rate),kg=Math.round(c.kg*(1-.043*t.diet)+turbo*3+t.rad*2+t.inter*2+t.nitro*4-t.rim*7-t.exhaust*2+[0,4,-7][t.brakeKit]+[0,-5,2,7][t.wheelsize]+t.aero*2+[0,-2,1,4,6][t.spoiler])
- const rpm=c.rpm+t.ecu*300,slip=1.51+.67*t.clutch
+ const rpm=c.rpm+t.ecu*(kit?.rpm||300),slip=1.51+.67*t.clutch
  const pressureLoss=1-.0007*t.pressure*t.pressure-.002*t.pressure
  const mu=pressureLoss*[1,1.035,.984,.961][t.wheelsize]*[1,1.115,1.32,1.61][t.tyre]*(c.body==='e'||c.hp>550?1.15:c.hp>350?1.065:1)*(1+t.diff*.036+t.susp*.034)
  const stress=rate+.31*t.turbo/4*b+.04*t.ecu
@@ -85,10 +116,10 @@ function spec(car,t){
  if(heat>7.3&&t.rad<3)risk.push('Coolant heat • upgrade radiator')
  else if(heat>8.4)risk.push('High heat • reduce boost')
  if(stress+(t.meth===3?.73:0) > Math.min(...limits.map(l=>l[1])))risk.push(limits.slice().sort((a,b)=>a[1]-b[1])[0][0].split(' ')[0]+' stress • check internals')
- if(t.ecu>=2&&t.springs===0)risk.push('Valve float • fit stronger springs')
+ if(rpm>c.rpm+350+360*t.springs)risk.push('Valve float • fit stronger springs')
  if(want>fuel)risk.push((t.pump<=t.inject?'Pump':'Injector')+' flow limited')
  if(rate>slip)risk.push('Clutch slip • upgrade clutch')
- return {c,t,psi,hp,rpm,rate,kg,mu,slip,heat,limits,velocities,risk,pressure,meth,flow,fuel,stress,shift:[c.gears>=7?.15:.255,.14,.083,.045][t.gearbox],spool:Math.max(.035,([.14,.17,.255,.39,.52][turbo]-.02*t.header)) }
+ return {c,t,psi,hp,rpm,rate,kg,mu,slip,heat,limits,velocities,risk,pressure,meth,flow,fuel,stress,shift:[c.gears>=7?.15:.255,.14,.083,.045][t.gearbox],blower:induction?.[1]===0,spool:Math.max(.035,(induction?.[4]??[.14,.17,.255,.39,.52][turbo])-.02*t.header) }
 }
 function racer(s){
  return {s,x:0,v:0,sec:0,rpm:920,gear:1,boost:0,temp:83,iat:32,damage:0,fault:'',done:false,cut:0,spin:0,clutch:0,spray:0,bottle:3.3,time60:0,sixty:0,eighth:0,quarter:0,half:0,finish:0,trap:0,quality:'',flash:0,acc:0,load:0,rev:false}
@@ -115,7 +146,7 @@ function stepCar(r,dt,gas,spray,auto,distance){
  const n=r.rpm/s.rpm
  r.rev=road>=1&&gas
  let on=engaged&&!r.rev
- const target=on?clamp((n-.16-t.turbo*.072)*3):0
+ const target=on?s.blower?clamp(n*1.23):clamp((n-.16-t.turbo*.072)*3):0
  r.boost=mix(r.boost,s.psi*target,1-Math.exp(-dt/(on?s.spool:.28)))
  const spool=s.psi?r.boost/s.psi:1
  r.spray=on&&spray&&r.bottle>0?t.nitro:0
