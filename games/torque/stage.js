@@ -59,12 +59,12 @@ function renderGarage(){
  if(dist>7.1){let real=6.82;aim(camAngle,camPitch,real,h,carView==='bay'?(displayCar.body.hinge+displayCar.body.endH)*.5:0,sx,sy,2*Math.atan(size*camZoom/(2*real))*180/PI)}
  renderer.render(scene,camera);dirty=false
 }
-function begin3D(other,dist){
+function begin3D(other,dist,tune=baseTune()){
  makeStrip();showroom.visible=false;strip.visible=true
  scene.fog=new T.FogExp2(0x846c75,.0031);scene.background=new T.Color(0xf6af6f)
  finishBridge.position.z=dist+2.32
  if(rivalCar)dispose(rivalCar.p)
- rivalCar=vehicle(cars3,other,baseTune(),false)
+ rivalCar=vehicle(cars3,other,tune,false)
  reflection.visible=false;stand.visible=false
  displayCar.p.visible=true;displayCar.motor.parent.visible=false;displayCar.hood.rotation.x=0
  camera.clearViewOffset()

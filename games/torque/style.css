@@ -279,3 +279,104 @@ details[open] summary{padding-bottom:8px}
  .workactions{gap:7px}.workactions button{padding:0 8px;min-height:33px}.build{padding:9px}.tabs button{font-size:11px}
 }
 
+
+/* The race card stays usable with touch, portrait screens and keyboard input. */
+.raceAction span{display:grid;text-align:left;gap:2px}
+.raceAction small{color:white;font:700 10px/1.15 Arial,sans-serif;letter-spacing:.55px}
+.dialog.matchDialog{width:min(100%,560px);padding:clamp(16px,3vh,26px)}
+.matchDialog .title{padding-bottom:15px;border-bottom:1px solid #ffffff1f}
+.matchDialog h2{font-size:clamp(28px,4.5vh,40px)}
+.match .row{gap:5px;padding:13px 0 7px}
+.match .row small:last-child{font-weight:normal;letter-spacing:.9px;text-align:right}
+.match .textbtn{padding:0;gap:1px}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.choices button,.entry{border:1px solid #ffffff21;background:#ffffff05;border-radius:5px;font-size:13px;padding:11px 4px;color:#c1c8d1}
+.choices button:hover,.entry:hover{background:#ffffff12;color:#fff}
+.choices button[aria-pressed=true]{background:var(--red);color:#fff;border-color:#ff835d}
+.opponents{display:grid;gap:6px}
+.entry{display:grid;grid-template-columns:5px 1fr 80px 68px 22px;padding:10px 13px 10px 10px;gap:12px;text-align:left;align-items:center;color:#fff}
+.entry i{width:5px;height:100%;background:var(--paint);transform:skew(-6deg);border-radius:1px}
+.entry b,.entry strong,.estimate b{display:block;font:700 22px/1 Race,sans-serif;text-transform:uppercase}
+.entry b{margin-top:3px}
+.entry .opower{font-size:12px;text-align:right}
+.opower small,.entry small{font-size:9px;letter-spacing:1px}
+.opower small{margin-top:3px;letter-spacing:.6px}
+.entry strong{text-align:right;font-variant-numeric:tabular-nums}
+.choiceMark{display:grid;place-items:center;justify-self:end;width:20px;height:20px;border:1px solid #ffffff40;border-radius:50%}
+.entry[aria-pressed=true]{background:#ff522615;border-color:#ff612e}
+.entry[aria-pressed=true] .choiceMark{background:var(--red);border-color:var(--red)}
+.raceHint{margin:9px 0 15px;color:#afb8c6;font-size:12px}
+.estimate{display:flex;justify-content:space-between;gap:6px;border-top:1px solid #ffffff1a;padding:15px 0 3px}
+.estimate b{margin-top:4px;font-size:25px}
+.estimate>span:last-child{flex-shrink:0;text-align:right}
+.match .startrow{gap:10px;padding-bottom:0}
+.startrow button{height:47px;flex:1}
+.startrow .hot{flex:1.7}
+.changeRace{margin-bottom:7px}
+@media(max-width:520px){
+ .match small,.entry small{font-size:9px;letter-spacing:.6px}
+ .entry{padding:9px;grid-template-columns:4px 1fr 62px 18px;gap:7px}
+ .entry b,.entry strong,.estimate b{font-size:20px}
+ .entry .opower{display:none}
+ .choices button{font-size:12px;padding:12px 1px}
+ .choiceMark{width:18px;height:18px}
+ .startrow button{padding:0 10px}
+ .match .raceHint{font-size:11px}
+ .raceAction small{font-size:9px}
+}
+@media(max-height:710px){
+ .matchDialog .title{padding-bottom:9px}
+ .match .row{padding:10px 0 6px}
+ .choices button,.entry{padding-top:8px;padding-bottom:8px}
+ .raceHint{margin:7px 0 11px}
+ .estimate{padding-top:9px}
+ .match .startrow{padding-bottom:0}
+ .startrow button{height:42px}
+}
+@media(max-width:375px){
+ .matchDialog{padding:13px!important}
+ .match small,.entry small{font-size:8px}
+ .choices{gap:4px}
+ .choices button{font-size:11px}
+ .entry b,.entry strong,.estimate b{font-size:17px}
+ .actions .raceAction{gap:4px}
+ .raceAction small{font-size:8px}
+ .startrow .hot{gap:7px}
+}
+
+.raceResult .result em{display:inline-block;margin-left:12px;letter-spacing:1px;font-size:11px}
+.raceResult .title{padding-bottom:12px}
+.raceResult .splits{margin:14px 0}
+.raceResult .splits>div{padding:11px 9px}
+.raceResult .receipt{margin-bottom:6px}
+.raceResult .changeRace{margin-bottom:0}
+.raceResult .summary{font-size:13px}
+@media(max-height:790px){
+ .raceResult{padding:18px}
+ .raceResult .title h2{font-size:31px}
+ .raceResult .result{font-size:42px;margin:6px 0 8px}
+ .raceResult .splits{margin:12px 0}
+ .raceResult .splits>div{padding:9px 8px;gap:4px}
+ .raceResult .receipt{padding:10px 12px}
+ .raceResult details{padding:10px 0}
+ .raceResult .pbuttons button{height:43px}
+}
+@media(max-width:420px){
+ .raceResult .result{font-size:32px}
+ .raceResult .splits>div{padding:8px 5px}
+ .raceResult .splits b{font-size:14px}
+ .raceResult small{font-size:9px;letter-spacing:1px}
+ .raceResult .receipt b{font-size:21px}
+ .raceResult .summary{font-size:12px}
+}
+@media(max-height:550px) and (min-aspect-ratio:1.03){
+ .actions .raceAction{padding:0 10px}
+ .raceAction small{font-size:8px}
+ .matchDialog{max-height:calc(100vh - 22px)}
+ .matchDialog .title{padding-bottom:5px}
+ .match .row{padding:7px 0 5px}
+ .match .startrow{padding-bottom:0}
+ .match .choices button{padding:7px 4px}
+ .entry{padding:6px 10px}
+ .entry b,.entry strong,.estimate b{font-size:18px}
+}

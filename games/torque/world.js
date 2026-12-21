@@ -100,26 +100,28 @@ for(let s of [-1,1]){
  for(let i=-18;i<=18;i++)box(lines,i%5?slat:bayChar,1.828*s,.006,.164*i,i%5?.059:.103,.008,.014)
 }
 batch(lines)
-const trackGrain=grain(true);trackGrain.repeat.set(3,103)
+const trackGrain=grain(true);trackGrain.repeat.set(3,220)
 const raceSmoke=[],sparks=[]
 let trackBuilt=false,trackSky,tree=[],finishBridge,trackBg,streaks,stripLight
 function makeStrip(){
  if(trackBuilt)return
  trackBuilt=true
  const m=G(strip),postM=unlit(0x252c3d),silver=unlit(0x858d9c),redM=unlit(0xd92c15),rail=unlit(0x414751),dark=unlit(0x101521)
+ // Give the mile course a run-off area and keep the road in view beyond the line.
+ const length=2140,center=length/2-150
  const asphalt=unlit(0x626877,{map:trackGrain})
- pad(m,asphalt,0,0,350,22,1000)
+ pad(m,asphalt,0,0,center,22,length)
  const rubber=unlit(0x444754,{map:trackGrain})
  for(let s of [-1,1]){
-  for(let i of [-1,1])pad(m,rubber,3*s+i*.774,.002,350,.58,1000)
-  for(let i of [0,5.84])box(m,silver,s*i,.008,350,.103,.012,1000)
-  box(m,rail,s*7.4,.37,350,.33,.74,1000)
-  box(m,silver,s*7.4,.755,350,.42,.069,1000)
-  box(m,dark,s*14,-.053,350,10,.106,1000)
-  for(let z=-40;z<840;z+=8){
+  for(let i of [-1,1])pad(m,rubber,3*s+i*.774,.002,center,.58,length)
+  for(let i of [0,5.84])box(m,silver,s*i,.008,center,.103,.012,length)
+  box(m,rail,s*7.4,.37,center,.33,.74,length)
+  box(m,silver,s*7.4,.755,center,.42,.069,length)
+  box(m,dark,s*14,-.053,center,10,.106,length)
+  for(let z=-40;z<1960;z+=8){
    box(m,(z/8)%2?redM:silver,s*7.21,.462,z,.042,.432,7.99)
    if(z%24===0){
-    let logo=panel(m,sign('TORQUE','#e9edff','#14.823'),s*7.162,.45,z,2.88,.55);logo.rotation.y=-s*PI*.5
+    let logo=panel(m,sign('TORQUE','#e9edff','#141823'),s*7.162,.45,z,2.88,.55);logo.rotation.y=-s*PI*.5
    }
    if(z%32===0){
     box(m,postM,s*8.3,4.5,z,.16,9,.16)
@@ -129,15 +131,23 @@ function makeStrip(){
     box(m,orange,s*7.2,.843,z,.11,.103,.43)
    }
   }
-  for(let j=0;j<3;j++){
-   let z=15+j*174
+  const tribune=G(strip)
+  {
+   let z=0
    for(let i=0;i<9;i++){
-    box(m,i%3===0?redM:rail,s*(11+i*.84),1.2+.47*i,z,1,.57,89)
-    for(let k=0;k<84;k++)box(m,[postM,silver,redM,dark][rnd()*4|0],s*(11+i*.84),1.47+.47*i,z+k-42,.44,rnd()*.81+.16,.52)
+    box(tribune,i%3===0?redM:rail,s*(11+i*.84),1.2+.47*i,z,1,.57,89)
+    for(let k=0;k<84;k++)box(tribune,[postM,silver,redM,dark][rnd()*4|0],s*(11+i*.84),1.47+.47*i,z+k-42,.44,rnd()*.81+.16,.52)
    }
-   box(m,dark,s*15,7.79,z,10,.4,89).rotation.z=.1*s
-   box(m,bright,s*10.03,7.24,z,.14,.144,89)
-   for(let k=0;k<8;k++)box(m,postM,s*17,4,z-43+k*12,.21,8,.33)
+   box(tribune,dark,s*15,7.79,z,10,.4,89).rotation.z=.1*s
+   box(tribune,bright,s*10.03,7.24,z,.14,.144,89)
+   for(let k=0;k<8;k++)box(tribune,postM,s*17,4,z-43+k*12,.21,8,.33)
+  }
+  batch(tribune)
+  tribune.position.z=15
+  for(let z of [189,363,760,1180,1564]){
+   const stands=tribune.clone()
+   stands.position.z=z
+   strip.add(stands)
   }
  }
  for(let i=0;i<3;i++){
@@ -161,8 +171,9 @@ function makeStrip(){
  })
  trackSky=mesh(strip,new T.CylinderGeometry(850,850,1750,64,1,true),unlit(0xffffff,{map:sky,fog:false}),0,790,0)
  box(m,white,0,.013,2.45,12,.014,.18)
- for(let i of [18.288,100,201.168,300,402.336,600,804.672])for(let s of [-1,1]){
-  let p=panel(m,sign(i===18.288?'60 FT':Math.round(i)+' M','#fff','#171c23',700),s*6.75,1.36,i,2.65,1.03);p.rotation.y=PI
+ for(let i of [18.288,100,201.168,300,402.336,600,804.672,1000,1207.008,1400,1500,1609.344])for(let s of [-1,1]){
+  const label=({18.288:'60 FT',201.168:'1/8 MI',402.336:'1/4 MI',804.672:'1/2 MI',1207.008:'3/4 MI',1609.344:'1 MILE'})[i]
+  let p=panel(m,sign(label||Math.round(i)+' M','#fff',label?'#c63b18':'#171c23',700),s*6.75,1.36,i,2.65,1.03);p.rotation.y=PI
  }
  batch(m)
  finishBridge=G(strip)

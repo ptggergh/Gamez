@@ -1,7 +1,7 @@
 // Each mode has an independent garage. Import the original save once and keep it intact.
 const SAVE='gamez.torque.v2',startingCash=12500
 const money=n=>'$'+n.toLocaleString('en-US')
-const newGarage=()=>({index:0,lastOwned:0,builds:{},records:{},history:[],wins:0,runs:0,target:-1,
+const newGarage=()=>({index:0,lastOwned:0,builds:{},records:{},history:[],wins:0,runs:0,target:-1,level:1,slot:1,
  cash:startingCash,owned:{100:true},stock:{},earned:0,spent:0,awards:{},ledger:[]})
 let account={mode:'career',career:newGarage(),free:newGarage()}
 let storageOK=true
@@ -33,6 +33,10 @@ function restoreAccount(){
  }catch{storageOK=false}
  for(let m of ['career','free']){
   let book=account[m]
+  if(!levels[book.level])book.level=1
+  if(![0,1,2].includes(book.slot))book.slot=1
+  if(!garage[book.target])book.target=-1
+  if(!courses.includes(book.distance))book.distance=402.336
   for(const [id,t] of Object.entries(book.builds))book.builds[id]={...baseTune(),...t}
  }
 }
@@ -73,14 +77,16 @@ const goals=[
  ['long','Complete a half mile with zero damage',4200,({d},r)=>d===804.672&&!r.damage],
  ['ten','Run a nine-second quarter or faster',10000,({d},r)=>d===402.336&&r.finish<10],
  ['champ','Reach 10 career wins',12000,()=>profile.wins>=10],
- ['speed','Reach 220 mph at the line',15000,(_,r)=>r.trap>=220]
+ ['speed','Reach 220 mph at the line',15000,(_,r)=>r.trap>=220],
+ ['mile','Complete a full mile',6000,({d})=>d===1609.344],
+ ['expert','Beat an Expert rival',8000,(u,r,win)=>win&&u.label==='Expert']
 ]
 function reward(u,win,pb){
  if(free()||!u.r.finish||u.paid)return {total:0,items:[]}
  u.paid=true
- const r=u.r,mult=u.d<300?.7:u.d>650?1.55:1
- let items=[['Finish',Math.round(mult*1400)]]
- if(win)items.push(['Win',Math.round(mult*1800)])
+ const r=u.r,pay=racePay(u.d,u.driver)
+ let items=[['Finish',pay.base]]
+ if(win)items.push([(u.label||'Normal')+' win',pay.win])
  if(pb)items.push(['Personal best',600])
  if(r.damage<.001)items.push(['Clean pass',350])
  if(u.perfect)items.push([u.perfect+' perfect shift'+(u.perfect>1?'s':''),u.perfect*175])
@@ -104,14 +110,14 @@ function wallet(){
  const challenges=goals.map(([id,title,pay])=>`<div class="ledger ${profile.awards[id]?'earned':''}"><span>${title}</span><b>${profile.awards[id]?'✓ Paid':money(pay)}</b></div>`).join('')
  panelUI('wallet','Career',`<small>Available cash</small><h2 class="balance">${money(profile.cash)}</h2>
  <div class="splits"><div><small>Earned</small><b>${money(profile.earned)}</b></div><div><small>Spent</small><b>${money(profile.spent)}</b></div><div><small>Cars</small><b>${Object.keys(profile.owned).length} / 90</b></div></div>
- <p>Finish a quarter mile for $1,400. A win adds $1,800. Clean runs, personal bests, speed and perfect shifts pay extra. The half mile pays more. An unfinished run pays nothing.</p>
+ <p>Finish a quarter mile for $1,400 or a full mile for $3,500. Harder rivals pay bigger win bonuses. Custom races pay Normal rates. Clean runs, personal bests, speed and perfect shifts pay extra. An unfinished run pays nothing.</p>
  <details open><summary>Challenges · ${Object.keys(profile.awards).length}/${goals.length}</summary>${challenges}</details>
  <details><summary>Recent transactions</summary>${log||'<p>No transactions yet.</p>'}</details>
  <p>Want to try everything? Free Play has its own save with all cars and upgrades unlocked.</p>
  <div class="row">${btn('modes','Free Play','linebtn')+btn('close','Done','hot')}</div>`)
 }
 function switchMode(){
- const prefs={volume:profile.volume,low:profile.low,auto:profile.auto,distance:profile.distance}
+ const prefs={volume:profile.volume,low:profile.low,auto:profile.auto,distance:profile.distance,level:profile.level}
  save()
  account.mode=free()?'career':'free'
  profile=Object.assign(account[account.mode],prefs)
@@ -205,7 +211,7 @@ function paintPanel(c,t){
 function plateText(x){return String(x||'TORQUE').toUpperCase().replace(/[^A-Z0-9 -]/g,'').slice(0,8).trim()||'TORQUE'}
 function garageActions(t){
  if(!ownsCar())return btn('backcar','My garage','linebtn')+btn('offer','Buy '+money(priceOf(current())),'hot')
- return btn('workshop',icon('wrench')+'Workshop','linebtn')+(t.failed?btn('repair','Rebuild engine','hot'):btn('start','Race '+icon('next',26),'hot'))
+ return btn('workshop',icon('wrench')+'Workshop','linebtn')+(t.failed?btn('repair','Rebuild engine','hot'):btn('start',`<span>Race<small>${distName(profile.distance)} · ${className()}</small></span>`+icon('next',24),'hot raceAction'))
 }
 function storeActions(v,k){
  if(v==='wallet')wallet()

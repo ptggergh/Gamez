@@ -91,7 +91,7 @@ function spec(car,t){
  return {c,t,psi,hp,rpm,rate,kg,mu,slip,heat,limits,velocities,risk,pressure,meth,flow,fuel,stress,shift:[c.gears>=7?.15:.255,.14,.083,.045][t.gearbox],spool:Math.max(.035,([.14,.17,.255,.39,.52][turbo]-.02*t.header)) }
 }
 function racer(s){
- return {s,x:0,v:0,sec:0,rpm:920,gear:1,boost:0,temp:83,iat:32,damage:0,fault:'',done:false,cut:0,spin:0,clutch:0,spray:0,bottle:3.3,time60:0,sixty:0,eighth:0,finish:0,trap:0,quality:'',flash:0,acc:0,load:0,rev:false}
+ return {s,x:0,v:0,sec:0,rpm:920,gear:1,boost:0,temp:83,iat:32,damage:0,fault:'',done:false,cut:0,spin:0,clutch:0,spray:0,bottle:3.3,time60:0,sixty:0,eighth:0,quarter:0,half:0,finish:0,trap:0,quality:'',flash:0,acc:0,load:0,rev:false}
 }
 function change(r){
  if(r.done||r.gear>=r.s.c.gears||r.cut>0)return
@@ -158,7 +158,9 @@ function stepCar(r,dt,gas,spray,auto,distance){
  if(!r.sixty&&r.x>=18.288)r.sixty=crossing(18.288)
  if(!r.time60&&r.v>=26.8224)r.time60=crossing(26.8224,prevV,r.v)
  if(!r.eighth&&r.x>=201.168)r.eighth=crossing(201.168)
+ if(!r.quarter&&r.x>=402.336)r.quarter=crossing(402.336)
+ if(!r.half&&r.x>=804.672)r.half=crossing(804.672)
  if(r.x>=distance){r.finish=crossing(distance);r.trap=r.v*2.236936;r.done=true}
- if(r.sec>48){r.fault='Timed out';r.done=true}
+ else if(r.sec>(distance>1000?85:48)){r.fault='Timed out';r.done=true}
 }
 function predict(s,d=402.336){let r=racer(s);stage(r,2,true);while(!r.done)stepCar(r,1/120,true,true,true,d);return r}

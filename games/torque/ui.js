@@ -1,8 +1,7 @@
 const $=id=>document.getElementById(id),ui=$('ui'),overlay=$('overlay')
 let profile=account[account.mode]
 for(const [k,v] of Object.entries({low:/CrOS/.test(navigator.userAgent)||navigator.hardwareConcurrency<=4,volume:true,auto:false,distance:402.336}))profile[k]??=v
-let lastNotice,modal='',cat='Airflow',partId='turbo',run=null,held={},filter='',lastKey='',timeCache={},lookupRival=false
-const distName=d=>d<300?'1/8 mile':d>600?'1/2 mile':'1/4 mile'
+let lastNotice,modal='',cat='Airflow',partId='turbo',run=null,held={},filter='',lastKey='',lookupRival=false
 const best=(c=current(),d=profile.distance)=>profile.records[c.id+'-'+d]
 const fmt=(n,d=3)=>n?n.toFixed(d):'—'
 const layout=c=>c.layout.replace('F','Flat-').replace('I','Inline-')
@@ -117,12 +116,17 @@ function setPart(k,fromCat=false){
  refreshVehicle();workshopUI()
 }
 function closeModal(){
+ if(modal==='cars'&&lookupRival&&fromSetup){
+  fromSetup=false
+  raceMenu(true)
+  return
+ }
  overlay.hidden=true;overlay.innerHTML='';modal=''
  if(mode!=='race')document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.a===mode))
 }
 function panelUI(name,title,body,wide=false,canClose=true){
  modal=name;overlay.hidden=false
- overlay.innerHTML=`<div class="dialog ${wide?'wide':''}" role="dialog" aria-label="${title}"><div class="title"><h2>${title}</h2>${canClose?ib('close','close','Close'):''}</div>${body}</div>`
+ overlay.innerHTML=`<div class="dialog ${name==='done'?'raceResult':''} ${wide?'wide':''}" role="dialog" aria-label="${title}"><div class="title"><h2>${title}</h2>${canClose?ib('close','close','Close'):''}</div>${body}</div>`
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.a===modal))
 }
 function carList(rival=false){
@@ -154,21 +158,22 @@ function fillCars(){
  }).join('')||'<p>No matching cars. Try another model or engine code.</p>'
 }
 function recordUI(){
- let rows=profile.history.map(h=>`<div class="sliprow"><div><small>${h.result} · ${distName(h.d)}</small>${h.name}${h.income?'<small class="mint">+'+money(h.income)+'</small>':''}</div><div>${h.fault||fmt(h.time)+' s'}<small>${h.time?h.trap.toFixed(1)+' MPH':'DNF'}</small></div></div>`).join('')
+ let rows=profile.history.map(h=>`<div class="sliprow"><div><small>${h.result} · ${distName(h.d)}${h.level?' · '+h.level:''}</small>${h.name}${h.rival?'<small>vs '+h.rival+'</small>':''}${h.income?'<small class="mint">+'+money(h.income)+'</small>':''}</div><div>${h.fault||fmt(h.time)+' s'}<small>${h.time?h.trap.toFixed(1)+' MPH':'DNF'}</small></div></div>`).join('')
  panelUI('times','Time slips',`<div class="summary">${profile.runs} passes &nbsp; / &nbsp; ${profile.wins} wins</div><div class="log">${rows||'<p>Your last 30 runs will appear here. Finish a pass to set your first personal best.</p>'}</div>${btn('close','Back','linebtn')}`)
 }
 function settings(){
  panelUI('settings','Settings',`<div class="config">
  <label>Gear shifts<select data-select="auto"><option value="0">Manual</option><option value="1">Automatic</option></select></label>
- <label>Race distance<select data-select="distance">${[201.168,402.336,804.672].map(d=>`<option value="${d}">${distName(d)}</option>`).join('')}</select></label>
+ <label>Race distance<select data-select="distance">${courses.map(d=>`<option value="${d}">${distName(d)}</option>`).join('')}</select></label>
  <label>Graphics<select data-select="low"><option value="0">High</option><option value="1">Chromebook</option></select></label>
  <label>Sound<select data-select="volume"><option value="0">Off</option><option value="1">On</option></select></label>
- <label>Rival${btn('rival',profile.target<0?'Auto match':garage[profile.target].model,'lightbtn')}</label>
+ <label>Difficulty<select data-select="level">${levels.map((l,i)=>`<option value="${i}">${l.name}</option>`).join('')}${profile.target>=0?'<option disabled value="-1">Custom</option>':''}</select></label>
+ <label>Rival${btn('rival',profile.target<0?'Choose a car':garage[profile.target].model,'lightbtn')}</label>
  ${profile.target>=0?btn('reset-rival','Use auto match','textbtn'):''}
  <p>Hold W or ↑ through the lights. Shift with Space at the green band. N uses nitrous if fitted. C changes the camera. Esc pauses.</p>
  <p>Use the balance in the garage to see Career goals or switch to Free Play. Builds and results save in this browser. Models, specifications and damage are game approximations.</p>
  <div class="row"><a href="../../">Gamez home</a>${btn('close','Done','hot')}</div></div>`)
- for(let n of overlay.querySelectorAll('select'))n.value=+profile[n.dataset.select]
+ for(let n of overlay.querySelectorAll('select'))n.value=n.dataset.select==='level'&&profile.target>=0?-1:+profile[n.dataset.select]
 }
 function forecast(){
  let r=predict(spec(current(),shownTune()),profile.distance),ref=predict(spec(current(),baseTune()),profile.distance)
@@ -224,27 +229,16 @@ function driveSound(r){
  set(whistle.v.frequency,750+Math.sqrt(r.boost)*395);set(whistle.g.gain,Math.min(.032,r.boost*.0018))
  set(air.gain,.00068*r.v+.109*r.spin+(r.cut?.074:0))
 }
-function raceTarget(){
- if(profile.target>=0)return garage[profile.target]
- const d=profile.distance
- const me=predict(spec(current(),setup()),d)
- const et=me.finish||predict(spec(current(),baseTune()),d).finish
- const compare=c=>c.kg/c.hp*(c.drive==='AWD'?.9:1)
- const pool=garage.filter(c=>c!==current()).sort((a,b)=>Math.abs(compare(a)-compare(current()))-Math.abs(compare(b)-compare(current())))
- let choices=[...pool.slice(0,11),...garage.filter(c=>[55,95,71,39,3,60,7].includes(c.id)&&c!==current())]
- let ranked=choices.map(c=>[c,timeCache[c.id+'-'+d]??=predict(spec(c,baseTune()),d).finish])
- ranked.sort((a,b)=>Math.abs(a[1]-et)-Math.abs(b[1]-et))
- return ranked[Math.random()*Math.min(3,ranked.length)|0][0]
-}
 function startRace(reuse=false){
  if(!ownsCar())return carPrompt()
  if(preview)return notify('Buy the preview or cancel it first.')
  if(setup().failed){notify('Rebuild the engine first.');return}
  closeModal();wake();held={}
- const d=profile.distance,other=reuse&&run?run.other:raceTarget()
- run={perfect:0,paid:false,r:racer(spec(current(),setup())),ai:racer(spec(other,baseTune())),state:'stage',clock:-1.8,after:0,other,d,pause:false,auto:profile.auto,delay:.19+Math.random()*.29,beep:-1}
- mode='race';document.body.dataset.mode=mode;begin3D(other,d)
- ui.innerHTML=`<div class="racehead"><div class="event"><small>${distName(d)} · VS</small><b>${other.make} ${other.model}</b></div><div class="progress"><div><span>YOU</span><span id="elapsed">0.000 s</span></div><div class="line"><i id="mine"></i><i id="them"></i></div><small id="meters">0 / ${d.toFixed()} M</small></div>
+ const event=reuse&&run?run.event:getEvent()
+ const {d,opponent,driver,label,delay}=event,other=opponent.car
+ run={perfect:0,paid:false,r:racer(spec(current(),setup())),ai:racer(spec(other,opponent.tune)),state:'stage',clock:-1.8,after:0,other,d,pause:false,auto:profile.auto,event,driver,label,delay,beep:-1}
+ mode='race';document.body.dataset.mode=mode;begin3D(other,d,opponent.tune)
+ ui.innerHTML=`<div class="racehead"><div class="event"><small>${distName(d)} · ${label}</small><b>${other.make} ${other.model}</b></div><div class="progress"><div><span>YOU</span><span id="elapsed">0.000 s</span></div><div class="line"><i id="mine"></i><i id="them"></i></div><small id="meters">0 / ${d.toFixed()} M</small></div>
  <div class="tools">${ib('cam','cam','Change camera (C)')+ib('pause','pause','Pause race (Esc)')}</div></div>
  <div id="cue"></div><div id="warning"></div>
  <div class="dash"><div class="tele"><div><small>Boost</small><b id="psi">0 PSI</b></div><div><small>Coolant</small><b id="temp">83 °C</b></div><div><small>Damage</small><b id="stress">0%</b></div></div>
@@ -324,15 +318,16 @@ function results(){
  if(pb)profile.records[current().id+'-'+d]={time:r.finish,tune:{...setup()}}
  profile.runs++;if(win)profile.wins++
  const paid=reward(run,win,pb)
- profile.history.unshift({income:paid.total,d,time:r.finish,trap:r.trap,result,name:current().make+' '+current().model,fault:r.fault})
+ profile.history.unshift({income:paid.total,d,level:run.label,rival:run.other.make+' '+run.other.model,quarter:r.quarter,half:r.half,time:r.finish,trap:r.trap,result,name:current().make+' '+current().model,fault:r.fault})
  profile.history.length=Math.min(30,profile.history.length);save()
  let split=(label,value)=>`<div><small>${label}</small><b>${value}</b></div>`
- panelUI('done',r.fault?'Run ended':win?'Victory':'Defeat',`<small>${distName(d)} · ${current().model} · ${run.auto?'Automatic':'Manual'}</small>
- <h2 class="result">${r.fault||fmt(r.finish)+' s'}</h2>
- ${r.fault?`<p>At ${Math.floor(r.x)} m · ${tip(r.fault)}</p>`:`<div class="summary">${pb?'Personal best! &nbsp; ':''}${run.other.model} · ${ai.finish?fmt(ai.finish+run.delay)+' s':'Behind you'}</div>`}
- <div class="splits">${split('60 ft',fmt(r.sixty)+' s')+split('0–60 mph',fmt(r.time60)+' s')+split('Trap speed',fmt(r.trap,1)+' mph')+split('1/8 mile',fmt(r.eighth)+' s')+split('Coolant',r.temp.toFixed()+' °C')+split('Damage',Math.min(100,Math.round(r.damage*100))+'%')}</div>
+ panelUI('done',r.fault?'Run ended':win?'Victory':'Defeat',`<small>${distName(d)} · ${run.label} · ${current().model} · ${run.auto?'Automatic':'Manual'}</small>
+ <h2 class="result">${r.fault||fmt(r.finish)+' s'}${pb?'<em class="mint">New best</em>':''}</h2>
+ ${r.fault?`<p>At ${Math.floor(r.x)} m · ${tip(r.fault)}</p>`:`<div class="summary">Rival · ${run.other.model} · ${ai.finish?fmt(ai.finish+run.delay)+' s':'Behind you'}</div>`}
+ <div class="splits">${split('60 ft',fmt(r.sixty)+' s')+split('0–60 mph',fmt(r.time60)+' s')+split('Trap speed',fmt(r.trap,1)+' mph')+split('1/8 mile',fmt(r.eighth)+' s')+split('Coolant',r.temp.toFixed()+' °C')+split('Damage',Math.min(100,Math.round(r.damage*100))+'%')+(d>804.672?split('1/4 mile',fmt(r.quarter)+' s')+split('1/2 mile',fmt(r.half)+' s')+split('1 mile',fmt(r.finish)+' s'):'')}</div>
  ${receipt(paid)}
- <div class="pbuttons">${setup().failed?btn('repair','Rebuild & tune','hot'):btn('retry','Race again','hot')+btn('workshop','Workshop','linebtn')}${btn('garage','Garage','linebtn')}</div>`,false,false)
+ ${setup().failed?'':btn('changeRace','Change distance or opponent '+icon('right',15),'textbtn changeRace')}
+ <div class="pbuttons">${setup().failed?btn('repair','Rebuild & tune','hot'):btn('retry','Rematch','hot')+btn('workshop','Workshop','linebtn')}${btn('garage','Garage','linebtn')}</div>`,false,false)
 }
 function toggleAuto(){
  profile.auto=run.auto=!run.auto;save()
@@ -340,7 +335,7 @@ function toggleAuto(){
 }
 function act(a){
  const [v,k]=a.split(' '),t=setup()
- if(storeActions(v,k))return
+ if(handleEvent(v,k)||storeActions(v,k))return
  if(v==='sound'){
   profile.volume=!profile.volume;save();if(profile.volume){wake();chirp(675)}else quiet()
   document.querySelector('[data-a="sound"]').innerHTML=icon(profile.volume?'sound':'mute');return
@@ -354,10 +349,13 @@ function act(a){
   selectView(k);refreshVehicle();mode==='garage'?garageUI():workshopUI();return
  }
  if(v==='cars')carList()
- if(v==='rival')carList(true)
- if(v==='reset-rival'){profile.target=-1;save();settings()}
+ if(v==='rival'){fromSetup=false;carList(true)}
+ if(v==='reset-rival'){profile.target=-1;save();settings();if(mode==='garage')garageUI()}
  if(v==='choose'){
-  if(lookupRival){profile.target=+k;save();settings()}
+  if(lookupRival){
+   if(fromSetup){fromSetup=false;updateEvent('target',+k)}
+   else{profile.target=+k;save();settings();if(mode==='garage')garageUI()}
+  }
   else{choose(+k);menu()}
  }
  if(v==='prev'||v==='next'){choose(profile.index+(v==='next'?1:-1));garageUI()}
@@ -375,7 +373,7 @@ function act(a){
  if(v==='restore')panelUI('restore','Return to stock?',`<p>This restores the factory build and paint for this car. Owned parts stay in your inventory and are free to refit.</p><div class="row">${btn('close','Cancel','linebtn')+btn('factory','Restore','hot')}</div>`)
  if(v==='factory'){preview=null;profile.builds[current().id]=baseTune();save();closeModal();refreshVehicle();workshopUI()}
  if(v==='testbuild')forecast()
- if(v==='start'||v==='retry')startRace(v==='retry')
+ if(v==='retry')startRace(true)
  if(v==='cam'){cameraKind=(cameraKind+1)%4;renderRace(run)}
  if(v==='pause')pause()
  if(v==='resume'){dirty=true;run.pause=false;closeModal();lastTime=performance.now()}
@@ -396,7 +394,10 @@ document.addEventListener('input',e=>{
 })
 document.addEventListener('change',e=>{
  let n=e.target,k=n.dataset.select
- if(k){profile[k]=k==='distance'?+n.value:!!+n.value;save()
+ if(k){
+  profile[k]=['distance','level'].includes(k)?+n.value:!!+n.value
+  if(k==='level'){profile.target=-1;profile.slot=1;settings()}
+  save()
   if(k==='low'){setSize();refreshVehicle()}
   if(k==='volume'){if(profile.volume){wake();chirp(680)}else quiet()}
   if(mode==='garage')garageUI();else workshopUI()
@@ -423,6 +424,7 @@ window.addEventListener('keydown',e=>{
   if(modal==='pause')act('resume');else if(modal==='done')menu();else if(modal)closeModal();else if(mode==='race')pause();else menu()
   return
  }
+ if(modal==='raceMenu'&&k==='enter'&&!e.repeat&&e.target.tagName!=='BUTTON'){act('launch');return}
  if(modal||e.target.matches('input,select'))return
  if(mode==='race'&&['w','arrowup',' ','a','n','c','arrowright','shift'].includes(k))e.preventDefault()
  if(e.repeat)return
