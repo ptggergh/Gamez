@@ -48,11 +48,11 @@ function garageUI(){
  ${!ownsCar()?'<div class="showcase">Dealership preview</div>':t.swap?'<div class="showcase">'+motor.code+' SWAP</div>':''}
  </section>
  <section class="stats">${stat('engine','Power',s.hp.toLocaleString('en-US'),'HP')+stat('weight','Weight',s.kg.toLocaleString('en-US'),'KG')+stat('time',distName(profile.distance)+' best',fmt(bestTime),bestTime?'S':'')}</section>
- <div class="views">${['car','bay','engine'].map((v,i)=>btn('view '+v,icon(['car','engine','wrench'][i],18)+['Exterior','Under hood','Engine'][i],v===carView?'selected':'')).join('')}</div>
+ <div class="views">${ownsCar()?repairButton(t):''}${['car','bay','engine'].map((v,i)=>btn('view '+v,icon(['car','engine','wrench'][i],18)+['Exterior','Under hood','Engine'][i],v===carView?'selected':'')).join('')}</div>
  <div class="rotate">${icon('rotate',16)} Drag to rotate</div>
  <div class="garagebottom"><div class="picker">${ib('prev','left','Previous car')+btn('cars',`<span>Car <b>${cp(profile.index+1)}</b> / ${garage.length}</span>`,'carcount','Choose car')+ib('next','right','Next car')}</div>
  <div class="actions">${garageActions(t)}</div></div>
- ${t.failed?`<div class="fault">${t.failed} · Rebuild required</div>`:''}`
+ ${t.failed?`<div class="fault">${t.failed} · Repair required</div>`:''}`
 }
 function choose(i){
  preview=null
@@ -102,7 +102,7 @@ function workshopUI(){
  ${section}
  ${s.risk.length?`<div class="warn">${s.risk.join('<br>')}</div>`:''}
  ${free()?'':btn('inventory','Inventory · Sell parts '+icon('right',13),'textbtn')}
- <div class="row"><button data-a="restore">Return to stock</button><button data-a="testbuild">Test build ${icon('next',14)}</button></div>
+ <div class="row">${repairButton(setup())}<button data-a="restore">Return to stock</button><button data-a="testbuild">Test build ${icon('next',14)}</button></div>
  </div>${shopFooter(t)}</aside>`
  document.querySelector('.build').scrollTop=y
 }
@@ -182,8 +182,16 @@ function forecast(){
  let r=predict(spec(current(),shownTune()),profile.distance),ref=predict(spec(current(),baseTune()),profile.distance)
  panelUI('test','Build test',`<small>Simulated ${distName(profile.distance)} • auto shifts</small><h2 class="result">${r.fault||fmt(r.finish)+' s'}</h2><p>${r.fault?'Failure at '+Math.floor(r.x)+' m. '+tip(r.fault):'Trap speed '+r.trap.toFixed(1)+' mph · 0–60 in '+fmt(r.time60,2)+' s'}</p><p>Coolant ${r.temp.toFixed()} °C · Charge air ${r.iat.toFixed()} °C · Damage ${Math.min(100,Math.round(r.damage*100))}%</p><div class="splits"><div><small>Stock ET</small><b>${fmt(ref.finish)} s</b></div><div><small>Difference</small><b>${r.finish?((r.finish>ref.finish?'+':'')+(r.finish-ref.finish).toFixed(3)+' s'):'DNF'}</b></div><div><small>60 ft</small><b>${fmt(r.sixty)} s</b></div></div><p>This simulation includes your preview and any fitted nitrous. Tests leave the engine intact and pay no cash.</p>${btn('close','Back to workshop','linebtn')}`)
 }
+function repairButton(t){
+ const wear=t.failed?100:Math.ceil((t.wear||0)*100)
+ return btn('repair','Repair'+(wear?' · '+wear+'%':''),'','Repair car for free · '+wear+'% damage')
+}
 function repair(){
- setup().failed='';save();notify('Engine rebuilt. Your tune is unchanged.')
+ if(!ownsCar())return
+ const t=setup(),fault=t.failed
+ if(!fault&&!t.wear)return notify('Car is healthy · 0% damage')
+ t.failed='';t.wear=0;save()
+ notify('Repaired free · '+(fault?tip(fault):'All damage cleared.'))
  if(mode==='race')menu('workshop');else mode==='garage'?garageUI():workshopUI()
 }
 function tip(s){
@@ -292,6 +300,7 @@ function advance(dt){
  }
  if(r.done){
   run.state='coast';quiet()
+  if(r.damage>0){setup().wear=Math.min(1,r.damage);save()}
   if(r.fault&&r.fault!=='Timed out'){setup().failed=r.fault;save();chirp(0,.57,.51)}
  }
 }
@@ -330,7 +339,7 @@ function results(){
  <div class="splits">${split('60 ft',fmt(r.sixty)+' s')+split('0–60 mph',fmt(r.time60)+' s')+split('Trap speed',fmt(r.trap,1)+' mph')+split('1/8 mile',fmt(r.eighth)+' s')+split('Coolant',r.temp.toFixed()+' °C')+split('Damage',Math.min(100,Math.round(r.damage*100))+'%')+(d>804.672?split('1/4 mile',fmt(r.quarter)+' s')+split('1/2 mile',fmt(r.half)+' s')+split('1 mile',fmt(r.finish)+' s'):'')}</div>
  ${receipt(paid)}
  ${setup().failed?'':btn('changeRace','Change distance or opponent '+icon('right',15),'textbtn changeRace')}
- <div class="pbuttons">${setup().failed?btn('repair','Rebuild & tune','hot'):btn('retry','Rematch','hot')+btn('workshop','Workshop','linebtn')}${btn('garage','Garage','linebtn')}</div>`,false,false)
+ <div class="pbuttons">${(setup().failed||setup().wear)?btn('repair','Repair free','hot')+(!setup().failed?btn('retry','Rematch','linebtn'):''):btn('retry','Rematch','hot')+btn('workshop','Workshop','linebtn')}${btn('garage','Garage','linebtn')}</div>`,false,false)
 }
 function toggleAuto(){
  profile.auto=run.auto=!run.auto;save()

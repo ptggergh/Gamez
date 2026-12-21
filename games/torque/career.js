@@ -182,7 +182,7 @@ function shopFooter(t){
   return `<div class="previewbar"><div><small>Preview · ${parts[preview.key].name}</small><b>${partName(preview.key,preview.i)}</b></div><div>${amount===0?'Already owned':enough?'After purchase':'Short by'}<strong>${money(Math.abs(profile.cash-amount))}</strong></div></div>
   <div class="workactions">${btn('cancelpart','Cancel','linebtn')}${enough?btn('buypart',amount?'Buy & fit '+money(amount):'Fit engine','hot'):`<button disabled class="linebtn">${money(amount)}</button>`}</div>`
  }
- return `<div class="workactions">${btn('garage','Done','linebtn')+btn(t.failed?'repair':'start',t.failed?'Rebuild':'Race '+icon('next'),'hot')}</div>`
+ return `<div class="workactions">${btn('garage','Done','linebtn')+btn(t.failed?'repair':'start',t.failed?'Repair free':'Race '+icon('next'),'hot')}</div>`
 }
 function receipt(paid){
  if(free())return '<p>Free Play · switch to Career in the garage to earn cash.</p>'
@@ -220,7 +220,7 @@ function paintPanel(c,t){
 function plateText(x){return String(x||'TORQUE').toUpperCase().replace(/[^A-Z0-9 -]/g,'').slice(0,8).trim()||'TORQUE'}
 function garageActions(t){
  if(!ownsCar())return btn('backcar','My garage','linebtn')+btn('offer','Buy '+money(priceOf(current())),'hot')
- return btn('workshop',icon('wrench')+'Workshop','linebtn')+(t.failed?btn('repair','Rebuild engine','hot'):btn('start',`<span>Race<small>${distName(profile.distance)} · ${className()}</small></span>`+icon('next',24),'hot raceAction'))
+ return btn('workshop',icon('wrench')+'Workshop','linebtn')+(t.failed?btn('repair','Repair free','hot'):btn('start',`<span>Race<small>${distName(profile.distance)} · ${className()}</small></span>`+icon('next',24),'hot raceAction'))
 }
 function storeActions(v,k){
  if(v==='wallet')wallet()

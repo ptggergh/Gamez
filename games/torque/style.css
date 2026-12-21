@@ -452,3 +452,6 @@ details[open] summary{padding-bottom:8px}
  .stockHead small{display:none}
  #stockFoot{padding-top:5px}
 }
+
+.views button[data-a=repair],.build .row button[data-a=repair]{color:var(--mint)}
+@media(max-width:520px){.views button{padding:7px 5px;font-size:10px;gap:3px}.views svg{display:none}}

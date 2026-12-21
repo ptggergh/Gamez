@@ -68,7 +68,7 @@ const engineKeys=Object.keys(parts).filter(key=>['Airflow','Long block','Cooling
 const enginePart=key=>engineKeys.includes(key)
 function withPart(t,key,i){
  if(key!=='swap'||i===t.swap)return {...t,[key]:i}
- const next={...t,swap:i,boost:100,launch:58,shiftAt:96,failed:''}
+ const next={...t,swap:i,boost:100,launch:58,shiftAt:96,wear:0,failed:''}
  for(const id of engineKeys)next[id]=0
  return next
 }
@@ -89,7 +89,7 @@ def('lights','Body','Headlights','Replace the daytime running lights.','Ice blue
 def('glow','Body','Underglow','Fit LED strips under the car. Set your own light color in Paint.','RGB lighting')
 def('wheelsize','Driveline','Wheel size','Larger rims change the tyre sidewall. More sidewall helps the launch on a prepared strip.','Drag 16 in','Sport 19 in','Show 21 in')
 def('brakeKit','Driveline','Brake kit','Change the size of the rotors and calipers. Lightweight components reduce unsprung mass.','Big brakes','Carbon ceramic')
-const baseTune=()=>({...Object.fromEntries(Object.keys(parts).map(k=>[k,0])),boost:100,launch:58,final:100,paint:'',accent:'#f7f9ff',rimColor:'',caliper:'#ed3820',neon:'#00eaff',plate:'TORQUE',ride:0,track:0,pressure:0,shiftAt:96,failed:''})
+const baseTune=()=>({...Object.fromEntries(Object.keys(parts).map(k=>[k,0])),boost:100,launch:58,final:100,paint:'',accent:'#f7f9ff',rimColor:'',caliper:'#ed3820',neon:'#00eaff',plate:'TORQUE',ride:0,track:0,pressure:0,shiftAt:96,wear:0,failed:''})
 const feedName={T:'Turbo',N:'Naturally aspirated',TT:'Twin turbo',Q:'Quad turbo',S:'Supercharged'}
 function spec(car,t){
  const c=powertrain(car,t)
@@ -122,7 +122,7 @@ function spec(car,t){
  return {c,t,psi,hp,rpm,rate,kg,mu,slip,heat,limits,velocities,risk,pressure,meth,flow,fuel,stress,shift:[c.gears>=7?.15:.255,.14,.083,.045][t.gearbox],blower:induction?.[1]===0,spool:Math.max(.035,(induction?.[4]??[.14,.17,.255,.39,.52][turbo])-.02*t.header) }
 }
 function racer(s){
- return {s,x:0,v:0,sec:0,rpm:920,gear:1,boost:0,temp:83,iat:32,damage:0,fault:'',done:false,cut:0,spin:0,clutch:0,spray:0,bottle:3.3,time60:0,sixty:0,eighth:0,quarter:0,half:0,finish:0,trap:0,quality:'',flash:0,acc:0,load:0,rev:false}
+ return {s,x:0,v:0,sec:0,rpm:920,gear:1,boost:0,temp:83,iat:32,damage:s.t.wear||0,fault:'',done:false,cut:0,spin:0,clutch:0,spray:0,bottle:3.3,time60:0,sixty:0,eighth:0,quarter:0,half:0,finish:0,trap:0,quality:'',flash:0,acc:0,load:0,rev:false}
 }
 function change(r){
  if(r.done||r.gear>=r.s.c.gears||r.cut>0)return
