@@ -263,14 +263,25 @@
   $('run').onlostpointercapture = () => {
     runID = null;
   };
-  $('duck').onclick = () => {
+  // Browsers can suppress synthesized clicks during a multi-touch gesture.
+  // Handle each finger independently so the player can act while walking.
+  function touchAction(id, action) {
+    const button = $(id);
+    button.onpointerup = (e) => {
+      if (active && e.button === 0) action();
+    };
+    button.onclick = (e) => {
+      if (active && e.detail === 0) action();
+    };
+  }
+  touchAction('duck', () => {
     touchDuck = !touchDuck;
     $('duck').setAttribute('aria-pressed', touchDuck);
-  };
-  $('pause').onclick = pause;
-  $('light').onclick = toggleLight;
-  $('take').onclick = interact;
-  $('cam').onclick = toggleCamera;
+  });
+  touchAction('pause', pause);
+  touchAction('light', toggleLight);
+  touchAction('take', interact);
+  touchAction('cam', toggleCamera);
   $('light').setAttribute('aria-pressed', 'true');
   window.addEventListener('keydown', (e) => {
     if (!active || e.target.matches?.('input,textarea,select')) return;
