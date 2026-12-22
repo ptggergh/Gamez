@@ -257,7 +257,7 @@ const games = [
     type: 'Horror',
     desc: 'Trace a call from your missing sister across nine haunted zones. Three endings await.',
     keywords: '3d first-person horror open world mystery survival the second voice',
-    url: 'games/hollowwood/?v=secondvoice',
+    url: 'games/hollowwood/?v=save2',
     cover: 21,
   },
   {

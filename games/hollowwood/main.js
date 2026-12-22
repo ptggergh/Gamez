@@ -135,14 +135,51 @@
   function blank(){
     return {done:[],visited:[],tags:[],log:[opening],room:'',mine:0,anchor:8,clock:0,x:0,z:0,yaw:0,light:true,first:false,seen:[]};
   }
-  let state=blank(),hasSave=false,loaded=false;
+  // Keep the original key so saves made before this patch still load.
+  const backupKey=saveKey+'.backup';
+  let state=blank(),hasSave=false,loaded=false,lastWritten=null,damaged=false;
+  const finite=(value, fallback)=>Number.isFinite(value)?value:fallback;
+  function readSave(raw){
+    if(!raw)return null;
+    try{
+      const data=JSON.parse(raw);
+      if(!data||!['','cabin','mine'].includes(data.room)||!Number.isFinite(data.x)||!Number.isFinite(data.z))return null;
+      const bounds=data.room==='mine'?[1444,1456,-60,4]:data.room==='cabin'?[1195,1205,-6,6]:[-481,481,-481,481];
+      if(data.x<bounds[0]||data.x>bounds[1]||data.z<bounds[2]||data.z>bounds[3])return null;
+      if(!['tags','log','visited','done','seen'].every(k=>Array.isArray(data[k])))return null;
+      if(!data.log.every(e=>typeof e?.title==='string'&&typeof e.copy==='string'))return null;
+      if(![0,1,2].includes(data.mine)||!Number.isInteger(data.anchor)||!sites[data.anchor])return null;
+      if(!Number.isFinite(data.clock)||data.clock<0||!Number.isFinite(data.yaw))return null;
+      if(!Number.isFinite(data.best))delete data.best;
+      return data;
+    }catch{return null}
+  }
+  function saveStatus(message,failed=false){
+    $('saveInfo').textContent=message;
+    $('saveInfo').classList.toggle('error',failed);
+    $('saveWarning').textContent=failed?message:'';
+  }
+  function showCheckpoint(prefix){
+    const place=state.room==='mine'?'Level zero':state.room==='cabin'?'Dispatch':regions[zone(state.x,state.z)];
+    const stamp=state.savedAt ? ' · '+new Date(state.savedAt).toLocaleString([],{
+      month:'short',day:'numeric',hour:'numeric',minute:'2-digit'
+    }):'';
+    saveStatus(prefix+' · '+place+stamp);
+  }
+  const noStorage='Can’t save here. Allow site storage to keep progress.';
   try{
-    const data=JSON.parse(localStorage.getItem(saveKey));
-    if(data&&['','cabin','mine'].includes(data.room)&&Number.isFinite(data.x)&&Number.isFinite(data.z)
-       &&['tags','log','visited','done','seen'].every(k=>Array.isArray(data[k]))){
-      state=data;hasSave=true;
+    lastWritten=localStorage.getItem(saveKey);
+    const current=readSave(lastWritten);
+    const backup=localStorage.getItem(backupKey);
+    const restored=current||readSave(backup);
+    if(restored){
+      state=restored;hasSave=true;
+      showCheckpoint(current?'Saved on this device':'Recovered backup');
+    }else if(lastWritten||backup){
+      damaged=true;
+      saveStatus('Save unreadable. Starting over will replace it.',true);
     }
-  }catch{}
+  }catch{saveStatus(noStorage,true)}
   const done=i=>state.done.includes(i);
   const count=(a,b)=>state.done.filter(i=>i>=a&&i<=b).length;
   const mark=i=>{if(!done(i))state.done.push(i)};
@@ -152,12 +189,40 @@
   let hauntOrigin=0,watchSide=1,watchStart=0,silhouette=null,walked=0;
   const targetLight=new V();
   function save(){
-    if(!loaded||film)return;
-    Object.assign(state,{x:pos.x,z:pos.z,yaw,light:lightOn,first,clock});
-    try{localStorage.setItem(saveKey,JSON.stringify(state));hasSave=true}
-    catch{$('notice').textContent='Storage unavailable. Progress lasts for this tab only.'}
+    if(!loaded||film||ended)return;
+    nextSave=clock+5;
+    Object.assign(state,{
+      x:pos.x,z:pos.z,yaw,pitch,light:lightOn,first,clock,stamina,exhausted,pin,
+      grid,relay,recording:!!challenge,savedAt:Date.now(),
+    });
+    try{
+      // A suspended tab must not roll another tab's newer checkpoint back.
+      if(localStorage.getItem(saveKey)!==lastWritten){
+        saveStatus('Save changed in another tab. Reload to continue it.',true);
+        return;
+      }
+      const raw=JSON.stringify(state);
+      localStorage.setItem(saveKey,raw);
+      lastWritten=raw;
+      hasSave=true;
+      // The main checkpoint is already durable even if the backup exceeds quota.
+      try{localStorage.setItem(backupKey,raw)}catch{}
+      showCheckpoint('Autosaved');
+    }catch{saveStatus(noStorage,true)}
     $('fresh').hidden=false;
-    nextSave=clock+8;
+  }
+  function restoreCheckpoint(data){
+    pitch=clamp(finite(data.pitch,pitch),-1.27,1.21);
+    stamina=clamp(finite(data.stamina,100),0,100);
+    exhausted=!!data.exhausted;
+    if(state.room)return;
+    if([...sites,...posts].some(s=>s.id===data.pin))pin=data.pin;
+    // Countdown values use the game clock. Time spent outside the game is free.
+    if([1,2].includes(data.grid?.stage)&&!done(6)&&Number.isFinite(data.grid.until)
+        &&data.grid.until>clock&&data.grid.until<=clock+22)grid=data.grid;
+    else if([0,1,2,3].includes(data.relay?.stage)&&Number.isFinite(data.relay.start)
+        &&data.relay.start<=clock&&clock-data.relay.start<110)relay=data.relay;
+    else if(data.recording&&!done(2)&&distance(sites[2])<=4.3)challenge={held:0};
   }
   function sync(){
     HW.liftGates(state.mine);
@@ -175,13 +240,14 @@
   function fade(){
     $('blink').animate([{opacity:1},{opacity:0}],{duration:850,easing:'ease-out'});
   }
-  function teleport(x,z,room='',angle=0){
+  function teleport(x,z,room='',angle=0,checkpoint=null){
     state.room=room;
     pos.set(x,height(x,z),z);
     yaw=angle;pitch=room?-.045:.015;
     stamina=100;exhausted=false;
     duck=walk=warning=threat=quiet=0;
     relay=grid=challenge=pin=null;
+    if(checkpoint)restoreCheckpoint(checkpoint);
     hideWatcher();currentRegion=-1;watchAt=clock+6;hushAt=clock+65;echoAt=clock+5;
     $('danger').textContent='';$('zone').style.opacity=0;$('event').style.opacity=0;
     world.stream(pos,scale<.56?.72:1,true);
@@ -239,7 +305,7 @@
     if(!active||film)return;
     if(relay){
       openTape('NORTH CUT   /   NIGHT MAIL','Leave the run?','Your best finish time and equipment will stay with you.',[
-        ['Keep running',resume],['End run',()=>{relay=null;scan();resume()}]]);
+        ['Keep running',resume],['End run',()=>{relay=null;scan();save();resume()}]]);
       return;
     }
     if(warning||challenge||grid){notify('Finish the encounter first');return}
@@ -248,27 +314,30 @@
     $('closeBook').onclick=close;
     $('book').oncancel=e=>{e.preventDefault();close()};
     showMap({state,inside:!!state.room,pos:state.room?sites[state.room==='mine'?7:8]:pos,yaw,goal:state.room?(state.room==='mine'?7:8):goal?.id,pin,log:log||!!state.room,
-      objective:objective(),track:id=>{if(!state.room){pin=id;scan()}close()},
+      objective:objective(),track:id=>{if(!state.room){pin=id;scan();save()}close()},
       travel:s=>{if(!state.room)arrive(s);close()}});
   }
   function setupRun(){
-    loaded=true;ended=false;
+    loaded=false;ended=false;
     clock=state.clock;time=clock;first=state.first;lightOn=state.light;
     gait=walked=tipUntil=0;film=null;
     for(const d of doubles)d.visible=false;
-    sound.reset();teleport(state.x,state.z,state.room,state.yaw);
+    sound.reset();teleport(state.x,state.z,state.room,state.yaw,state);
+    loaded=true;
+    save();
     document.querySelector('h1').textContent='Hollowwood';
     resume();
     if(!clock){notify('JUNE   /   “Alex? The porch light is on. Follow the tower.”',6);sound.echo(0,2)}
   }
   function startOver(){
-    state=blank();loaded=false;setupRun();
+    damaged=false;state=blank();loaded=false;setupRun();
   }
   $('fresh').onclick=()=>{
     openTape('NEW RECORDING','Start over?','This replaces your saved journey in this browser.',[
       ['Keep save',()=>{}],['New story',startOver]],()=>{});
   };
   play.onclick=()=>{
+    if(damaged){$('fresh').click();return}
     if(ended){state.room='mine';state.mine=2;state.x=1450;state.z=-52;state.yaw=0;setupRun()}
     else if(loaded)resume();
     else setupRun();
@@ -292,8 +361,9 @@
     if (active) notify('Drag to look around');
   });
   window.addEventListener('blur', pause);
+  window.addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
+    if (document.hidden) { if(active)pause(); else save(); }
   });
   function look(dx, dy, sens) {
     yaw -= dx * sens;
@@ -482,7 +552,7 @@
   function bellPuzzle(){
     openTape('CHAPEL   /   CH 01','Our secret knock','A note on the receiver reads “Like we used to knock on the pipes, Alex. Start at the top, drop to the bottom, then meet me halfway.”',[
       ['Low',()=>ring(0)],['Middle',()=>ring(1)],['High',()=>ring(2)],['Leave',resume]]);
-    let sequence=[];
+    let sequence=[2,0].slice(0,[1,2].includes(state.bells)?state.bells:0);
     const deck=document.createElement('div');deck.id='deck';
     $('choices').before(deck);
     const display=()=>{deck.innerHTML=[0,1,2].map(i=>'<span>'+(['I','II','III'][sequence[i]]||'·')+'</span>').join('')};
@@ -491,16 +561,19 @@
     function ring(n){
       sequence.push(n);display();sound.bell(n);
       if(n!==[2,0,1][sequence.length-1]){
-        sequence=[];display();$('source').textContent='NO REPLY   /   TRY HIGH → LOW → MIDDLE';return;
+        sequence=[];state.bells=0;save();display();$('source').textContent='NO REPLY   /   TRY HIGH → LOW → MIDDLE';return;
       }
+      state.bells=sequence.length%3;
+      if(state.bells)save();
       if(sequence.length===3){$('tape').close();recover(0)}
     }
   }
   function pumpPuzzle(){
-    let hits=0;
+    let hits=[1,2].includes(state.pump)?state.pump:0;
     const centers=[68,28,53];
     openTape('BLACKWATER   /   INTAKE 02','Prime the pump','Lock the needle inside the green band three times. Each good stroke holds the pressure.',[
       ['Lock stroke',()=>{}],['Leave',resume]]);
+    if(hits)$('source').textContent='PRESSURE HOLDING   ·   '+hits+' / 3';
     const dial=document.createElement('div');dial.id='dial';dial.innerHTML='<b></b><i></i>';
     $('choices').before(dial);
     let v=0;
@@ -514,7 +587,8 @@
     $('choices').firstChild.onclick=()=>{
       const ok=Math.abs(v-centers[hits])<=11;
       if(ok){
-        hits++;
+        hits++;state.pump=hits%3;
+        if(state.pump)save();
         sound.bell(hits-1);
         if(hits<3)dial.firstChild.style.left=centers[hits]-11+'%';
       }else sound.click();
@@ -546,7 +620,7 @@
       return;
     }
     if(grid){
-      if(grid.stage===1){grid.stage=2;sound.found();scan()}
+      if(grid.stage===1){grid.stage=2;sound.found();scan();save()}
       else{
         grid=null;mark(6);state.anchor=6;pin=null;scan();
         transmission('Live line · 2026','An older woman comes through.\n\n“Alex? I’m sixty-two. I was never missing. I spent thirty years looking for you. Listen carefully. That thing between the trees is trying to get you to hang up.”\n\nA lift starts grinding under Silt Quarry.');
@@ -563,7 +637,7 @@
       openTape('RAIL DEPOT   /   OPTIONAL RUN','Night mail',
         'Carry the last letter to the fire lookout. Follow the arrow through three survey stakes, then reach the lookout within 110 seconds. Pass within 6 m of each signal. Finish to unlock faster stamina recovery.'+
         (state.best?'\n\nBest run   '+state.best.toFixed(1)+' s':''),[
-          ['Run the route',()=>{pin=null;relay={stage:0,start:clock};stamina=100;exhausted=false;scan();resume();sound.bell(0)}],
+          ['Run the route',()=>{pin=null;relay={stage:0,start:clock};stamina=100;exhausted=false;scan();save();resume();sound.bell(0)}],
           ['Later',resume]]);
       return;
     }
@@ -572,14 +646,14 @@
     if(id===0){bellPuzzle();return}
     if(id===1){pumpPuzzle();return}
     if(id===2){
-      pin=null;challenge={held:0};hideWatcher();
+      pin=null;challenge={held:0};hideWatcher();save();
       notify('RECORDING   /   Hold still in the dark',2);
       return;
     }
     if(id===6){
       if(count(0,2)<3){notify('Three recordings are needed to start the grid.',4);pin=null;return}
       openTape('COIL RIDGE   /   AUXILIARY','Cold start','Throw the north relay, then the south relay before the capacitor drains. Follow your receiver and use each switch. You have 22 seconds.',[
-        ['Start grid',()=>{resume();grid={stage:1,until:clock+22};pin=null;stamina=100;hideWatcher();sound.echo(1,1);scan()}],['Leave',resume]]);
+        ['Start grid',()=>{resume();grid={stage:1,until:clock+22};pin=null;stamina=100;hideWatcher();sound.echo(1,1);scan();save()}],['Leave',resume]]);
       return;
     }
     if(id===7){
@@ -588,7 +662,7 @@
       openTape('SILT QUARRY   /   SERVICE LIFT','Level zero',remaining?
         'You have '+remaining+' unopened equipment '+(remaining===1?'cache':'caches')+'. Their recordings could change what happens below. You can ride the lift back up.':
         'The receiver has assembled a fourth track from the three cache tapes. Its waveform is perfectly flat.',[
-        ['Descend',()=>{teleport(1450,2,'mine');lightOn=true;sync();resume();sound.echo(-1,1)}],['Stay outside',resume]]);
+        ['Descend',()=>{lightOn=true;teleport(1450,2,'mine');resume();sound.echo(-1,1)}],['Stay outside',resume]]);
     }
   }
   function finalChoice(){
@@ -756,7 +830,7 @@
           openTape('CINDER HILL   /   DELIVERED','Night mail',letter+'\n\nRun   '+elapsed.toFixed(1)+' s   ·   Best   '+state.best.toFixed(1)+' s\nFaster stamina recovery unlocked.',[['Continue',resume]]);
           return;
         }
-        sound.bell(relay.stage-1);notify('Signal '+relay.stage+' reached',1.6);
+        save();sound.bell(relay.stage-1);notify('Signal '+relay.stage+' reached',1.6);
       }
     }
     if(grid&&grid.until<=clock){grid=null;notify('Grid tripped. Restart at the center panel.',4);sound.echo(0,1)}
@@ -804,12 +878,12 @@
     }
     if(t>14){
       const [title,copy]=endings[id];
-      film=null;stopPlay();ended=true;panel.hidden=false;play.textContent='Replay the choice';
+      film=null;stopPlay();panel.hidden=false;play.textContent='Replay the choice';
       $('fresh').hidden=false;document.querySelector('h1').textContent=title;
       document.querySelector('.radioTag').textContent='ENDING  0'+(id+1)+'   /   '+state.seen.length+' OF 3 FOUND';
       $('story').textContent=copy;
       state.room='mine';state.mine=2;
-      pos.set(1450,0,-52);yaw=0;save();state.room='';pos.set(0,height(0,0),0);
+      pos.set(1450,0,-52);yaw=0;save();ended=true;state.room='';pos.set(0,height(0,0),0);
       for(const d of doubles)d.visible=false;hideWatcher();
       return;
     }
@@ -908,7 +982,7 @@
   }
   draw(0);
   play.disabled = false;
-  play.textContent = hasSave?'Continue story':'Enter the forest';
+  play.textContent = hasSave?'Continue story':damaged?'Start over':'Enter the forest';
   $('fresh').hidden=!hasSave;
   last = performance.now();
   requestAnimationFrame(frame);

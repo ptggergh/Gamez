@@ -7,7 +7,7 @@
   <title>Hollowwood — The Second Voice · Gamez</title>
   <link rel="preload" as="image" crossorigin href="pines.webp" />
   <link rel="preload" as="image" crossorigin href="floor.webp" />
-  <link rel="stylesheet" href="style.css?v=voice1" />
+  <link rel="stylesheet" href="style.css?v=save2" />
 </head>
 <body>
   <div id="shade"></div>
@@ -19,6 +19,7 @@
       <p id="story">Your sister June disappeared thirty years ago.<br>Tonight she called from the ranger station.<br>In the background, you could hear yourself.</p>
       <div id="actions"><button id="play" disabled>Loading forest…</button>
         <button id="fresh" hidden>New story</button><button id="help">Controls</button></div>
+      <p id="saveInfo" role="status"></p>
       <p id="notice" role="status"></p>
     </div>
     <div class="options">
@@ -30,7 +31,7 @@
   </div>
   <dialog id="instructions">
     <h2>Field guide</h2>
-    <p>Follow the arrow and receiver pulses to the lit porch. The field map lets you track a lead, revisit a landmark or read June’s tapes. Progress saves in this browser.</p>
+    <p>Follow the arrow and receiver pulses to the lit porch. The field map lets you track a lead, revisit a landmark or read June’s tapes. Progress saves in this browser every five seconds, at checkpoints and when paused. Choose Continue story to return.</p>
     <p>When the red warning appears, stop, crouch and turn off the light until the heartbeat fades. A missed warning returns you to shelter with your finds.</p>
     <dl>
       <dt>W A S D</dt><dd>Move</dd><dt>Mouse / drag</dt><dd>Look around</dd><dt>Shift</dt><dd>Sprint</dd>
@@ -58,6 +59,7 @@
     <div id="receiver"><div id="ticks"></div><span id="range"></span></div>
     <div id="meter"><i id="bar"></i></div>
     <div id="prompt"></div><div id="event" aria-live="polite"></div>
+    <div id="saveWarning" role="alert"></div>
     <div id="danger"></div><div id="zone"></div>
     <div id="hint">M &nbsp; Map &nbsp; · &nbsp; F &nbsp; Light &nbsp; · &nbsp; E &nbsp; Use &nbsp; · &nbsp; C &nbsp; View &nbsp; · &nbsp; Esc &nbsp; Pause</div>
     <div id="touch">
@@ -73,6 +75,6 @@
   <script src="render.js?v=voice1"></script><script src="sites.js?v=voice1"></script>
   <script src="forest.js?v=voice1"></script><script src="actors.js?v=voice1"></script>
   <script src="sound.js?v=voice1"></script><script src="fieldbook.js?v=voice1"></script>
-  <script src="main.js?v=voice1"></script><script src="../admin-panel.js"></script>
+  <script src="main.js?v=save2"></script><script src="../admin-panel.js"></script>
 </body>
 </html>

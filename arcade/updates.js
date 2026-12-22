@@ -3,6 +3,7 @@
 // Latest first. A release with only an id and date uses the standard minor-update line.
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
+  { id: 'hollowwood', date: '2026-12-22' },
   {
     id: 'hollowwood',
     date: '2026-12-22',
@@ -68,7 +69,7 @@ const gameRevisions = {
   "streetline": "48c599cc065f",
   "abyss": "e4c289a79da2",
   "blockworld": "8707023ce805",
-  "hollowwood": "b8f05b23da5f",
+  "hollowwood": "afafbe264dd4",
   "summit": "98cdb466012e",
   "bench": "0b188085f973",
   "deep-earth": "7ec8ca2858d9",

@@ -514,3 +514,27 @@ dialog::backdrop{background:#010407bb}
   #zone{top:11%;font-size:14px}#danger{top:34%;font-size:12px}
   #touch div:last-child{max-width:169px}
 }
+
+#saveInfo {
+  margin: 14px 0 0;
+  font: 12px/1.45 Mono,monospace;
+  color: #acd7c9;
+}
+#saveInfo:empty, #saveWarning:empty, #notice:empty { display: none; }
+#saveInfo.error, #saveWarning { color: #ffd0ac; }
+#saveWarning {
+  position: absolute;
+  top: 2vh;
+  right: 3vw;
+  max-width: 40vw;
+  background: #110e0ce0;
+  padding: 8px;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+@media (max-height: 540px) {
+  #saveInfo { margin-top: 6px; font-size: 11px; }
+}
+@media (pointer: coarse), (max-width: 680px) {
+  #saveWarning { top: auto; bottom: 1vh; left: 4vw; right: 4vw; max-width: none; text-align: center; }
+}
