@@ -10,55 +10,72 @@ HW.buildForest = function () {
     pi = Math.PI;
   const clamp = (v, l, h) => Math.min(h, Math.max(l, v));
   const path = (z) => -z * 0.29 - 2.4 * sin(z * 0.13) + 1.2 * sin(z * 0.28);
-  const gap = (x, z) => Math.abs(x - path(z));
+  const { sites, roads, zone, posts } = HW;
+  const key = (x,z) => Math.floor(x/48)*1000+Math.floor(z/48);
+  const roadIndex = new Map();
+  for (const [a,b] of roads) {
+    const dx=b.x-a.x, dz=b.z-a.z, inv=1/(dx*dx+dz*dz);
+    for(let i=Math.floor((Math.min(a.x,b.x)-8)/48);i<=Math.floor((Math.max(a.x,b.x)+8)/48);i++)
+      for(let j=Math.floor((Math.min(a.z,b.z)-8)/48);j<=Math.floor((Math.max(a.z,b.z)+8)/48);j++) {
+        const k=i*1000+j;
+        if(!roadIndex.has(k)) roadIndex.set(k,[]);
+        roadIndex.get(k).push({a,dx,dz,inv});
+      }
+  }
+  const gap=(x,z)=>{
+    let d=z>-80&&z<14?Math.abs(x-path(z)):100;
+    const edges=roadIndex.get(key(x,z));
+    if(edges)for(const {a,dx,dz,inv} of edges){
+      const u=x-a.x,v=z-a.z,f=clamp((u*dx+v*dz)*inv,0,1);
+      d=Math.min(d,Math.sqrt((u-f*dx)**2+(v-f*dz)**2));
+    }
+    return d;
+  };
   function ground(x, z) {
-    const trail = gap(x, z);
-    const scale = Math.min(1, hyp(x, z) * 0.056);
-    const side = clamp((trail - 2) * 0.083, 0, 1);
-    const rolling =
-      1.2 * sin(0.095 * x + z * 0.08) +
-      0.8 * sin(0.045 * x - z * 0.118) +
-      0.72 * cos(0.132 * x + z * 0.235) +
-      0.23 * sin(x * 0.69 + z * 0.32) * sin(z * 0.55);
-    const mound = 10 * Math.exp(-(((x - 23) * 0.036) ** 2 + ((z + 76) * 0.044) ** 2));
-    const rim = Math.max(0, hyp(x, z) - 111) * 0.16;
-    return (
-      mound +
-      scale * (0.32 + (0.03 * trail) / (1 + trail) + side * 0.73) * rolling +
-      0.33 * side +
-      rim +
-      Math.max(0, 0.8 - Math.abs(z * 0.02)) * 0.046 * sin(x * 2 + z) * sin(z * 1.4)
-    );
+    const outer=clamp((x*x+z*z-7000)/35000,0,1);
+    const swell = 8*sin(.022*x+.008*z)+6*cos(.028*z)+5*sin(.032*x-.037*z);
+    const ridge=16*Math.exp(-(((x+285)/110)**2+(z/112)**2));
+    const pit=Math.hypot(x+310,z-308);
+    const quarry=pit<150 ? -17*(1-clamp(pit/150,0,1))+1.1*sin(pit*.29) : 0;
+    const rolling = 1.2*sin(.095*x+z*.08)+.8*sin(.045*x-z*.118)+.72*cos(.132*x+z*.235)
+      +.19*sin(x*.69+z*.32)*sin(z*.55);
+    const mound = 10*Math.exp(-(((x-23)*.036)**2+((z+76)*.044)**2));
+    const rim = Math.max(0,Math.max(Math.abs(x),Math.abs(z))-448)*.45;
+    const trail = clamp((Math.abs(x-path(z))-2)*.083,0,1);
+    return mound+rim+outer*(swell+ridge+quarry)+(.32+trail*.73)*rolling*clamp((x*x+z*z)/240,0,1)+.33*trail;
   }
-  const foundation = ground(20, -66);
-  function land(x, z) {
-    const natural = ground(x, z);
-    // Level the site under the cabin and ease its shoulders into the hillside.
-    const u = clamp(Math.max(Math.abs(x - 20) - 4.1, Math.abs(z + 66) - 3.35) / 5.6, 0, 1);
-    return natural + (foundation - 0.16 - natural) * (1 - u * u * (3 - 2 * u));
+  const mast = { x:23,z:-76 }, station = { x:20,z:-66 };
+  const camps = [[-35,24],[64,65],[-72,-61],[35,-83],[-11,315],[10,321],[-6,331],[7,336],
+     [-221,144],[198,235],[-112,-362],[404,-82],[-389,-188],[327,401]];
+  const radios = sites.slice(0,6).map(s=>[s.x,s.z]);
+  const clearings = [...camps.map(c=>[...c,6]), ...sites.slice(0,8).map(p=>[p.x,p.z,p.r]),
+    [20,-66,7],[23,-76,5],...posts.map(p=>[p.x,p.z,4])];
+  const cells=new Map();
+  for(const [x,z,r] of clearings) {
+    for(let i=Math.floor((x-r-14)/48); i<=Math.floor((x+r+14)/48);i++)
+      for(let j=Math.floor((z-r-14)/48); j<=Math.floor((z+r+14)/48);j++){
+        const k=i*1000+j;
+        if(!cells.has(k)) cells.set(k,[]);
+        cells.get(k).push({x,z,r,y:ground(x,z)});
+      }
   }
-  HW.height = land;
-  const obstacles = [],
-    chunks = [];
-  const emit = (x, z, r) => obstacles.push({ x, z, r });
-  const mast = { x: 23, z: -76 },
-    station = { x: 20, z: -66 };
-  const camps = [
-    [-35, 24],
-    [64, 65],
-    [-72, -61],
-    [35, -83],
-  ];
-  const radios = [
-    [-45, -27],
-    [70, 48],
-    [-84, 73],
-    [111, -94],
-    [-108, -98],
-    [29, 110],
-  ];
-  const clearings = [...camps.map((c) => [...c, 6]), ...radios.map((c) => [...c, 3]), [20, -66, 8], [23, -76, 6]];
-  const clear = (x, z) => clearings.some(([a, b, r]) => Math.abs(x - a) < r && hyp(x - a, z - b) < r);
+  const empty=[];
+  function land(x,z) {
+    if(x>800) return 0;
+    let y=ground(x,z);
+    for(const p of cells.get(key(x,z))||empty){
+      const d=Math.sqrt((p.x-x)**2+(p.z-z)**2);
+      if(d>p.r+12)continue;
+      const u=clamp((d-p.r)/12,0,1);
+      y+= (p.y-y)*(1-u*u*(3-2*u));
+    }
+    return y;
+  }
+  const clear=(x,z)=>(cells.get(key(x,z))||empty).some(p=>(x-p.x)**2+(z-p.z)**2<p.r*p.r);
+  HW.height=land;
+  const obstacles=[], walls=[];
+  let owner=null;
+  const emit=(x,z,r)=>(owner?owner.solids:obstacles).push({x,z,r});
   const unit = [1, 1, 1],
     yAxis = new V(0, 1, 0);
   class Batch {
@@ -113,7 +130,7 @@ HW.buildForest = function () {
       ])
         this.quad(...side.map((i) => pts[i]), c, 0, 0, Math.max(d, w) * 0.5, h * 0.5);
     }
-    mesh(shadows = false, range = 0) {
+    mesh(shadows = false) {
       if (!this.i.length) return;
       const geom = new T.BufferGeometry();
       for (const [k, v, n] of [
@@ -128,60 +145,21 @@ HW.buildForest = function () {
       if (shadows) mesh.layers.enable(1);
       mesh.matrixAutoUpdate = false;
       scene.add(mesh);
-      if (range) {
-        geom.computeBoundingSphere();
-        chunks.push({ mesh, range, center: geom.boundingSphere.center });
-      }
+      if(owner) owner.meshes.push(mesh);
+
       this.p = this.i = this.u = this.c = null;
       return mesh;
     }
   }
-  // Catchments on either side of the valley roll into a continuous trail.
-  // Tile the ground so the camera can cull terrain behind it.
-  const tileSize = 48;
-  const groundSeed = seed;
-  for (let i = -4; i < 4; i++)
-    for (let j = -4; j < 4; j++) {
-      const terrain = new T.PlaneGeometry(tileSize, tileSize, 60, 60);
-      terrain.rotateX(-pi / 2);
-      terrain.translate((i + 0.5) * tileSize, 0, (j + 0.5) * tileSize);
-      const pts = terrain.attributes.position,
-        cl = [];
-      for (let i = 0; i < pts.count; i++) {
-        const x = pts.getX(i),
-          z = pts.getZ(i),
-          d = gap(x, z);
-        pts.setY(i, land(x, z));
-        cl.push(
-          clamp((2.41 + 0.37 * cos(z * 1.27) - d) * 0.76, 0, 1),
-          rnd(0.76, 1),
-          0.63 + 0.34 * sin(z * 1.8 + x * 0.81),
-        );
-      }
-      terrain.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
-      const earth = new T.Mesh(terrain, surface('GROUND'));
-      scene.add(earth);
-      terrain.computeBoundingSphere();
-      chunks.push({ mesh: earth, range: 175, center: terrain.boundingSphere.center });
-    }
-  // Retain the same tree and item placement regardless of terrain tiling.
-  seed = groundSeed;
-  for (let i = 0; i < 481 * 481; i++) rand();
-  const forestCells = new Map();
-  const bark = new Batch('BARK'),
-    stone = new Batch('ROCK'),
-    props = new Batch('PLAIN');
+  const bark = new Batch('BARK'), stone=new Batch('ROCK'), props=new Batch('PLAIN');
   const treeUV = [
     [7, 222, 380],
     [390, 578, 758],
     [770, 956, 1114],
     [1120, 1335, 1530],
   ];
-  const trees = [];
-  function tree(x, z, h, type, full) {
-    const key = Math.floor(x / 36) + ',' + Math.floor(z / 36);
-    if (!forestCells.has(key)) forestCells.set(key, { pineBatch: new Batch('PINE'), bark: new Batch('BARK') });
-    const { pineBatch, bark } = forestCells.get(key);
+  function tree(x,z,h,type,full) {
+    const { pineBatch, bark } = owner;
     const y = land(x, z) - 0.3,
       r = h * rnd(0.014, 0.022);
     const a = rnd(0, pi),
@@ -192,11 +170,12 @@ HW.buildForest = function () {
     const base = new V(x, y, z);
     const top = new V(x + lean, y + h, z + lean * 0.42);
     const shade = rnd(0.75, 1.27);
-    for (let k = 0; k < 2; k++) {
+    const kind=zone(x,z), burnt=kind===3 || kind===6 && rand()<.55;
+    for (let k = 0; k < (burnt?0:2); k++) {
       const angle = a + k * pi * 0.5;
       const ax = new V(cos(angle), 0, sin(angle)).multiplyScalar(scale);
       const foot = base.clone().lerp(top, crownBottom / h);
-      const tint = [0.117 * shade, 0.18 * shade, 0.153 * shade];
+      const tint = kind===8?[.31*shade,.4*shade,.36*shade]:[.117*shade,.18*shade,.153*shade];
       pineBatch.quad(
         foot.clone().addScaledVector(ax, left - center),
         foot.clone().addScaledVector(ax, right - center),
@@ -209,10 +188,10 @@ HW.buildForest = function () {
         0.992,
       );
     }
-    if (!full) return;
-    trees.push({ x, z, r, h });
-    emit(x, z, r * 0.91);
-    bark.tube(base, base.clone().lerp(top, 0.74), r, 0.36 * r, unit, 7);
+    emit(x,z,r*.91);
+    const tint=burnt?[.26,.22,.19]:kind===8?[2.1,2.05,2.15]:unit;
+    bark.tube(base,base.clone().lerp(top,burnt?.96:.74),r,(burnt?.13:.36)*r,tint,6);
+    if(!full && !burnt)return;
     for (let i = 0; i < 3; i++) {
       const ang = a + i * 2.09;
       bark.tube(
@@ -224,11 +203,11 @@ HW.buildForest = function () {
         4,
       );
     }
-    for (let i = 0; i < 5; i++) {
-      const start = base.clone().lerp(top, rnd(0.13, 0.41));
+    for (let i = 0; i < (burnt?7:4); i++) {
+      const start = base.clone().lerp(top, burnt?rnd(.32,.9):rnd(.13,.41));
       const ang = a + i * 2.4;
       const l = rnd(0.36, 1.95);
-      const mid = start.clone().add(new V(cos(ang) * l, -rnd(0.1, 0.62), sin(ang) * l));
+      const mid = start.clone().add(new V(cos(ang) * l, burnt?rnd(.15,1.4):-rnd(.1,.62), sin(ang) * l));
       bark.tube(start, mid, r * 0.21, 0.021, unit, 4);
       if (i % 2 === 0)
         bark.tube(
@@ -256,45 +235,10 @@ HW.buildForest = function () {
     [-4, 5, 18, 3],
     [6, 6, 21, 1],
   ];
-  sentinels.forEach((t) => tree(...t, true));
-  for (let i = 0; i < 3250; i++) {
-    const x = rnd(-165, 165),
-      z = rnd(-165, 165),
-      d = hyp(x, z);
-    if (clear(x, z) || d < 8 || gap(x, z) < rnd(2.65, 4.8)) continue;
-    // Keep a long sightline across the valley towards the transmitter mast.
-    const f = x / (4 - z);
-    let h = rnd(10.5, 25);
-    if (z < 0 && z > -85 && f > -0.23 && f < 0.5) {
-      if (z > -27) continue;
-      const limit = (4 - z) * (0.258 + 0.048 * sin(0.51 * x)) - land(x, z);
-      h = Math.min(h, limit);
-      if (h < 5.5 || rand() < 0.4) continue;
-    }
-    if (z < -85 && Math.abs(f - 0.22) < 0.34) h *= 0.62;
-    if (trees.some((t) => Math.abs(x - t.x) < 2 && hyp(x - t.x, z - t.z) < 2.3)) continue;
-    tree(x, z, h, Math.floor(rand() * 4), Math.max(Math.abs(x), Math.abs(z)) < 125);
-  }
-  for (let k = 0; k < 700; k++) {
-    const side = k % 4,
-      d = rnd(123, 169),
-      u = rnd(-150, 150);
-    tree(
-      side < 2 ? d * (side ? 1 : -1) : u,
-      side < 2 ? u : d * (side === 2 ? 1 : -1),
-      rnd(10, 23),
-      Math.floor(rand() * 4),
-      false,
-    );
-  }
-  for (const { pineBatch, bark } of forestCells.values()) {
-    // Trunks and roots at extreme distances disappear into the low mist.
-    bark.mesh(true, 127);
-    pineBatch.mesh(false, 209);
-  }
-  forestCells.clear();
+  const baseStone=stone;
   const ico = new T.IcosahedronGeometry(1, 0).attributes.position;
   function rock(x, z, s, solid) {
+    const stone = owner?.stone || baseStone;
     const y = land(x, z),
       h = s * rnd(0.48, 0.94),
       t = rnd(0.4, 1);
@@ -309,14 +253,6 @@ HW.buildForest = function () {
       stone.i.push(idx + i);
     }
     if (solid) emit(x, z, 0.8 * s);
-  }
-  for (let i = 0; i < 520; i++) {
-    const x = rnd(-122, 122),
-      z = rnd(-122, 122);
-    if (clear(x, z) || gap(x, z) < 2 || hyp(x, z) < 7) continue;
-    const r = rnd(0.21, 1.67);
-    rock(x, z, r, r > 0.7);
-    if (i % 3 === 0) rock(x + r, z - 0.15, r * 0.57, false);
   }
   for (const r of [
     [-2.25, 1.27, 0.67],
@@ -333,7 +269,9 @@ HW.buildForest = function () {
       x = path(z) + rnd(-2.9, 2.9);
     rock(x, z, rnd(0.02, 0.1) * (hyp(x, z) < 0.69 ? 0 : 1), false);
   }
+  const baseBark=bark;
   function fallen(x, z, len, angle, r) {
+    const bark=owner?.bark||baseBark;
     const a = new V(x, land(x, z) + r * 0.7, z);
     const b = new V(x + cos(angle) * len, 0, z + sin(angle) * len);
     b.y = land(b.x, b.z) + r * 0.64;
@@ -343,7 +281,7 @@ HW.buildForest = function () {
       const tip = p.clone().add(new V(rnd(-0.55, 0.55), rnd(0.24, 0.84), rnd(-0.6, 0.6)));
       bark.tube(p, tip, r * 0.32, 0.011, unit, 5);
     }
-    for (const p of [a, b])
+    if(!owner)for (const p of [a, b])
       props.tube(
         p,
         p.clone().addScaledVector(b.clone().sub(a).normalize(), p === a ? -0.05 : 0.05),
@@ -355,12 +293,6 @@ HW.buildForest = function () {
   }
   fallen(-4.1, -0.5, 3.05, -0.38, 0.25);
   fallen(4.45, -2.22, 3.45, 0.97, 0.19);
-  for (let i = 0; i < 105; i++) {
-    const x = rnd(-112, 112),
-      z = rnd(-112, 112);
-    if (clear(x, z) || gap(x, z) < 6 || hyp(x, z) < 10) continue;
-    fallen(x, z, rnd(2, 6), rnd(0, 6.28), rnd(0.11, 0.3));
-  }
   // Broken up by cell, so distant understory can be culled as one batch.
   function tuft(batch, x, z, s, fern) {
     const y = land(x, z) - 0.045;
@@ -406,17 +338,103 @@ HW.buildForest = function () {
       }
     }
   }
-  for (let i = -5; i < 5; i++)
-    for (let j = -5; j < 5; j++) {
-      const tufts = new Batch('HERB');
-      for (let k = 0; k < 226; k++) {
-        const x = (i + rand()) * 25,
-          z = (j + rand()) * 25;
-        if (gap(x, z) < 1.75 || clear(x, z)) continue;
-        tuft(tufts, x, z, rnd(0.16, 0.6), k % 36 === 0);
-      }
-      tufts.mesh(false, 54);
+  // Build the nearest tiles first. Each owns its geometry and collision data.
+  const tiles=new Map();
+  function generate(i,j){
+    const k=i*1000+j;
+    seed=(Math.imul(i,73856093)^Math.imul(j,19349663)^140559)>>>0;
+    const tile=owner={i,j,meshes:[],solids:[],pineBatch:new Batch('PINE'),bark:new Batch('BARK'),stone:new Batch('ROCK')};
+    tiles.set(k,tile);
+    const terrain=new T.PlaneGeometry(48,48,40,40);
+    terrain.rotateX(-pi/2);
+    terrain.translate((i+.5)*48,0,(j+.5)*48);
+    const pts=terrain.attributes.position, cl=[];
+    for(let n=0;n<pts.count;n++){
+      const x=pts.getX(n), z=pts.getZ(n), d=gap(x,z);
+      pts.setY(n,land(x,z));
+      cl.push(clamp((2.55+.33*cos(z*1.27)-d)*.8,0,1),rnd(.76,1),.63+.34*sin(z*1.8+x*.81));
     }
+    terrain.setAttribute('color',new T.Float32BufferAttribute(cl,3));
+    const earth=new T.Mesh(terrain,surface('GROUND'));
+    scene.add(earth); tile.meshes.push(earth);
+    for(const t of sentinels)if(key(t[0],t[1])===k)tree(...t,true);
+    const area=zone(i*48+24,j*48+24);
+    const density=[62,42,49,53,70,51,36,72,89][area];
+    for(let n=0;n<density;n++){
+      const x=(i+rand())*48,z=(j+rand())*48;
+      if(clear(x,z)||x*x+z*z<64||gap(x,z)<rnd(2.65,4.6))continue;
+      let h=rnd(10.5,26);
+      if(area===3)h*=.75;
+      if(area===8)h*=1.24;
+      if(z<0&&z>-86&&x/(4-z)>-.23&&x/(4-z)<.51){
+        h=Math.min(h,(4-z)*(.25+.042*sin(.51*x))-land(x,z));
+        if(z>-28||h<5.5||rand()<.44)continue;
+      }
+      if(tile.solids.some(t=>(t.x-x)**2+(t.z-z)**2<5.4))continue;
+      tree(x,z,h,Math.floor(rand()*4),rand()<.34);
+    }
+    for(let n=0;n<(area===6?55:17);n++){
+      const x=(i+rand())*48,z=(j+rand())*48;
+      if(clear(x,z)||gap(x,z)<3||x*x+z*z<80)continue;
+      const r=rnd(.19,area===6?2.6:1.58);
+      rock(x,z,r,r>.63);
+      if(n<3&&gap(x,z)>6)fallen(x,z,rnd(2,5),rnd(0,6.28),rnd(.11,.3));
+    }
+    tile.trunks=tile.bark.mesh(true); tile.pineBatch.mesh(); tile.rocks=tile.stone.mesh(true);
+    owner=null;
+  }
+  function undergrowth(tile){
+    const {i,j}=tile;
+    seed=(Math.imul(i,57121)^Math.imul(j,241167)^8965)>>>0;
+    owner=tile;
+    const grass=new Batch('HERB');
+    for(let n=0;n<670;n++){
+      const x=(i+rand())*48,z=(j+rand())*48;
+      if(gap(x,z)<1.65||clear(x,z))continue;
+      tuft(grass,x,z,rnd(.15,.63),n%35===0);
+    }
+    tile.grass=grass.mesh()||true;
+    owner=null;
+  }
+  function stream(pos,detail,instant=false){
+    if(pos.x>800)return;
+    const a=Math.floor(pos.x/48), b=Math.floor(pos.z/48);
+    const radius=detail<.8?3:4;
+    for(const [k,tile] of tiles){
+      const d=Math.max(Math.abs(tile.i-a),Math.abs(tile.j-b));
+      if(d>radius){
+        for(const m of tile.meshes){scene.remove(m);m.geometry.dispose()}
+        tiles.delete(k);
+      }else {
+        if(tile.grass?.isMesh)tile.grass.visible=d<=1;
+        if(tile.trunks)tile.trunks.visible=d<=(detail<.8?2:3);
+        if(tile.rocks)tile.rocks.visible=d<=2;
+      }
+    }
+    let budget=instant?100:1;
+    for(let d=0;d<=radius;d++)for(let i=a-d;i<=a+d;i++)for(let j=b-d;j<=b+d;j++){
+      if(Math.max(Math.abs(i-a),Math.abs(j-b))!==d)continue;
+      const k=i*1000+j;
+      if(!tiles.has(k)){
+        if(budget<=0&&d>1)return;
+        generate(i,j);
+        budget--;
+      }
+      const tile=tiles.get(k);
+      if(d<=1&&!tile.grass)undergrowth(tile);
+    }
+  }
+  function blocked(x,z,r=.31){
+    for(const b of walls)if(Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r)return true;
+    for(const t of obstacles)if((x-t.x)**2+(z-t.z)**2<(r+t.r)**2)return true;
+    for(let i=Math.floor((x-3)/48);i<=Math.floor((x+3)/48);i++)
+      for(let j=Math.floor((z-3)/48);j<=Math.floor((z+3)/48);j++){
+        const tile=tiles.get(i*1000+j);
+        if(tile)for(const t of tile.solids)if((x-t.x)**2+(z-t.z)**2<(r+t.r)**2)return true;
+      }
+    return false;
+  }
+  stream({x:0,z:0},1,true);
   const verge = new Batch('HERB');
   for (let i = 0; i < 1820; i++) {
     const z = rnd(-91, 49);
@@ -500,6 +518,7 @@ HW.buildForest = function () {
   const porch = p(0, 2.79, 3.37);
   props.cube(porch.x, porch.y, porch.z, 0.36, 0.28, 0.32, [0.96, 0.82, 0.37]);
   for (const [x, z] of camps) {
+    walls.push({x:x-2,z,w:1.52,d:1.84});
     const y = land(x, z),
       point = (a, b, c) => new V(x + a, y + b, z + c);
     for (const d of [-1, 1]) {
@@ -518,6 +537,8 @@ HW.buildForest = function () {
     bark.cube(x + 4, y + 1.53, z - 2, 1.52, 0.54, 0.11);
     fallen(x + 3, z + 2, 3, pi * 0.82, 0.205);
   }
+  walls.push({x:20,z:-66,w:4,d:3.1});
+  const effects=HW.buildSites({Batch,land,walls,rock});
   bark.mesh(true);
   stone.mesh(true);
   props.mesh(true);
@@ -545,10 +566,8 @@ HW.buildForest = function () {
     birds.push(bird);
   }
   function animate(time, player, detail) {
-    for (const { mesh, range, center } of chunks) {
-      const limit = range * detail;
-      mesh.visible = Math.abs(center.x - player.x) < limit && Math.abs(center.z - player.z) < limit;
-    }
+    stream(player,detail);
+    effects(time,player,detail);
     moths.position.set(0.36 * sin(time), 0.26 * sin(time * 1.4), 0.21 * cos(time));
     for (let i = 0; i < birds.length; i++) {
       const a = time * 0.057 + i * 35;
@@ -556,5 +575,5 @@ HW.buildForest = function () {
       birds[i].rotation.set(0, -a, 0.15 * sin(i + time * 3.5));
     }
   }
-  return { obstacles, station, beacon, porch, radios, animate, trees };
+  return { blocked, station, beacon, porch, radios, animate, stream };
 };

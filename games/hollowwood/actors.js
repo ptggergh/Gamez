@@ -153,20 +153,20 @@ HW.makeActors = function (world) {
     return { x, z, group: radio, signal, found: false };
   });
 
-  const watcher = new THREE.Group(),
-    watchMat = new THREE.MeshBasicMaterial({ color: 0x020303 });
-  const watchBody = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 2.8, 6), watchMat);
-  watchBody.position.y = 1.6;
-  watcher.add(watchBody);
-  const watchHead = new THREE.Mesh(new THREE.SphereGeometry(0.27, 7, 6), watchMat);
-  watchHead.position.y = 3.2;
-  watcher.add(watchHead);
-  const watchEyes = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.04), cloth(0.65, 0.58, 0.49, true));
-  watchEyes.position.set(0, 3.22, 0.26);
-  watcher.add(watchEyes);
-  watcher.visible = false;
+  // The silhouette carries the same pack as the player.
+  const watcher = explorer.clone();
+  const shadow=cloth(.013,.017,.019);
+  watcher.traverse(o=>{if(o.isMesh)o.material=shadow});
+  watcher.scale.set(.88,1.46,.9);
+  watcher.visible=false;
   scene.add(watcher);
-
+  const doubles=[];
+  for(let i=0;i<12;i++){
+    const double=explorer.clone();
+    double.visible=false;
+    scene.add(double);
+    doubles.push(double);
+  }
   const monster = new THREE.Group();
   const skin = cloth(0.053, 0.068, 0.059),
     bone = cloth(0.41, 0.4, 0.32),
@@ -200,6 +200,7 @@ HW.makeActors = function (world) {
     limb([side * 0.62, 6.75, 0], [side * 0.9, 7.5, 0], 0.06, 0.015, bone);
     limb([side * 0.49, 6.38, 0], [side * 1.05, 6.8, 0], 0.055, 0.014, bone);
   }
+  limb([0,4.22,0],[0,5.27,.1],.23,.1);
   const skull = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 10), bone);
   skull.position.set(0, 5.48, 0.15);
   skull.scale.set(0.77, 1.2, 0.85);
@@ -223,5 +224,6 @@ HW.makeActors = function (world) {
   });
   scene.add(monster);
 
-  return { pose, radios, monster, watcher };
+  monster.visible=false;
+  return { pose, radios, monster, watcher, doubles };
 };

@@ -255,9 +255,9 @@ const games = [
     name: 'Hollowwood',
     genre: 'Survival',
     type: 'Horror',
-    desc: 'Find six lost radio transmitters in a haunted forest before something finds you.',
-    keywords: '3d first-person horror',
-    url: 'games/hollowwood/',
+    desc: 'Trace a call from your missing sister across nine haunted zones. Three endings await.',
+    keywords: '3d first-person horror open world mystery survival the second voice',
+    url: 'games/hollowwood/?v=secondvoice',
     cover: 21,
   },
   {

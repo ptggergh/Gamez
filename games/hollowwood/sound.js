@@ -137,5 +137,29 @@ HW.makeAudio = function () {
     beat = nextTick = lastStep = 0;
     branch = 13;
   }
-  return { set, tick, click, found, reset };
+  function echo(side=1,type=0){
+    if(type===0){
+      for(let j=0;j<3;j++){
+        note(149-j*14,48,.39,.108,.33*j,side);
+        note(1480,97,.48,.22,.33*j,side,true);
+      }
+      note(1270,380,1.84,.16,.82,-side,true);
+    }else if(type===1){
+      note(88,27,3,.17);
+      note(164,40,3.7,.09,.02,side);
+      note(2600,160,2.7,.21,.14,-side,true);
+    }else{
+      note(510,517,.68,.053);
+      note(611,605,.62,.049);
+      note(510,517,.66,.048,.85);
+      note(611,605,.66,.054,.85);
+    }
+  }
+  function bell(i){
+    for(const [ratio,gain] of [[1,.14],[2,.04],[2.48,.035],[3,.03]]){
+      const f=[261.63,329.63,392][i]*ratio;
+      note(f,f*.995,2.4,gain,0,(i-1)*.4);
+    }
+  }
+  return { set, tick, click, found, reset, echo, bell };
 };

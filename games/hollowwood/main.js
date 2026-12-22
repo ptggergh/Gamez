@@ -13,7 +13,7 @@
   const render = await HW.makeRenderer(),
     world = HW.buildForest(),
     { height } = HW;
-  const { radios, pose, monster, watcher } = HW.makeActors(world),
+  const { radios, pose, monster, watcher, doubles } = HW.makeActors(world),
     sound = HW.makeAudio();
   const canvas = render.canvas,
     keys = new Set(),
@@ -39,13 +39,7 @@
     duck = 0,
     gait = 0,
     walk = 0;
-  let collected = 0,
-    threat = 0,
-    alert = 0,
-    watchAt = 23,
-    hideAt = 0,
-    warpAt = 14,
-    tipUntil = 0;
+  let threat=0, watchAt=6, hideAt=0, tipUntil=0;
   let drag = null,
     stickID = null,
     stickX = 0,
@@ -57,9 +51,7 @@
     frames = 0,
     last = 0,
     menuAngle = 0.175;
-  let nearest = null,
-    range = Infinity,
-    pan = 0;
+  let range=Infinity, pan=0;
   try {
     soundOn = localStorage.getItem('hw.sound') !== 'off';
     const saved = localStorage.getItem('hw.quality');
@@ -110,6 +102,7 @@
     $('light').setAttribute('aria-pressed', lightOn);
   }
   function toggleCamera() {
+    if (state.room) return;
     first = !first;
     notify(first ? 'First person' : 'Over the shoulder', 1.2);
   }
@@ -122,32 +115,164 @@
     $('stick').firstChild.style.transform = '';
     if (document.pointerLockElement === canvas) document.exitPointerLock();
   }
-  function pause() {
-    if (!active) return;
-    active = false;
-    release();
-    sound.set(false);
-    panel.hidden = false;
-    hud.hidden = true;
-    play.textContent = 'Resume';
-    document.querySelector('.radioTag').textContent = 'PAUSED   /   ' + $('clock').textContent;
-    $('story').textContent =
-      collected < 6
-        ? collected + ' of 6 transmitters recovered. Follow the receiver pulses.'
-        : 'Follow the red beacon back to the ranger station.';
+  const {sites,posts,zone,regions}=HW;
+  const showMap=HW.makeMap();
+  const saveKey='hw.secondVoice.v1';
+  const opening={title:'Missed call · 02:13 AM',copy:'“Alex? It’s June. The porch light is on. Follow the tower. Please hurry.”\n\nBehind her voice is a second one. Yours.'};
+  const tapes=[
+    ['Bell Hollow · 1996','“Remember our knock? High, low, middle. You did it against the pipe. They said it was the metal cooling. I hit it back with a wrench. You answered.”'],
+    ['Blackwater · 1996','“The flood reached the quarry at 2:13. I kept the pumps running for six days. On the seventh I heard your voice from the lake. You were counting my footsteps.”'],
+    ['Camp Alder · 1996','“They took your clothes out of the tent. I kept the jacket. Every October I find it on the porch, soaked through. Alex, why do you always come back the same age?”'],
+    ['Cache I · Trail boots','Your sprint lasts longer. A hand-written label is sewn inside the tongue.\n\n“Alex, pair 41. Always starts at the trailhead. Always thinks I’m the one who’s missing.”'],
+    ['Cache II · Long-life cell','Your flashlight burns brighter. Use the depot radio again to run the Night Mail trail. Someone scratched a warning into the battery.\n\n“The forest can only repeat what it hears. Leave it a recording of silence.”'],
+    ['Cache III · Field compass','The compass warns you earlier when the woods go quiet. Under the glass is a tiny picture of an old woman in your sister’s jacket.\n\nOn the back, in June’s writing, “I grew up. You can too.”']
+  ];
+  const endings=[
+    ['Redial','The phone rings in the ranger station. You pick up. From the trail, a familiar voice asks where you are. This time you know exactly what to say.'],
+    ['Dead air','The rain stops. June closes the file on the brother she lost in the flood. For the first time in thirty years there is only one set of footprints on the porch.'],
+    ['Morning shift','At sunrise June finds two mugs on the porch. She asks what you want for breakfast. For the first time in your life you answer a question nobody has asked before.']
+  ];
+  function blank(){
+    return {done:[],visited:[],tags:[],log:[opening],room:'',mine:0,anchor:8,clock:0,x:0,z:0,yaw:0,light:true,first:false,seen:[]};
   }
-  function finish(win, dawn = false) {
-    pause();
-    ended = true;
-    document.querySelector('.radioTag').textContent = win ? 'SIGNAL RESTORED' : 'SIGNAL LOST';
-    document.querySelector('h1').textContent = win ? 'You escaped' : dawn ? 'Daybreak' : 'Taken';
-    $('story').textContent = win
-      ? 'All six transmitters are back at the station. The forest falls silent.'
-      : dawn
-        ? 'The last transmission faded at dawn.'
-        : 'You recovered ' + collected + ' of 6 transmitters. Next time, go quiet when you hear the heartbeat.';
-    play.textContent = 'Play again';
+  let state=blank(),hasSave=false,loaded=false;
+  try{
+    const data=JSON.parse(localStorage.getItem(saveKey));
+    if(data&&['','cabin','mine'].includes(data.room)&&Number.isFinite(data.x)&&Number.isFinite(data.z)
+       &&['tags','log','visited','done','seen'].every(k=>Array.isArray(data[k]))){
+      state=data;hasSave=true;
+    }
+  }catch{}
+  const done=i=>state.done.includes(i);
+  const count=(a,b)=>state.done.filter(i=>i>=a&&i<=b).length;
+  const mark=i=>{if(!done(i))state.done.push(i)};
+  let pin=null,focus=null,goal=null,signal=null,roomTask='',challenge=null,grid=null,film=null,relay=null;
+  const relayRoute=[posts[5],posts[0],posts[14],sites[3]];
+  let currentRegion=-1,zoneUntil=0,nextSave=0,warning=0,quiet=0,hushAt=85,stopped=0,echoAt=7;
+  let hauntOrigin=0,watchSide=1,watchStart=0,silhouette=null,walked=0;
+  const targetLight=new V();
+  function save(){
+    if(!loaded||film)return;
+    Object.assign(state,{x:pos.x,z:pos.z,yaw,light:lightOn,first,clock});
+    try{localStorage.setItem(saveKey,JSON.stringify(state));hasSave=true}
+    catch{$('notice').textContent='Storage unavailable. Progress lasts for this tab only.'}
+    $('fresh').hidden=false;
+    nextSave=clock+8;
   }
+  function sync(){
+    HW.liftGates(state.mine);
+    for(let i=0;i<radios.length;i++)radios[i].group.visible=!done(i);
+    for(const p of posts)p.gem.visible=!state.tags.includes(p.id);
+    $('light').setAttribute('aria-pressed',lightOn);
+    $('cam').hidden=!!state.room;
+    $('mapBtn').textContent=state.room?'Log':'Map';
+    $('hint').textContent=state.room?'J  Tapes   ·   E  Use   ·   F  Light   ·   Esc  Pause':'M  Map   ·   F  Light   ·   E  Use   ·   C  View   ·   Esc  Pause';
+  }
+  function hideWatcher(){
+    if(silhouette)silhouette.visible=false;
+    silhouette=null;monster.visible=watcher.visible=false;
+  }
+  function fade(){
+    $('blink').animate([{opacity:1},{opacity:0}],{duration:850,easing:'ease-out'});
+  }
+  function teleport(x,z,room='',angle=0){
+    state.room=room;
+    pos.set(x,height(x,z),z);
+    yaw=angle;pitch=room?-.045:.015;
+    stamina=100;exhausted=false;
+    duck=walk=warning=threat=quiet=0;
+    relay=grid=challenge=pin=null;
+    hideWatcher();currentRegion=-1;watchAt=clock+6;hushAt=clock+65;echoAt=clock+5;
+    $('danger').textContent='';$('zone').style.opacity=0;$('event').style.opacity=0;
+    world.stream(pos,scale<.56?.72:1,true);
+    sync();scan();save();fade();
+  }
+  function arrive(s){
+    state.anchor=s.id;
+    teleport(s.x,s.z+(s.id===8?1:3));
+    sound.click();
+  }
+  function pause(){
+    if(!active)return;
+    stopPlay();
+    save();
+    panel.hidden=false;
+    play.textContent='Resume';
+    document.querySelector('.radioTag').textContent='PAUSED   /   '+$('clock').textContent;
+    $('story').textContent=film?'The last transmission is still playing.':objective()+'  ·  '+$('task').textContent;
+    $('fresh').hidden=!!film;
+  }
+  function stopPlay(){
+    active=false;release();sound.set(false);hud.hidden=true;$('cinema').hidden=true;
+  }
+  function resume(){
+    if(active)return;
+    panel.hidden=true;hud.hidden=!!film;$('cinema').hidden=!film;
+    active=true;started=true;last=performance.now();sound.set(soundOn);
+    if(!touch)lock();
+  }
+  function record(title,copy){
+    if(!state.log.some(e=>e.title===title))state.log.push({title,copy});
+    save();
+  }
+  // One input owner at a time. Closing an overlay restores the previous camera.
+  function openTape(source,title,copy,options,escape=resume){
+    stopPlay();
+    $('source').textContent=source;$('title').textContent=title;$('copy').textContent=copy;
+    $('deck')?.remove();$('dial')?.remove();
+    const choices=$('choices'),tape=$('tape');
+    choices.replaceChildren();
+    for(const [label,action] of options){
+      const b=document.createElement('button');
+      b.textContent=label;
+      b.onclick=()=>{tape.close();action()};
+      choices.append(b);
+    }
+    tape.oncancel=e=>{e.preventDefault();tape.close();escape()};
+    tape.showModal();
+  }
+  function transmission(title,copy,next=resume,label='Continue'){
+    record(title,copy);
+    openTape('FIELD RECORDER   /   '+String(state.log.length).padStart(2,'0'),title,copy,[[label,next]],next);
+  }
+  function openBook(log){
+    if(!active||film)return;
+    if(relay){
+      openTape('NORTH CUT   /   NIGHT MAIL','Leave the run?','Your best finish time and equipment will stay with you.',[
+        ['Keep running',resume],['End run',()=>{relay=null;scan();resume()}]]);
+      return;
+    }
+    if(warning||challenge||grid){notify('Finish the encounter first');return}
+    stopPlay();save();
+    const close=()=>{$('book').close();resume()};
+    $('closeBook').onclick=close;
+    $('book').oncancel=e=>{e.preventDefault();close()};
+    showMap({state,inside:!!state.room,pos:state.room?sites[state.room==='mine'?7:8]:pos,yaw,goal:state.room?(state.room==='mine'?7:8):goal?.id,pin,log:log||!!state.room,
+      objective:objective(),track:id=>{if(!state.room){pin=id;scan()}close()},
+      travel:s=>{if(!state.room)arrive(s);close()}});
+  }
+  function setupRun(){
+    loaded=true;ended=false;
+    clock=state.clock;time=clock;first=state.first;lightOn=state.light;
+    gait=walked=tipUntil=0;film=null;
+    for(const d of doubles)d.visible=false;
+    sound.reset();teleport(state.x,state.z,state.room,state.yaw);
+    document.querySelector('h1').textContent='Hollowwood';
+    resume();
+    if(!clock){notify('JUNE   /   “Alex? The porch light is on. Follow the tower.”',6);sound.echo(0,2)}
+  }
+  function startOver(){
+    state=blank();loaded=false;setupRun();
+  }
+  $('fresh').onclick=()=>{
+    openTape('NEW RECORDING','Start over?','This replaces your saved journey in this browser.',[
+      ['Keep save',()=>{}],['New story',startOver]],()=>{});
+  };
+  play.onclick=()=>{
+    if(ended){state.room='mine';state.mine=2;state.x=1450;state.z=-52;state.yaw=0;setupRun()}
+    else if(loaded)resume();
+    else setupRun();
+  };
   let mouseReadyAt = 0;
   function lock() {
     if (!canvas.requestPointerLock || document.pointerLockElement) return;
@@ -156,44 +281,10 @@
       canvas.requestPointerLock()?.catch(() => {});
     } catch {}
   }
-  play.onclick = () => {
-    if (ended) {
-      ended = false;
-      lightOn = true;
-      exhausted = false;
-      pos.set(0, height(0, 0), 0);
-      yaw = 0;
-      pitch = 0.015;
-      stamina = 100;
-      time = clock = duck = gait = walk = collected = threat = alert = hideAt = tipUntil = 0;
-      menuAngle = 0;
-      watchAt = 23;
-      warpAt = 14;
-      watcher.visible = false;
-      monster.position.set(-80, height(-80, -80), -80);
-      for (const r of radios) {
-        r.found = false;
-        r.group.visible = true;
-      }
-      document.querySelector('h1').textContent = 'Hollowwood';
-      $('objective').textContent = '0 / 6  TRANSMITTERS';
-      $('take').textContent = 'Take';
-      $('light').setAttribute('aria-pressed', 'true');
-      $('event').textContent = '';
-      sound.reset();
-      scan();
-    }
-    if (active) return;
-    panel.hidden = true;
-    hud.hidden = false;
-    active = true;
-    started = true;
-    last = performance.now();
-    sound.set(soundOn);
-    if (!touch) lock();
-  };
   document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement) pause();
+    if (!document.pointerLockElement) {
+      if(active)pause();
+    }
     else if (!active) document.exitPointerLock();
     else mouseReadyAt = performance.now() + 75;
   });
@@ -210,7 +301,7 @@
   }
   document.addEventListener('mousemove', (e) => {
     // A browser may send its cursor recentering as a large movement on lock.
-    if (!active || document.pointerLockElement !== canvas || performance.now() < mouseReadyAt) return;
+    if (!active || film || document.pointerLockElement !== canvas || performance.now() < mouseReadyAt) return;
     if (
       Math.abs(e.movementX) > Math.max(250, innerWidth * 0.65) ||
       Math.abs(e.movementY) > Math.max(200, innerHeight * 0.6)
@@ -268,7 +359,7 @@
   function touchAction(id, action) {
     const button = $(id);
     button.onpointerup = (e) => {
-      if (active && e.button === 0) action();
+      if (active && !film && e.button === 0) action();
     };
     button.onclick = (e) => {
       if (active && e.detail === 0) action();
@@ -280,15 +371,19 @@
   });
   touchAction('pause', pause);
   touchAction('light', toggleLight);
+  touchAction('mapBtn',()=>openBook(false));
   touchAction('take', interact);
   touchAction('cam', toggleCamera);
   $('light').setAttribute('aria-pressed', 'true');
   window.addEventListener('keydown', (e) => {
+    if($('book').open && !e.repeat && ['KeyJ','KeyM'].includes(e.code)){$('closeBook').click();return}
     if (!active || e.target.matches?.('input,textarea,select')) return;
     if (e.code === 'Escape') {
       pause();
       return;
     }
+    if (film) return;
+    if (!e.repeat && (e.code==='KeyM'||e.code==='KeyJ')){openBook(e.code==='KeyJ');return}
     if (/^(Key[WASDFECX]|Arrow|Control|Shift)/.test(e.code)) e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;
@@ -297,74 +392,213 @@
     if (e.code === 'KeyE') interact();
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
-  function distance(p) {
-    return hypot(p.x - pos.x, p.z - pos.z);
+  function distance(p){return hypot(p.x-pos.x,p.z-pos.z)}
+  function objective(){
+    if(state.room==='cabin')return done(8)?'Return to the porch':'Play the dispatch tape';
+    if(state.room==='mine')return ['Restore the breaker','Cross the listening gate','Play the master tape'][state.mine];
+    if(relay)return 'Night mail   ·   '+relay.stage+' / 4';
+    if(!done(8))return 'Reach the ranger station';
+    if(count(0,2)<3)return 'Trace June’s call   ·   '+count(0,2)+' / 3';
+    if(!done(6))return 'Power the quarry lift';
+    return 'Descend into Silt Quarry';
   }
-  function scan() {
-    nearest = null;
-    range = Infinity;
-    for (const r of radios)
-      if (!r.found) {
-        const d = distance(r);
-        if (d < range) {
-          nearest = r;
-          range = d;
+  function target(){
+    const point=(x,z,name,id=-1)=>({x,z,name,id});
+    if(state.room==='cabin')return done(8)?point(1200,5,'Exit door'):point(1200,-3.1,'Tape deck');
+    if(state.room==='mine')return state.mine===0?point(1449.5,-19,'Breaker'):state.mine===1?
+      point(1450,-40,'Light sensor'):point(1450,-54.5,'Master tape');
+    if(relay)return relayRoute[relay.stage];
+    if(grid)return grid.stage===1?point(300,-21,'North relay'):point(316,18,'South relay');
+    if(challenge)return sites[2];
+    if(pin!==null)return pin>=20?posts[pin-20]:sites[pin];
+    if(!done(8))return sites[8];
+    if(count(0,2)<3){
+      const list=sites.slice(0,3).filter(s=>!done(s.id)).sort((a,b)=>distance(a)-distance(b));
+      if(list.includes(goal)&&distance(goal)<distance(list[0])+20)return goal;
+      return list[0];
+    }
+    return sites[done(6)?7:6];
+  }
+  function scan(){
+    goal=target();
+    range=distance(goal);
+    const dx=goal.x-pos.x,dz=goal.z-pos.z;
+    const angle=Math.atan2(dx*cos(yaw)-dz*sin(yaw),-dx*sin(yaw)-dz*cos(yaw));
+    pan=sin(angle);
+    const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(4*angle/PI)+8)%8];
+    $('range').textContent=arrow+'  '+Math.round(range)+' m   '+goal.name;
+    const strength=Math.max(1,9-Math.floor(Math.sqrt(range)*.67));
+    bars.forEach((b,i)=>b.style.opacity=i<strength?.71+.29*cos(clock*(2+strength)):.21);
+    $('objective').textContent=objective();
+    let label='';
+    focus=null;
+    if(state.room){
+      roomTask=goal.name;
+      if(range<2.9){focus=goal;label=goal.name}
+      if(state.room==='mine'&&pos.z>1){focus={id:-2};label='Return to surface'}
+      if(state.room==='cabin'&&pos.z>4){focus={id:-3};label='Exit to porch'}
+      if(state.room==='mine'&&state.mine===1)roomTask='Cross in darkness · F to switch light off';
+      if(state.room==='mine'&&state.mine===0)roomTask='Follow the rails · the breaker is on the left';
+    }else if(relay){
+      roomTask=Math.ceil(relay.start+110-clock)+' s left  ·  Run through each signal';
+    }else if(grid){
+      roomTask=goal.name+' · '+Math.ceil(grid.until-clock)+' s';
+      if(range<3.3){focus=goal;label='Throw relay'}
+    }else if(challenge){
+      roomTask='Remain within 4 m of the recorder';
+    }else{
+      roomTask=pin!==null?'Pinned · '+goal.name:goal.hint;
+      for(const s of sites){
+        if(distance(s)<10&&!state.visited.includes(s.id)){
+          state.visited.push(s.id);state.anchor=s.id;save();
+          notify('Fast travel unlocked  ·  '+s.name,2);
+        }
+        if(distance(s)<(s.id===8?3.4:3.1)&&(!done(s.id)||s.id===8||s.id===4)){
+          focus=s;label=s.id===4&&done(4)?'Night mail · Start time trial':s.id===8?'Enter ranger station':s.id<3?'Tune '+s.name:s.id<6?'Open equipment cache':s.hint;
         }
       }
-    const target = nearest || world.station;
-    if (!nearest) range = distance(target);
-    const dx = target.x - pos.x,
-      dz = target.z - pos.z;
-    const angle = Math.atan2(dx * cos(yaw) - dz * sin(yaw), -dx * sin(yaw) - dz * cos(yaw));
-    pan = sin(angle);
-    const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][(Math.round((4 * angle) / PI) + 8) % 8];
-    $('range').textContent = arrow + '  ' + Math.round(range) + ' m';
-    const strength = Math.max(1, 9 - Math.floor(range / 9));
-    const pulse = 0.7 + 0.29 * cos(clock * (2 + strength));
-    bars.forEach((b, i) => {
-      b.style.opacity = i < strength ? pulse : 0.21;
+      for(const s of posts)if(!state.tags.includes(s.id)&&distance(s)<3){
+        focus=s;label='Take survey tag';
+      }
+      if(pin!==null&&range<3){pin=null}
+      if(Math.max(Math.abs(pos.x),Math.abs(pos.z))>474)roomTask='Park boundary · turn back';
+    }
+    $('task').textContent=roomTask;
+    $('prompt').textContent=label&&!warning?(touch?'Use  ·  ':'[ E ]  ')+label:'';
+    $('take').textContent='Use';
+    signal=targetLight.set(goal.x,height(goal.x,goal.z)+1.3,goal.z);
+    if(goal.id>=0&&goal.id<6)signal=radios[goal.id].signal;
+  }
+  function recover(id){
+    mark(id);pin=null;state.anchor=id;sync();scan();save();
+    const [title,copy]=tapes[id];
+    transmission(title,copy,()=>{
+      resume();sound.found();
+      if(count(0,2)===3&&!done(6))notify('JUNE   /   “You need the switchyard. Bring the lift back up.”',5);
+      else if(id<3)notify('A voice on the other channel repeats your last breath.',4);
+      watchAt=clock+2.2;
     });
-    const action = touch ? 'Tap ' : '[ E ] ';
-    $('prompt').textContent = nearest
-      ? range < 3
-        ? action + 'Take transmitter'
-        : ''
-      : range < 6.6
-        ? action + 'Enter ranger station'
-        : '';
   }
-  function interact() {
-    if (!active) return;
+  function bellPuzzle(){
+    openTape('CHAPEL   /   CH 01','Our secret knock','A note on the receiver reads “Like we used to knock on the pipes, Alex. Start at the top, drop to the bottom, then meet me halfway.”',[
+      ['Low',()=>ring(0)],['Middle',()=>ring(1)],['High',()=>ring(2)],['Leave',resume]]);
+    let sequence=[];
+    const deck=document.createElement('div');deck.id='deck';
+    $('choices').before(deck);
+    const display=()=>{deck.innerHTML=[0,1,2].map(i=>'<span>'+(['I','II','III'][sequence[i]]||'·')+'</span>').join('')};
+    display();sound.set(soundOn);
+    Array.from($('choices').children).slice(0,3).forEach((b,i)=>b.onclick=()=>ring(i));
+    function ring(n){
+      sequence.push(n);display();sound.bell(n);
+      if(n!==[2,0,1][sequence.length-1]){
+        sequence=[];display();$('source').textContent='NO REPLY   /   TRY HIGH → LOW → MIDDLE';return;
+      }
+      if(sequence.length===3){$('tape').close();recover(0)}
+    }
+  }
+  function pumpPuzzle(){
+    let hits=0;
+    const centers=[68,28,53];
+    openTape('BLACKWATER   /   INTAKE 02','Prime the pump','Lock the needle inside the green band three times. Each good stroke holds the pressure.',[
+      ['Lock stroke',()=>{}],['Leave',resume]]);
+    const dial=document.createElement('div');dial.id='dial';dial.innerHTML='<b></b><i></i>';
+    $('choices').before(dial);
+    let v=0;
+    function dialTick(now){
+      if(!dial.isConnected||!$('tape').open)return;
+      v=50+48*sin(now*.0024);
+      dial.firstChild.style.left=centers[hits]-11+'%';dial.lastChild.style.left=v+'%';
+      requestAnimationFrame(dialTick);
+    }
+    dialTick(performance.now());sound.set(soundOn);
+    $('choices').firstChild.onclick=()=>{
+      const ok=Math.abs(v-centers[hits])<=11;
+      if(ok){
+        hits++;
+        sound.bell(hits-1);
+        if(hits<3)dial.firstChild.style.left=centers[hits]-11+'%';
+      }else sound.click();
+      $('source').textContent=(ok?'PRESSURE HOLDING':'MISSED   /   TRY AGAIN')+'   ·   '+hits+' / 3';
+      if(hits===3){$('tape').close();recover(1)}
+    };
+  }
+  function interact(){
+    if(!active||film||warning)return;
     scan();
-    if (!nearest) {
-      if (range < 6.6) finish(true);
-      else notify('Head to the red beacon');
+    if(!focus){notify(challenge?'Stay still, crouch and switch off the light':roomTask);return}
+    const id=focus.id;
+    if(id===-2){arrive(sites[7]);return}
+    if(id===-3){arrive(sites[8]);return}
+    if(state.room==='cabin'){
+      if(done(8)){arrive(sites[8]);return}
+      mark(8);sync();scan();
+      transmission('Dispatch · line 9','“Alex, I left you three recordings. The chapel, the pump house and our old tent. You can play them in any order. If the forest holds its breath, kill your light and crouch. Don’t move until it breathes out.”\n\nThe tape is dated October 17, 1996.',()=>{
+        resume();yaw=PI;notify('Leave by the green light. Open the map to choose your route.',6);
+      });
       return;
     }
-    if (range >= 3) {
-      notify('Move closer to the signal');
+    if(state.room==='mine'){
+      if(state.mine===0){
+        state.mine=1;HW.liftGates(1);scan();sound.echo(-1,1);save();
+        notify('A light sensor arms at the far end. Cross with your light off.',6);
+      }else if(state.mine===1){notify('Switch off the light and walk past the sensor')}
+      else finalChoice();
       return;
     }
-    nearest.found = true;
-    nearest.group.visible = false;
-    collected++;
-    $('objective').textContent = collected === 6 ? 'RETURN TO THE STATION' : collected + ' / 6  TRANSMITTERS';
-    $('take').textContent = collected === 6 ? 'Enter' : 'Take';
-    notify(collected === 6 ? 'Follow the red beacon' : 'Transmitter recovered', 2.1);
-    alert = 8;
-    sound.found();
-    scan();
-  }
-  function blocked(x, z) {
-    if (Math.abs(x - 20) < 4.34 && Math.abs(z + 66) < 3.43) return true;
-    for (const t of world.obstacles) {
-      const a = x - t.x;
-      if (Math.abs(a) > 2) continue;
-      const b = z - t.z,
-        r = t.r + 0.31;
-      if (a * a + b * b < r * r) return true;
+    if(grid){
+      if(grid.stage===1){grid.stage=2;sound.found();scan()}
+      else{
+        grid=null;mark(6);state.anchor=6;pin=null;scan();
+        transmission('Live line · 2026','An older woman comes through.\n\n“Alex? I’m sixty-two. I was never missing. I spent thirty years looking for you. Listen carefully. That thing between the trees is trying to get you to hang up.”\n\nA lift starts grinding under Silt Quarry.');
+      }
+      return;
     }
-    return false;
+    if(id>=20){
+      state.tags.push(id);sync();sound.found();pin=null;save();
+      notify(state.tags.length===6?'Six tags · Unlimited sprint unlocked':state.tags.length===16?'All tags recovered · Chief surveyor':'Survey tag '+state.tags.length+' / 16  ·  Six unlock unlimited sprint',4);
+      return;
+    }
+    if(id===8){teleport(1200,3.2,'cabin');sound.echo(0,2);return}
+    if(id===4&&done(4)){
+      openTape('RAIL DEPOT   /   OPTIONAL RUN','Night mail',
+        'Carry the last letter to the fire lookout. Follow the arrow through three survey stakes, then reach the lookout within 110 seconds. Pass within 6 m of each signal. Finish to unlock faster stamina recovery.'+
+        (state.best?'\n\nBest run   '+state.best.toFixed(1)+' s':''),[
+          ['Run the route',()=>{pin=null;relay={stage:0,start:clock};stamina=100;exhausted=false;scan();resume();sound.bell(0)}],
+          ['Later',resume]]);
+      return;
+    }
+    if(id>=3&&id<6){recover(id);return}
+    if(!done(8)){notify('No carrier. Start at the ranger station.',3);pin=null;return}
+    if(id===0){bellPuzzle();return}
+    if(id===1){pumpPuzzle();return}
+    if(id===2){
+      pin=null;challenge={held:0};hideWatcher();
+      notify('RECORDING   /   Hold still in the dark',2);
+      return;
+    }
+    if(id===6){
+      if(count(0,2)<3){notify('Three recordings are needed to start the grid.',4);pin=null;return}
+      openTape('COIL RIDGE   /   AUXILIARY','Cold start','Throw the north relay, then the south relay before the capacitor drains. Follow your receiver and use each switch. You have 22 seconds.',[
+        ['Start grid',()=>{resume();grid={stage:1,until:clock+22};pin=null;stamina=100;hideWatcher();sound.echo(1,1);scan()}],['Leave',resume]]);
+      return;
+    }
+    if(id===7){
+      if(!done(6)){notify('The lift has no power. Restore the grid first.',4);pin=null;return}
+      const remaining=3-count(3,5);
+      openTape('SILT QUARRY   /   SERVICE LIFT','Level zero',remaining?
+        'You have '+remaining+' unopened equipment '+(remaining===1?'cache':'caches')+'. Their recordings could change what happens below. You can ride the lift back up.':
+        'The receiver has assembled a fourth track from the three cache tapes. Its waveform is perfectly flat.',[
+        ['Descend',()=>{teleport(1450,2,'mine');lightOn=true;sync();resume();sound.echo(-1,1)}],['Stay outside',resume]]);
+    }
+  }
+  function finalChoice(){
+    const title='The master tape';
+    const copy='“My brother died in the flood. I played his last call through this machine until the woods learned to answer. Every time I call, another Alex walks up the trail.”\n\nA jacket hangs from every hook. The things outside are wearing the rest.\n\nJune is still on the line. “Are you there?”';
+    record(title,copy);
+    const options=[['Answer June',()=>roll(0)],['Cut the line',()=>roll(1)]];
+    if(count(3,5)===3)options.push(['Play the silence',()=>roll(2)]);
+    options.push(['Return to surface',()=>{arrive(sites[7]);resume()}]);
+    openTape('ARCHIVE   /   ORIGINAL CALL',title,copy,options);
   }
   function move(dt) {
     const held = (a, b) => keys.has(a) || keys.has(b);
@@ -375,103 +609,225 @@
     const mz = Number(held('KeyS', 'ArrowDown')) - Number(held('KeyW', 'ArrowUp')) + stickZ;
     const mag = hypot(mx, mz);
     const run = (runID !== null || held('ShiftLeft', 'ShiftRight')) && !low && !exhausted && mag > 0.05;
-    const distancePerFrame = ((run ? 8.8 : low ? 2 : 4.1) * dt) / Math.max(1, mag);
-    const x = clamp(pos.x + (mx * cos(yaw) + mz * sin(yaw)) * distancePerFrame, -119, 119);
-    const z = clamp(pos.z + (mz * cos(yaw) - mx * sin(yaw)) * distancePerFrame, -119, 119);
+    const distancePerFrame = ((run ? 10.5 : low ? 2.2 : 5.1) * (state.room ? .72 : 1) * dt) / Math.max(1, mag);
+    const bound=state.room==='cabin'?[1195.48,1204.52,-5.5,5.5]:state.room==='mine'?[1444.5,1455.5,-59.5,3.5]:[-480,480,-480,480];
+    const x = clamp(pos.x + (mx * cos(yaw) + mz * sin(yaw)) * distancePerFrame, bound[0],bound[1]);
+    const z = clamp(pos.z + (mz * cos(yaw) - mx * sin(yaw)) * distancePerFrame, bound[2],bound[3]);
     const ox = pos.x,
       oz = pos.z;
-    if (!blocked(x, oz)) pos.x = x;
-    if (!blocked(pos.x, z)) pos.z = z;
+    const steps=Math.max(1,Math.ceil(hypot(x-ox,z-oz)/.3));
+    for(let i=0;i<steps;i++){
+      const nx=pos.x+(x-ox)/steps,nz=pos.z+(z-oz)/steps;
+      if(!world.blocked(nx,pos.z))pos.x=nx;
+      if(!world.blocked(pos.x,nz))pos.z=nz;
+    }
     pos.y = height(pos.x, pos.z);
     const step = hypot(pos.x - ox, pos.z - oz);
     gait += step * (run ? 1.89 : low ? 3.85 : 2.66);
     walk += (Math.min(1, step / Math.max(0.001, dt * 2)) - walk) * (1 - Math.exp(-dt * 11));
     duck += (Number(low) - duck) * (1 - Math.exp(-dt * 11));
-    stamina = clamp(stamina + dt * (run ? -37 : 9), 0, 100);
+    stamina = state.tags.length>=6?100:clamp(stamina+dt*(run?(done(3)?-5:-9):(state.best?32:17)),0,100);
     $('bar').style.width = stamina + '%';
     $('bar').style.backgroundColor = exhausted ? '#cb8f75' : '';
     return run;
   }
-  function haunt(dt, run) {
-    if (clock > watchAt) {
-      watchAt = clock + 19 + 29 * Math.random();
-      hideAt = clock + 1.5 + Math.random() * 1.8;
-      const a = yaw + (Math.random() - 0.5) * 1.7,
-        d = 18 + Math.random() * 15;
-      const x = clamp(pos.x - sin(a) * d, -113, 113),
-        z = clamp(pos.z - cos(a) * d, -113, 113);
-      watcher.position.set(x, height(x, z), z);
-      watcher.rotation.y = a;
-      watcher.visible = true;
-    }
-    if (clock > hideAt || distance(watcher.position) < 7) watcher.visible = false;
-    const p = monster.position,
-      d = distance(p);
-    const angle = Math.atan2(pos.x - p.x, pos.z - p.z);
-    alert = Math.max(0, alert - dt);
-    const seen = lightOn && cos(angle - yaw) > 0.74 && Math.abs(pitch) < 0.85;
-    const chase = (d < 23 && (run || seen || alert > 0)) || d < 11;
-    const speed = chase ? 5.7 + collected * 0.3 : 1.1;
-    p.x += sin(angle) * speed * dt;
-    p.z += cos(angle) * speed * dt;
-    monster.rotation.y = angle;
-    monster.rotation.z = 0.024 * sin(clock * speed * 1.4);
-    if (clock >= warpAt) {
-      warpAt += 14;
-      if (d > 100) {
-        p.x = pos.x + cos(clock) * 45;
-        p.z = pos.z + sin(clock) * 45;
+  function spot(){
+    // Use the horizontal field of view so portrait players get peripheral sightings too.
+    const cone=Math.atan(Math.tan(camera.fov*PI/360)*camera.aspect);
+    const side=Math.random()<.5?-1:1;
+    const far=Math.random()<.38;
+    const interior=state.room==='mine';
+    watchAt=clock+14+Math.random()*17;
+    for(let attempt=0;attempt<10;attempt++){
+      const a=yaw+side*cone*(far?.26+Math.random()*.24:.69+Math.random()*.18);
+      const d=interior?4:far?25+10*Math.random():10+Math.random()*9;
+      const x=pos.x-sin(a)*d,z=pos.z-cos(a)*d;
+      if(world.blocked(x,z,.18)||Math.abs(height(x,z)-pos.y)>d*.3)continue;
+      let visible=true;
+      for(let k=1;k<d;k++){
+        const u=pos.x-sin(a)*k,v=pos.z-cos(a)*k;
+        if(world.blocked(u,v,.06)||height(u,v)>pos.y+1.4+(height(x,z)-pos.y)*k/d){visible=false;break}
       }
-    }
-    p.y = height(p.x, p.z) + sin(clock * 1.6) * 0.045;
-    threat = Math.max(0, 1 - d / 23);
-    if (d < 2.1) {
-      finish(false);
+      if(!visible)continue;
+      silhouette=(!interior&&(far||Math.random()<.4))?monster:watcher;
+      silhouette.scale.setScalar(silhouette===monster?.62:1.33);
+      silhouette.position.set(x,height(x,z),z);
+      silhouette.rotation.y=a+(silhouette===watcher?PI:0);
+      silhouette.visible=true;
+      hideAt=clock+(far?.72:1.35);watchStart=clock;watchSide=side;
+      hauntOrigin=Math.abs(a-yaw);
+      sound.echo(-side*.92);
       return;
     }
-    sound.tick(clock, gait, run, duck > 0.45, range, pan, d, sin(yaw - angle));
+    watchAt=clock+3;
   }
-  function update(dt) {
-    clock += dt;
-    const seconds = 2 * 3600 + 13 * 60 + Math.floor(clock / 60);
-    $('clock').textContent =
-      [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60]
-        .map((n) => String(n).padStart(2, '0'))
-        .join(':') + ' AM';
-    if (seconds >= 6 * 3600) {
-      finish(false, true);
-      return;
-    }
-    const running = move(dt);
-    scan();
-    haunt(dt, running);
-    if (clock > tipUntil) $('event').style.opacity = '0';
-  }
-
-  // Pull the shoulder camera forward before the near plane crosses a trunk.
-  function cameraClearance() {
-    const a = offset.x * offset.x + offset.z * offset.z;
-    if (a < 0.001) return 1;
-    let fraction = 1;
-    for (const o of world.obstacles) {
-      const dx = o.x - pos.x,
-        dz = o.z - pos.z;
-      if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue;
-      const b = dx * offset.x + dz * offset.z;
-      if (b <= 0) continue;
-      const q = b * b - a * (dx * dx + dz * dz - (o.r + 0.24) ** 2);
-      if (q > 0) fraction = Math.min(fraction, Math.max(0, (b - Math.sqrt(q)) / a));
-    }
-    for (let i = 1; i <= 14; i++) {
-      const f = i / 14,
-        x = pos.x + f * offset.x,
-        z = pos.z + f * offset.z;
-      if (Math.abs(x - 20) < 4.32 && Math.abs(z + 66) < 3.35) {
-        fraction = Math.min(fraction, (i - 1) / 14);
-        break;
+  function haunt(dt,run){
+    const moving=walk>.18;
+    if(state.room==='cabin'||challenge||grid){hideWatcher();threat=0;return}
+    if(clock>watchAt&&!silhouette&&Math.abs(pitch)<.48)spot();
+    if(silhouette){
+      const p=silhouette.position;
+      const bearing=Math.atan2(pos.x-p.x,pos.z-p.z);
+      const diff=Math.abs(Math.atan2(sin(bearing-yaw),cos(bearing-yaw)));
+      if(clock>hideAt||diff<hauntOrigin*.74||distance(p)<3.5||(lightOn&&diff<.16&&clock>watchStart+.15)){
+        hideWatcher();sound.click();
+      }else{
+        p.x-=cos(bearing)*watchSide*dt*.78;
+        p.z+=sin(bearing)*watchSide*dt*.78;
+        p.y=height(p.x,p.z)-.05;
       }
     }
-    return fraction;
+    if(moving){walked+=dt;stopped=0}
+    else if(walked>3){
+      stopped+=dt;
+      if(stopped>.33){
+        if(clock>echoAt){sound.echo(Math.random()<.5?-.86:.86);echoAt=clock+15}
+        walked=0;
+      }
+    }
+    if(!relay&&!state.room&&done(8)&&!warning&&clock>hushAt&&!sites.some(s=>distance(s)<14)){
+      warning=done(5)?14:10;quiet=0;watchAt=clock;sound.echo(-1,1);
+    }
+    if(warning){
+      warning-=dt;
+      const safe=!moving&&duck>.55&&!lightOn;
+      quiet=safe?quiet+dt:0;
+      threat=.43+.28*sin(clock*7)**2;
+      $('danger').textContent=safe?'Stay still  ·  '+Math.ceil(Math.max(0,2.4-quiet))+' s':
+        (touch?'STOP   /   Crouch + light off':'STOP   /   Hold X + turn light off [F]')+'   ·   '+Math.ceil(warning);
+      if(quiet>=2.4||warning<=0){
+        const lost=quiet<2.4;
+        if(lost)arrive(sites[state.anchor]);
+        warning=quiet=threat=0;hushAt=clock+82+Math.random()*44;
+        $('danger').textContent='';
+        notify(lost?'You wake at the last shelter. Your recordings are safe.':'The footsteps pass you by.',4);
+      }
+    }else threat=silhouette ? .12 : 0;
+  }
+  function update(dt){
+    clock+=dt;
+    // Each minute on the surface rewinds to the timestamp of the call.
+    const secs=7980+Math.floor(clock)%60;
+    if(Math.floor(clock/60)!==Math.floor((clock-dt)/60)&&!warning&&!challenge&&!grid){
+      sound.echo(0,2);
+      if(clock<125)notify('02:13 again. The second hand is moving backwards.',4);
+    }
+    $('clock').textContent=[Math.floor(secs/3600)%12||12,Math.floor(secs/60)%60,secs%60].map(v=>String(v).padStart(2,'0')).join(':')+(secs>=43200?' PM':' AM');
+    const run=move(dt);
+    if(state.room==='mine'){
+      if(state.mine===0&&pos.z< -22)pos.z=-22;
+      if(state.mine===1&&pos.z<=-40){
+        if(lightOn){pos.z=-40;notify('The gate sees your light. Switch it off.',1)}
+        else{
+          state.mine=2;HW.liftGates(2);save();sound.echo(1,1);notify('The last door slides open. Your light is safe now.',5);
+        }
+      }
+    }
+    const region=state.room||zone(pos.x,pos.z);
+    if(region!==currentRegion){
+      currentRegion=region;zoneUntil=clock+3.6;
+      $('zone').textContent=region==='mine'?'Level zero':region==='cabin'?'Dispatch':regions[region];
+      $('zone').style.opacity=1;
+    }
+    if(clock>zoneUntil)$('zone').style.opacity=0;
+    if(challenge){
+      if(distance(sites[2])>4.3){challenge=null;notify('Recorder out of range. Use it again to retry.')}
+      else{
+        const safe=!lightOn&&duck>.6&&walk<.15;
+        challenge.held=safe?challenge.held+dt:0;
+        $('danger').textContent=safe?'Recording silence   ·   '+Math.round(challenge.held*25)+'%':(touch?'Crouch, light off, stay still':'Hold X, light off [F], stay still');
+        if(challenge.held>=4){challenge=null;$('danger').textContent='';recover(2);return}
+      }
+      if(!challenge)$('danger').textContent='';
+    }
+    if(relay){
+      const elapsed=clock-relay.start;
+      if(elapsed>=110){
+        relay=null;hushAt=clock+30;
+        notify('Last train missed. Return to the depot for another run.',5);
+      }else if(distance(relayRoute[relay.stage])<=6){
+        relay.stage++;
+        if(relay.stage===4){
+          relay=null;state.anchor=3;hushAt=clock+30;
+          if(!state.visited.includes(3))state.visited.push(3);
+          state.best=Math.min(elapsed,state.best||Infinity);
+          const letter='“To the ranger on duty. If a man in a wet jacket asks for his sister, tell him I waited at the tower until the trees grew taller than it.”';
+          record('Night mail · Undelivered',letter);
+          openTape('CINDER HILL   /   DELIVERED','Night mail',letter+'\n\nRun   '+elapsed.toFixed(1)+' s   ·   Best   '+state.best.toFixed(1)+' s\nFaster stamina recovery unlocked.',[['Continue',resume]]);
+          return;
+        }
+        sound.bell(relay.stage-1);notify('Signal '+relay.stage+' reached',1.6);
+      }
+    }
+    if(grid&&grid.until<=clock){grid=null;notify('Grid tripped. Restart at the center panel.',4);sound.echo(0,1)}
+    scan();haunt(dt,run);
+    sound.tick(clock,gait,run,duck>.45,range,pan,warning?4:silhouette?14:100,watchSide);
+    if(clock>tipUntil)$('event').style.opacity=0;
+    if(clock>nextSave)save();
+  }
+  function cameraClearance(){
+    for(let i=1;i<=16;i++){
+      const f=i/16;
+      if(world.blocked(pos.x+f*offset.x,pos.z+f*offset.z,.21))return (i-1)/16;
+    }
+    return 1;
+  }
+  // The last shot returns to the actual trail, with its missing survey crew.
+  function roll(id){
+    if(!state.seen.includes(id))state.seen.push(id);
+    save();
+    film={id,t:0,beat:-1};
+    teleport(0,0);
+    hideWatcher();
+    for(let i=0;i<doubles.length;i++){
+      const d=doubles[i],z=-5-Math.floor(i/2)*4,x=-z*.29+(i%2?1:-1)*(2.2+.11*i);
+      d.position.set(x,height(x,z),z);
+      d.rotation.y=Math.atan2(x,z);
+      d.visible=false;
+    }
+    resume();sound.echo(1,1);
+  }
+  function finalFrame(dt){
+    const {id}=film;
+    const t=film.t+=dt;
+    const beat=t<3?0:t<6.5?1:t<10?2:3;
+    const lines=[
+      ['“June? I’m here.”','Every receiver in the valley answers at once.','“June? I’m here.”','You hear the phone ring again. This time it’s in your hand.'],
+      ['You pull the wire.','For a moment, you hear every call that never got through.','Then the last of your footsteps stops.','“Goodnight, Alex.”'],
+      ['You hold the blank tape to the microphone.','One by one, the echoes run out of words.','For the first time, the clock turns over to 02:14.','“Alex? Stay for breakfast.”']
+    ];
+    if(beat!==film.beat){
+      film.beat=beat;$('sub').textContent=lines[id][beat];
+      if(beat===1)sound.echo(-1,1);
+      if(beat===2){sound.echo(1);if(id===2)sound.bell(1)}
+      if(beat===3){fade();if(id===0)sound.echo(0,2);else sound.bell(id)}
+    }
+    if(t>14){
+      const [title,copy]=endings[id];
+      film=null;stopPlay();ended=true;panel.hidden=false;play.textContent='Replay the choice';
+      $('fresh').hidden=false;document.querySelector('h1').textContent=title;
+      document.querySelector('.radioTag').textContent='ENDING  0'+(id+1)+'   /   '+state.seen.length+' OF 3 FOUND';
+      $('story').textContent=copy;
+      state.room='mine';state.mine=2;
+      pos.set(1450,0,-52);yaw=0;save();state.room='';pos.set(0,height(0,0),0);
+      for(const d of doubles)d.visible=false;hideWatcher();
+      return;
+    }
+    const a=clamp((t-3)/3.5,0,1),b=clamp((t-7)/3,0,1);
+    for(let i=0;i<doubles.length;i++){
+      const d=doubles[i];d.visible=t>2+i*.27&&(id===0||t<7+i*.23);
+      d.rotation.y=Math.atan2(d.position.x,d.position.z)+PI*(1-a);
+    }
+    camera.position.set(1.3-sin(t*.24)*1.4,2.45+a*2.6+(id===1?b*11:0),3.6+b*5);
+    camera.lookAt(7,3.25+a*4.6,-26);
+    monster.visible=t>5&&t<10;
+    monster.position.set(11,height(11,-35)-.18,-35);
+    monster.scale.setScalar(2.9+a*.74);
+    monster.rotation.y=.04;
+    pose(pos,0,0,time,0,0,0,true,id===0||id===2||t<8,origin,dir.set(.2,-.28,-1).normalize());
+    world.animate(time,pos,1);
+    render.draw({time,player:pos,origin,dir,power:1-b*.85,first:false,beacon:world.beacon,station:world.porch,threat:0,
+      surge:a*(id===0?1:1-b),dawn:id===2?b:0});
   }
   function draw(dt) {
     const aspect = camera.aspect,
@@ -490,7 +846,7 @@
       .multiplyScalar(-length * cos(pitch))
       .addScaledVector(right, Math.min(1.04, aspect * 1.01));
     offset.y = -length * sin(pitch);
-    const clearance = first ? 0 : cameraClearance();
+    const clearance = first || state.room ? 0 : cameraClearance();
     const close = first || clearance < 0.29;
     if (close) {
       camera.position.copy(pos);
@@ -505,7 +861,7 @@
     camera.rotation.set(pitch + breath * 0.24, yaw + menuAngle, 0);
 
     const elevation = pitch - (close ? 0.109 : 0.208 - 0.045 * walk) + breath + walk * 0.022 * sin(gait);
-    const side = close ? 0.012 : (0.455 - walk * 0.185) * Math.min(1, 0.56 + aspect * 0.44);
+    const side = close ? 0.012 : (started ? .15 - walk * .054 : .455) * Math.min(1, 0.56 + aspect * 0.44);
     dir.copy(ahead).addScaledVector(right, side).normalize().multiplyScalar(cos(elevation));
     dir.y = sin(elevation);
     pose(pos, yaw, pitch, time, gait, walk, duck, lightOn, !close, origin, dir);
@@ -515,23 +871,24 @@
       player: pos,
       origin,
       dir,
-      power: lightOn ? 1 : 0,
+      power: lightOn ? (done(4)?1.32:1)*(warning ? .65+.22*sin(time*12) : 1) : 0,
       first: close,
       beacon: world.beacon,
       station: world.porch,
-      signal: nearest?.signal,
+      signal: started?signal:null,
       threat,
     });
   }
   function frame(now) {
     requestAnimationFrame(frame);
-    if (document.hidden) return;
+    if (document.hidden || $('book').open || $('tape').open) return;
     const elapsed = (now - last) / 1000;
     if (!active && elapsed < (started ? 0.17 : 0.055)) return;
     last = now;
     const dt = clamp(elapsed, 0, active ? 0.099 : 0.125);
     if (active || !started) time += dt;
     if (active) {
+      if(film){finalFrame(dt);return}
       update(dt);
       if (quality.value === 'auto' && elapsed > 0 && elapsed < 1) {
         average += elapsed;
@@ -551,7 +908,8 @@
   }
   draw(0);
   play.disabled = false;
-  play.textContent = 'Enter the forest';
+  play.textContent = hasSave?'Continue story':'Enter the forest';
+  $('fresh').hidden=!hasSave;
   last = performance.now();
   requestAnimationFrame(frame);
 })().catch((e) => {

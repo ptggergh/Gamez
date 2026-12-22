@@ -1,98 +1,78 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#040b12" />
-    <title>Hollowwood — Gamez</title>
-    <link rel="preload" as="image" crossorigin href="pines.webp" />
-    <link rel="preload" as="image" crossorigin href="floor.webp" />
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <div id="shade"></div>
-    <div id="panel">
-      <a href="../../" class="back">‹ &nbsp; GAMEZ</a>
-      <div class="menu">
-        <div class="radioTag"><i></i> FIELD RECORDING &nbsp; / &nbsp; 02:13 AM</div>
-        <h1>Hollowwood</h1>
-        <p id="story">Six transmitters have gone silent.<br />Find them and get back to the ranger station.</p>
-        <button id="play" disabled>Loading forest…</button>
-        <button id="help">Controls</button>
-        <p id="notice" role="status"></p>
-      </div>
-      <div class="options">
-        <label
-          >Graphics
-          <select id="quality">
-            <option value="auto">Auto</option>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select></label
-        >
-        <button id="sound">Sound on</button>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#040b12" />
+  <title>Hollowwood — The Second Voice · Gamez</title>
+  <link rel="preload" as="image" crossorigin href="pines.webp" />
+  <link rel="preload" as="image" crossorigin href="floor.webp" />
+  <link rel="stylesheet" href="style.css?v=voice1" />
+</head>
+<body>
+  <div id="shade"></div>
+  <div id="panel">
+    <a href="../../" class="back">‹ &nbsp; GAMEZ</a>
+    <div class="menu">
+      <div class="radioTag"><i></i> THE SECOND VOICE &nbsp; / &nbsp; 02:13 AM</div>
+      <h1>Hollowwood</h1>
+      <p id="story">Your sister June disappeared thirty years ago.<br>Tonight she called from the ranger station.<br>In the background, you could hear yourself.</p>
+      <div id="actions"><button id="play" disabled>Loading forest…</button>
+        <button id="fresh" hidden>New story</button><button id="help">Controls</button></div>
+      <p id="notice" role="status"></p>
+    </div>
+    <div class="options">
+      <label>Graphics <select id="quality">
+        <option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+      </select></label>
+      <button id="sound">Sound on</button>
+    </div>
+  </div>
+  <dialog id="instructions">
+    <h2>Field guide</h2>
+    <p>Follow the arrow and receiver pulses to the lit porch. The field map lets you track a lead, revisit a landmark or read June’s tapes. Progress saves in this browser.</p>
+    <p>When the red warning appears, stop, crouch and turn off the light until the heartbeat fades. A missed warning returns you to shelter with your finds.</p>
+    <dl>
+      <dt>W A S D</dt><dd>Move</dd><dt>Mouse / drag</dt><dd>Look around</dd><dt>Shift</dt><dd>Sprint</dd>
+      <dt>Ctrl / X</dt><dd>Hold to crouch</dd><dt>F</dt><dd>Flashlight</dd><dt>E</dt><dd>Interact</dd>
+      <dt>M / J</dt><dd>Map and tapes</dd><dt>C</dt><dd>Switch camera outside</dd><dt>Esc</dt><dd>Pause</dd>
+    </dl>
+    <p>On touchscreens use the left stick and drag on the right. Tap to toggle crouch. Hold Run to sprint.</p>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+  <dialog id="book">
+    <div class="spread">
+      <div class="mapbox"><canvas id="chart" width="920" height="920" aria-label="Survey map. Select a landmark to track it."></canvas></div>
+      <div class="pages">
+        <header><button id="tabMap">Map</button><button id="tabLog">Tapes</button><button id="closeBook">Back ×</button></header>
+        <div id="pages"></div>
       </div>
     </div>
-    <dialog id="instructions">
-      <h2>Field guide</h2>
-      <p>
-        Your receiver points to the nearest of six transmitters. The signal gets faster as you approach. Follow the
-        red beacon back to the ranger station before 6 AM.
-      </p>
-      <p>
-        Running and shining a light toward the creature can draw it closer. Crouch and kill the beam when you hear
-        it.
-      </p>
-      <dl>
-        <dt>W A S D</dt>
-        <dd>Move</dd>
-        <dt>Mouse / drag</dt>
-        <dd>Look around</dd>
-        <dt>Shift</dt>
-        <dd>Sprint</dd>
-        <dt>Ctrl / X</dt>
-        <dd>Crouch</dd>
-        <dt>F</dt>
-        <dd>Flashlight</dd>
-        <dt>E</dt>
-        <dd>Collect / enter</dd>
-        <dt>C</dt>
-        <dd>Switch camera</dd>
-        <dt>Esc</dt>
-        <dd>Pause</dd>
-      </dl>
-      <p>On touchscreens, drag left to walk and right to look. Hold the run button to sprint.</p>
-      <form method="dialog"><button>Close</button></form>
-    </dialog>
-    <div id="hud" hidden>
-      <div id="top"><span id="clock">02:13 AM</span><span id="objective">0 / 6 &nbsp; TRANSMITTERS</span></div>
-      <div id="receiver">
-        <div id="ticks"></div>
-        <span id="range"></span>
-      </div>
-      <div id="meter"><i id="bar"></i></div>
-      <div id="prompt"></div>
-      <div id="event"></div>
-      <div id="hint">
-        F &nbsp; Light &nbsp; · &nbsp; E &nbsp; Interact &nbsp; · &nbsp; C &nbsp; Camera &nbsp; · &nbsp; Esc &nbsp;
-        Pause
-      </div>
-      <div id="touch">
-        <div id="stick"><b></b></div>
-        <button id="pause">Ⅱ</button>
-        <div>
-          <button id="cam">View</button><button id="duck">Crouch</button><button id="run">Run</button
-          ><button id="light">Light</button><button id="take">Take</button>
-        </div>
-      </div>
+  </dialog>
+  <dialog id="tape">
+    <div class="radioTag" id="source"></div><h2 id="title"></h2>
+    <p id="copy"></p><div id="choices"></div>
+  </dialog>
+  <div id="hud" hidden>
+    <div id="top"><span id="clock"></span><span id="objective"></span><span id="task"></span></div>
+    <div id="receiver"><div id="ticks"></div><span id="range"></span></div>
+    <div id="meter"><i id="bar"></i></div>
+    <div id="prompt"></div><div id="event" aria-live="polite"></div>
+    <div id="danger"></div><div id="zone"></div>
+    <div id="hint">M &nbsp; Map &nbsp; · &nbsp; F &nbsp; Light &nbsp; · &nbsp; E &nbsp; Use &nbsp; · &nbsp; C &nbsp; View &nbsp; · &nbsp; Esc &nbsp; Pause</div>
+    <div id="touch">
+      <div id="stick"><b></b></div>
+      <button id="pause">Ⅱ</button><button id="mapBtn">Map</button>
+      <div><button id="cam">View</button><button id="duck">Crouch</button><button id="run">Run</button>
+        <button id="light">Light</button><button id="take">Use</button></div>
     </div>
-    <script src="../rigworks/three.min.js"></script>
-    <script src="render.js"></script>
-    <script src="forest.js"></script>
-    <script src="actors.js"></script>
-    <script src="sound.js"></script>
-    <script src="main.js"></script>
-    <script src="../admin-panel.js"></script>
-  </body>
+  </div>
+  <div id="cinema" hidden><div id="sub"></div></div>
+  <div id="blink"></div>
+  <script src="../rigworks/three.min.js"></script>
+  <script src="render.js?v=voice1"></script><script src="sites.js?v=voice1"></script>
+  <script src="forest.js?v=voice1"></script><script src="actors.js?v=voice1"></script>
+  <script src="sound.js?v=voice1"></script><script src="fieldbook.js?v=voice1"></script>
+  <script src="main.js?v=voice1"></script><script src="../admin-panel.js"></script>
+</body>
 </html>

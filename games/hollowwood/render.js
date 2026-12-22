@@ -55,6 +55,12 @@ HW.makeRenderer = async function () {
   uni('power', 1);
   uni('pulse', 1);
   uni('danger', 0);
+  uni('inside', 0);
+  uni('grade', new V(1,1,1));
+  uni('surge',0);
+  uni('dawn',0);
+  uni('flood',new V());
+  uni('mist',1);
   uni('nearSignal', 0);
   uni('first', 0);
   uni('noiseTex', noise);
@@ -74,6 +80,9 @@ HW.makeRenderer = async function () {
     varying vec3 p, tint, norm;varying vec2 st;uniform float time;
     void main(){
       vec3 v=position;
+      #ifdef PINE
+      v.x+=.14*uv.y*uv.y*sin(time*.74+v.z*.22+v.x*.13);
+      #endif
       #ifdef HERB
       v.x+=.033*uv.y*sin(position.x*.7+position.z*.21+time*1.62);
       #endif
@@ -86,6 +95,7 @@ HW.makeRenderer = async function () {
       fragmentShader: `
     varying vec3 p,tint,norm;varying vec2 st;
     uniform sampler2D atlas,needles,noiseTex;
+    uniform float time;
     vec3 tile(vec2 xy, vec2 quadrant){
       vec2 q=abs(fract(xy*.5)*2.-1.);
       return texture2D(atlas,quadrant+q*.485+.0075).rgb;
@@ -121,6 +131,18 @@ HW.makeRenderer = async function () {
      #ifdef HERB
        col*=.24+.76*st.y;
      #endif
+     #ifdef PLAIN
+       col*=.75+.21*n(p.xy*5.+p.z*7.)+.09*n(p.xz*35.);
+     #endif
+     #ifdef WATER
+       float ring=sin(length(p.xz-vec2(303.,-273.))*6.-time*2.3+n(p.xz*.8)*4.);
+       float ripple=n(p.xz*vec2(3.,18.)+time*.55);
+       col*=.66+.51*ripple+.17*ring;
+       spec=.25+.21*ripple+.12*ring;
+     #endif
+     #ifdef LIT
+       spec=.0;
+     #endif
      gl_FragColor=vec4(col,spec);
     }`,
     }));
@@ -136,7 +158,8 @@ HW.makeRenderer = async function () {
  varying vec2 coord;
  uniform mat4 invVP,torchVP;
  uniform sampler2D worldTex,zTex,shadowMapHW,noiseTex;
- uniform float power,pulse,time,danger,nearSignal,first;
+ uniform float power,pulse,time,danger,nearSignal,first,inside,surge,dawn,mist;
+ uniform vec3 grade,flood;
  uniform vec3 playerBase,eye,lamp,beam,moon,beacon,signal,towerWorld,station,signalWorld;
  uniform vec2 grainScale;
  float n(vec2 p){return texture2D(noiseTex,p/256.).r;}
@@ -165,6 +188,8 @@ HW.makeRenderer = async function () {
      vec3 disc=vec3(.87,1.07,1.2)-pitted*vec3(.78,.55,.36)+.13*smoothstep(.033,.054,m);
      sky=mix(sky,disc,1.-smoothstep(.05,.054,m));
    }
+   sky=mix(sky,vec3(.93,.25,.13)*(.6+.33*layer)+sky*vec3(.75,.17,.12),surge);
+   sky=mix(sky,vec3(1.12,.81,.59)*(.72+.3*layer)+.32*sky,dawn);
    return sky;
  }
  float beamShadow(vec3 p){
@@ -188,8 +213,10 @@ HW.makeRenderer = async function () {
    if(len<=0.)return 0.;
    float haze=0.;
    float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+   float taps=grainScale.x<860.?6.:12.;
    for(int i=0;i<12;i++){
-     float s=(float(i)+jitter)/12.;
+     if(float(i)>=taps)break;
+     float s=(float(i)+jitter)/taps;
      float t=start+len*s*s;
      float h=k+t*align;
      vec3 d=v+t*ray-h*beam;
@@ -201,7 +228,7 @@ HW.makeRenderer = async function () {
        haze+=vis*(.6*exp(-spread*6.)+.4*(1.-smoothstep(.22,1.43,spread)))*s*exp(-h*.124)/(.12+h*.57);
      }
    }
-   return haze*len/6.*mix(1.01,.084,first);
+   return haze*len*2./taps*mix(1.01,.084,first);
  }
  vec3 lightGlow(vec3 light,vec3 tint,float scale,float radius){
    if(light.z<0. || light.z>=1. || light.x<0. || light.x>1. || light.y<0. || light.y>1.)return vec3(0.);
@@ -241,6 +268,13 @@ HW.makeRenderer = async function () {
        float facing=sat(dot(normal,-torchVec/max(.01,dl)));
        color+=mix(tint,vec3(alb),.45)*vec3(.83,1.,1.11)*strength*(.4+.83*facing)*3.15/(1.+dl*dl*.032);
      }
+     if(inside>.5){
+       vec3 roof=vec3(0.,2.92,0.);
+       roof.x=eye.x>1300.?1450.:1200.;
+       roof.z=floor((p.z+3.)/6.)*6.;
+       color+=vec3(1.,.38,.16)*tint*2.4*exp(-length(p-roof)*.57);
+       color+=vec3(.09,.37,.4)*tint*1.9*exp(-length(p-flood)*.38);
+     }
      color+=vec3(.87,.40,.16)*tint*2.3*exp(-length(p-station)*.48);
      color+=vec3(.13,.86,.76)*tint*nearSignal*2.*exp(-length(p-signalWorld)*1.1);
      color+=vec3(.85,.008,.014)*pulse*.46*exp(-length(p-towerWorld)*.45);
@@ -254,12 +288,16 @@ HW.makeRenderer = async function () {
      float bank=fbm(vec2(air.x*.076+air.z*.04,air.z*.048+air.y*.31)+drift);
      float low=exp(-max(0.,air.y-eye.y+1.1)*.177);
      float fog=1.-exp(-dist*(.005+.006*low+bank*low*.017));
+     fog=clamp(fog*mist,0.,1.)*(1.-.78*inside);
      float glow=pow(sat(dot(moon,ray)),9.);
      vec3 fogColor=mix(vec3(.133,.285,.41),vec3(.36,.57,.72),glow)*(.66+.42*bank);
      color=mix(color,fogColor,fog);
-     color+=vec3(.17,.29,.36)*(.11+.89*smoothstep(.39,.78,bank))*low*smoothstep(3.,25.,dist)*(.67+glow);
+     color+=vec3(.17,.29,.36)*(1.-inside)*(.11+.89*smoothstep(.39,.78,bank))*low*smoothstep(3.,25.,dist)*(.67+glow);
+     color=mix(color,color*vec3(1.5,.37,.23)+vec3(.51,.05,.02)*fog,surge);
+     color+=dawn*(tint*vec3(1.2,.83,.51)*(.38+.63*openSky)+fog*vec3(.49,.33,.19));
      if(dist>119.)color=mix(color,night(ray),smoothstep(119.,205.,dist));
    }
+   color*=grade;
    color+=vec3(.65,.89,1.)*scatter(ray,dist)*power;
    // Compress bright surfaces at close range without washing out the fog.
    vec3 peak=max(color-.72,vec3(0.));
@@ -270,7 +308,7 @@ HW.makeRenderer = async function () {
    float edge=dot(edgeUV,edgeUV);
    color*=1.-.43*edge;
    color+=vec3(.24,.005,.016)*danger*edge;
-   color+=.019*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))-.5);
+   color+=.014*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))-.5);
    gl_FragColor=vec4(color,1.);
  }`,
   });
@@ -300,6 +338,16 @@ HW.makeRenderer = async function () {
     U.time.value = time;
     U.power.value = power;
     U.danger.value = threat;
+    U.surge.value=state.surge||0;
+    U.dawn.value=state.dawn||0;
+    U.inside.value=state.player.x>800?1:0;
+    U.flood.value.copy(signal||station);
+    const tints=[[1.12,.9,.99],[.94,1.05,1.02],[.76,1.09,1.04],[1.44,.85,.69],[1,1,1],
+       [1.04,.88,1.05],[1.19,.93,.82],[.91,1.03,.88],[1.09,1.14,1.09]];
+    const district=U.inside.value?4:HW.zone(state.player.x,state.player.z);
+    tmp.fromArray(tints[district]);
+    U.grade.value.lerp(tmp,.045);
+    U.mist.value+=(([1.3,1,1.28,.8,1,.91,1.12,1.03,1.36][district])-U.mist.value)*.04;
     U.first.value = first ? 1 : 0;
     U.playerBase.value.copy(state.player);
     U.lamp.value.copy(origin);
