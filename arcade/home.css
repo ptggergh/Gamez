@@ -387,7 +387,7 @@ main {
   scroll-margin-top: calc(var(--bar) + 22px);
   min-height: 46vh;
 }
-.hero[hidden] + #games {
+.hero[hidden] ~ #games {
   margin-top: 9px;
 }
 .sectionTop,
@@ -2028,10 +2028,10 @@ h1 {
   .sectionTop h2 {
     font-size: 21px;
   }
-  .hero[hidden] + #games .sectionTop h2 {
+  .hero[hidden] ~ #games .sectionTop h2 {
     font-size: 19px;
   }
-  .hero[hidden] + #games #count {
+  .hero[hidden] ~ #games #count {
     display: none;
   }
 }
@@ -2039,7 +2039,7 @@ h1 {
   .brand {
     font-size: 19px;
   }
-  .hero[hidden] + #games .sectionTop h2 {
+  .hero[hidden] ~ #games .sectionTop h2 {
     font-size: 17px;
   }
   .views {
@@ -2101,4 +2101,182 @@ h1 {
       clip-path: circle(150% at var(--origin));
     }
   }
+}
+
+/* A single quiet line between the sky and the library. */
+.hero[hidden] + #updates {
+  display: none;
+}
+#updates {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  margin: 8px 0 0;
+  height: 40px;
+  font-size: 14px;
+  user-select: none;
+}
+#updates:not([hidden]) + #games {
+  margin-top: clamp(11px, 1.1vw, 17px);
+}
+.hero[hidden] + #updates:not([hidden]) + #games {
+  margin-top: 9px;
+}
+#readUpdates {
+  gap: 8px;
+  min-height: 36px;
+  font-weight: 600;
+  color: var(--accent);
+}
+#readUpdates::after {
+  content: '';
+  width: 1px;
+  height: 14px;
+  margin-left: 7px;
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+#readUpdates .icon {
+  width: 18px;
+}
+#newsWindow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, black 22px, black calc(100% - 34px), transparent);
+  touch-action: pan-y pinch-zoom;
+}
+#newsTrack, .newsPass {
+  display: flex;
+  width: max-content;
+  align-items: center;
+}
+#newsTrack {
+  will-change: transform;
+}
+.newsStory {
+  white-space: nowrap;
+  height: 38px;
+  gap: 9px;
+  color: var(--muted);
+  touch-action: pan-y pinch-zoom;
+}
+.newsStory:active {
+  transform: none;
+}
+.newsStory b {
+  font-weight: 600;
+  color: color-mix(in srgb, var(--accent) 32%, white);
+}
+.newsStory .icon {
+  color: var(--accent);
+  opacity: .58;
+  width: 9px;
+  margin-inline: 15px;
+}
+.newsStory:hover, #readUpdates:hover, .newsStory:hover b {
+  color: white;
+}
+.newsStory:focus-visible {
+  outline-offset: -3px;
+  border-radius: 7px;
+}
+.newsControls {
+  display: flex;
+  align-items: center;
+  margin-right: -6px;
+}
+.newsControls button, .editionNav button {
+  height: 32px;
+  width: 30px;
+  border-radius: 50%;
+}
+.newsControls .icon, .editionNav .icon {
+  width: 16px;
+}
+.newsControls button:hover, .editionNav button:hover {
+  background: var(--lift);
+  color: white;
+}
+#panel[data-name="updates"] {
+  max-width: min(92vw, 570px);
+}
+.edition {
+  padding: clamp(20px, 4vw, 30px);
+}
+.edition h2 {
+  margin: 10px 0 14px;
+  font-size: clamp(24px, 4vw, 30px);
+}
+.editionByline {
+  color: var(--accent);
+  font-weight: 600;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 24px;
+  padding-right: 28px;
+}
+.editionByline time {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.edition p {
+  color: #f1f0fc;
+  font-size: 16px;
+}
+.edition ul {
+  line-height: 1.5;
+  color: #c7c6d7;
+  padding-left: 18px;
+  margin: 15px 0 0;
+}
+.edition li {
+  padding-left: 3px;
+  margin-block: 8px;
+}
+.edition li::marker {
+  color: var(--accent);
+}
+.editionFoot, .editionNav {
+  display: flex;
+  align-items: center;
+}
+.editionFoot {
+  margin-top: 21px;
+  justify-content: space-between;
+  gap: 6px;
+}
+.editionFoot .primary {
+  height: 42px;
+  padding: 0 16px;
+  font-size: 14px;
+  gap: 8px;
+  max-width: 62%;
+}
+.editionFoot .primary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editionNav {
+  color: var(--muted);
+  gap: 4px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 680px) {
+  #updates {
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  #readUpdates { gap: 5px; }
+  #readUpdates::after { margin-left: 4px; }
+  #newsWindow {
+    mask-image: linear-gradient(90deg, transparent, black 13px, black calc(100% - 18px), transparent);
+  }
+  #newsPrev, #newsNext { display: none; }
+  #newsToggle { height: 36px; width: 36px; }
+  #updates:not([hidden]) + #games { margin-top: 5px; }
+  .editionNav { gap: 1px; }
 }

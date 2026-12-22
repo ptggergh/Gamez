@@ -11,11 +11,13 @@
     <title>Gamez — Browser arcade</title>
     <link rel="icon" href="arcade/bolt.svg?v=sky" type="image/svg+xml" />
     <link rel="preload" href="arcade/sky.webp" as="image" fetchpriority="high" />
-    <link rel="stylesheet" href="arcade/home.css?v=sky" />
-    <script defer src="arcade/games.js"></script>
+    <link rel="stylesheet" href="arcade/home.css?v=updates1" />
+    <script defer src="arcade/games.js?v=updates1"></script>
     <script defer src="arcade/home.js?v=sky"></script>
     <script defer src="arcade/effects.js?v=sky"></script>
     <script defer src="arcade/dyno.js"></script>
+    <script defer src="arcade/updates.js?v=1"></script>
+    <script defer src="arcade/ticker.js?v=1"></script>
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -65,6 +67,13 @@
           fill="currentColor"
           stroke="none"
         />
+      </symbol>
+      <symbol id="pause" viewBox="0 0 24 24">
+        <path d="M8 5v14M16 5v14" stroke-width="3.5" />
+      </symbol>
+      <symbol id="air" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/>
+        <path d="M8.2 8a5.6 5.6 0 0 0 0 8M15.8 8a5.6 5.6 0 0 1 0 8M5.2 5a9.8 9.8 0 0 0 0 14M18.8 5a9.8 9.8 0 0 1 0 14"/>
       </symbol>
       <symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
       <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
@@ -214,6 +223,20 @@
           </button>
         </div>
       </section>
+
+      <aside id="updates" aria-label="Game updates" hidden>
+        <button id="readUpdates" aria-label="Read game updates" aria-haspopup="dialog">
+          <svg class="icon" aria-hidden="true"><use href="#air" /></svg>Updates
+        </button>
+        <div id="newsWindow">
+          <div id="newsTrack"></div>
+        </div>
+        <div class="newsControls">
+          <button id="newsPrev" aria-label="Previous update"><svg class="icon"><use href="#prev" /></svg></button>
+          <button id="newsToggle" aria-label="Pause updates"><svg class="icon"><use href="#pause" /></svg></button>
+          <button id="newsNext" aria-label="Next update"><svg class="icon"><use href="#next" /></svg></button>
+        </div>
+      </aside>
 
       <section id="games" aria-labelledby="heading">
         <div class="sectionTop">

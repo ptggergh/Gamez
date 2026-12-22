@@ -1,0 +1,78 @@
+'use strict';
+
+// Latest first. A release with only an id and date uses the standard minor-update line.
+// Each line also appears in the scrolling strip, one pass through the games at a time.
+const gameUpdates = [
+  {
+    id: 'hollowwood',
+    date: '2026-12-22',
+    title: 'The Second Voice',
+    lines: [
+      'Your sister vanished 30 years ago. Tonight she called. Trace her voice through nine haunted zones to three endings.',
+      'Explore a forest 16× its old size. Follow the bells, restart the lake pumps and record the silence at Tent Seven.',
+      'Something slips out of sight when you turn. Stop walking and listen for one more footstep.',
+      'Find three equipment caches, hunt down 16 survey tags and race the clock on the Night Mail trail.',
+      'Beat the clock at the switchyard, then take the quarry lift down to a place the map leaves out.',
+      'Pin a lead, fast-travel between landmarks and replay June’s tapes. Your progress saves as you go.',
+      'Drifting ash, moving water, shifting fog and directional sound give each district its own atmosphere.',
+    ],
+  },
+  {
+    id: 'torque',
+    date: '2026-12-21',
+    title: 'From the garage to the mile',
+    lines: [
+      'Pick your rival and race up to a full mile. Will your quarter-mile build hold together that long?',
+      'Choose the difficulty, chase split times and take on 10 career challenges for cash.',
+      'Eight engine swaps start with stock parts. Fit hardware built for the new motor and see it under the hood.',
+      'Buy cars, sell spare parts, repair blown engines for free and keep a separate Free Play garage.',
+    ],
+  },
+  {
+    id: 'cutline',
+    date: '2026-12-18',
+    title: 'Chain reaction',
+    lines: [
+      'One sideswipe can send traffic spinning across three lanes. The impact camera catches what happens behind you.',
+      'Traffic panels crumple on contact. Give your impact meter time to recover or the next collision could end your run.',
+      'Sharper steering, better tire grip, revised rain reflections and a moving skyline change the drive through Tokyo.',
+    ],
+  },
+  { id: 'nightshift', date: '2026-12-16' },
+];
+
+// Published game folder or standalone HTML revision. The homepage checks these
+// against the public repository so even a patch without a written note appears.
+const gameRevisions = {
+  "torque": "a852a83e0922",
+  "cutline": "2eb0607f846f",
+  "rigworks": "f6fc8b3ca202",
+  "stillwater": "cd343da0c300",
+  "nightshift": "e539e843e0d1",
+  "redline": "b952890be590",
+  "nonsense": "dad008248c9f",
+  "flipmarket": "b6276417ba79",
+  "deepstrike": "5e3a62bc96b4",
+  "tiny-fishing": "643fec475443",
+  "donut-clicker": "2d47edacf94e",
+  "egg-clicker": "bfc232f39427",
+  "horizon-drive": "464a2cd781b7",
+  "highway-nights": "6cc6d20c8d6c",
+  "garage-kings": "bc1b0fea8b26",
+  "yolk-brawl": "4035a76ff73b",
+  "nitro-quarry": "e8420411c65a",
+  "blockhaven": "513674c56ce0",
+  "starforge": "87cb31555670",
+  "blackmarket": "28c9cc69741d",
+  "outbreak": "090c36842b86",
+  "streetline": "48c599cc065f",
+  "abyss": "e4c289a79da2",
+  "blockworld": "8707023ce805",
+  "hollowwood": "b8f05b23da5f",
+  "summit": "98cdb466012e",
+  "bench": "0b188085f973",
+  "deep-earth": "7ec8ca2858d9",
+  "neon-royale": "340f399d3c8d",
+  "f1-2026": "589042123b6b",
+  "frontline": "4ac558155472"
+};
