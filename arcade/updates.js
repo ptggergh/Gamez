@@ -3,6 +3,17 @@
 // Latest first. A release with only an id and date uses the standard minor-update line.
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
+  {
+    id: 'forgotten-earth',
+    date: '2026-12-22',
+    title: 'The Rain Choir',
+    lines: [
+      'An instrument is playing under Stillwater Lake. Press Q to follow the signal through the valley.',
+      'Dive for a lost recording, reconnect the lookout and answer a melody with five brass keys. Discover two endings and replay longer duets.',
+      'Watch rain collect in trail ruts, drip from the trees and run down cabin windows. Choose Thunderstorm in Settings to bring the storm in early.',
+      'Explore the forest and abandoned city, record wildlife and save a path-traced photograph with T on supported devices.',
+    ],
+  },
   { id: 'hollowwood', date: '2026-12-22' },
   {
     id: 'hollowwood',
@@ -45,6 +56,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
+  "forgotten-earth": "671c122a3ea1",
   "torque": "a852a83e0922",
   "cutline": "2eb0607f846f",
   "rigworks": "f6fc8b3ca202",

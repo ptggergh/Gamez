@@ -1,6 +1,16 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'forgotten-earth',
+    name: 'Forgotten Earth',
+    genre: 'Simulation',
+    type: 'Open-world mystery',
+    desc: 'A bell is ringing under Stillwater Lake. Dive for its signal, repair the lookout and play a song that changes the sky.',
+    keywords: '3d forest city rain storm wildlife exploration puzzle photography music rain choir',
+    url: 'games/forgotten-earth/?v=rainchoir1',
+    cover: 'games/forgotten-earth/cover.webp',
+  },
+  {
     id: 'torque',
     name: 'Torque',
     genre: 'Racing',
