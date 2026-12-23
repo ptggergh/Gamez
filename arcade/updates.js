@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'forgotten-earth',
     date: '2026-12-22',
+    title: 'The Lost Postmarks',
+    lines: [
+      'A mail boat lies on the bottom of Stillwater Lake. Open J and pick Fieldwork to start looking for eight lost postmarks.',
+      'Follow the compass on foot or swim across the valley. The map now marks destinations without skipping the journey.',
+      'Light the beacon at Brass Point, wake the waterwheel and watch for fish over the new lake bed.',
+      'Boots leave tracks across the trail. Rain pools along the road ahead. Try 4K output, new anti-aliasing options and spatial upscaling in Settings.'
+    ]
+  },
+  {
+    id: 'forgotten-earth',
+    date: '2026-12-22',
     title: 'The Rain Choir',
     lines: [
       'An instrument is playing under Stillwater Lake. Press Q to follow the signal through the valley.',
@@ -56,7 +67,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "forgotten-earth": "671c122a3ea1",
+  "forgotten-earth": "5f6de8fba951",
   "torque": "a852a83e0922",
   "cutline": "2eb0607f846f",
   "rigworks": "f6fc8b3ca202",
