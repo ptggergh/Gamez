@@ -3,6 +3,7 @@
 // Latest first. A release with only an id and date uses the standard minor-update line.
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
+  { id: 'forgotten-earth', date: '2026-12-23' },
   {
     id: 'forgotten-earth',
     date: '2026-12-22',
@@ -67,7 +68,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "forgotten-earth": "5f6de8fba951",
+  "forgotten-earth": "7020b01f95e2",
   "torque": "a852a83e0922",
   "cutline": "2eb0607f846f",
   "rigworks": "f6fc8b3ca202",
