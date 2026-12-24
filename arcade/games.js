@@ -7,7 +7,7 @@ const games = [
     type: 'Open-world mystery',
     desc: 'Scavenge supplies, evade the infected and uncover the secrets of Stillwater Valley. Choose Survival or peaceful exploration.',
     keywords: '3d forest city rain storm wildlife exploration puzzle photography music rain choir underwater fieldwork 4k postmarks infected survival zombie inventory stealth',
-    url: 'games/forgotten-earth/?v=outbreak2',
+    url: 'games/forgotten-earth/?v=wildlife1',
     cover: 'games/forgotten-earth/cover.webp',
   },
   {
