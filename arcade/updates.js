@@ -3,6 +3,7 @@
 // Latest first. A release with only an id and date uses the standard minor-update line.
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
+  {"id":"forgotten-earth","date":"2026-12-24","title":"The Restless","lines":["A runner can trip over the fallen. Watch what happens when a crowd hits a doorway.","Ten movement styles and three attacks give the infected different rhythms.","Look for sharper textures, contact shadows and flashlight shadows. Infected blood effects can be turned off in Settings."]},
   {"id":"forgotten-earth","date":"2026-12-24","title":"Field Armory","lines":["Pick your gear before you head back into the valley.","Open the Admin panel to preview 76 weapons, equip a charged projector or grab matching cells.","Choose supply quantities and collect overflow gear from your reserve."]},
   {"id":"forgotten-earth","date":"2026-12-23","title":"Flight Instinct","lines":["One sharp sound can send the whole clearing running. Crouch for a quieter approach.","Wildlife responds to impacts, moves with the terrain and flees from nearby disturbances.","Watch the hand on your tool. Swings, recoil and infected attacks have new timing."]},
   {"id":"forgotten-earth","date":"2026-12-23","title":"Below Mercer","lines":["The last shift left something sealed beneath Mercer P1. Follow the stairs past the parked cars.","Search Juniper Arcade, Meridian General, Civic School, Intake Research, Depot Workshop and Northstar Service.","Thirteen new infected figures react to impacts with jointed physics. Listen for movement, calls and breaking glass.","Open the local admin panel with the backtick key or from the pause menu."]},
@@ -72,7 +73,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "forgotten-earth": "283d8519f20a",
+  "forgotten-earth": "253065a8e81a",
   "torque": "a852a83e0922",
   "cutline": "2eb0607f846f",
   "rigworks": "f6fc8b3ca202",
