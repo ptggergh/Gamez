@@ -3,6 +3,7 @@
 // Latest first. A release with only an id and date uses the standard minor-update line.
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
+  {"id":"forgotten-earth","date":"2026-12-23","title":"After the Sirens","lines":["Something followed you down Mercer Avenue. Walkers, crawlers and runners track noise, and the streets get busier after dark.","Start Last Train at the Cedar relief locker. Check your field kit with I for the next lead.","Search cabinets, upgrade your pack, repair gear and manage supplies. Switch to Exploration in Settings for a peaceful journey."]},
   { id: 'forgotten-earth', date: '2026-12-23' },
   {
     id: 'forgotten-earth',
@@ -68,7 +69,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "forgotten-earth": "1ab5857c7955",
+  "forgotten-earth": "858dee04aab1",
   "torque": "a852a83e0922",
   "cutline": "2eb0607f846f",
   "rigworks": "f6fc8b3ca202",

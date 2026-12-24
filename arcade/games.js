@@ -5,9 +5,9 @@ const games = [
     name: 'Forgotten Earth',
     genre: 'Simulation',
     type: 'Open-world mystery',
-    desc: 'A bell is ringing under Stillwater Lake. Dive for its signal, repair the lookout and play a song that changes the sky.',
-    keywords: '3d forest city rain storm wildlife exploration puzzle photography music rain choir underwater fieldwork 4k postmarks',
-    url: 'games/forgotten-earth/?v=metro3',
+    desc: 'Scavenge supplies, evade the infected and uncover the secrets of Stillwater Valley. Choose Survival or peaceful exploration.',
+    keywords: '3d forest city rain storm wildlife exploration puzzle photography music rain choir underwater fieldwork 4k postmarks infected survival zombie inventory stealth',
+    url: 'games/forgotten-earth/?v=outbreak1',
     cover: 'games/forgotten-earth/cover.webp',
   },
   {
