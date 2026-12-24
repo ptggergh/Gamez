@@ -7,7 +7,7 @@ const games = [
     type: 'Open-world mystery',
     desc: 'A bell is ringing under Stillwater Lake. Dive for its signal, repair the lookout and play a song that changes the sky.',
     keywords: '3d forest city rain storm wildlife exploration puzzle photography music rain choir underwater fieldwork 4k postmarks',
-    url: 'games/forgotten-earth/?v=guide2',
+    url: 'games/forgotten-earth/?v=metro3',
     cover: 'games/forgotten-earth/cover.webp',
   },
   {
