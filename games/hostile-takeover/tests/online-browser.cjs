@@ -19,7 +19,7 @@ const {once}=require('node:events');
  let browser; try {browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});}catch(e){server.close();throw e;}
  const url='http://127.0.0.1:'+server.address().port;
  const room='00000000-0000-0000-0000-000000000001',world='00000000-0000-0000-0000-000000000002';
- const pass='test-host-code';const players=[];let state;let n=0;const errors=[];
+ const pass='test-host-code-long';const players=[];let state;let n=0;const errors=[];
  async function setup(){
    const context=await browser.newContext(),page=await context.newPage();
    page.on('pageerror',e=>errors.push(e.message));
@@ -39,7 +39,39 @@ const {once}=require('node:events');
       if(x.op==='dispatch'){act(state,actor,x.action);state.revision++;return send({slot:world,actor,state,savedAt:Date.now(),speed:1});}
       return send({error:'Invalid test operation'});
    });
-   await page.goto(url+'/?mode=online');
+   await page.goto(url+'/');
+   const link=(name)=>page.getByRole('link',{name,exact:true});
+   await link('Single Player').waitFor();
+   assert.equal(await page.locator('button[data-act=create]').count(),0);
+   if(!n){
+     for(const [width,height] of [[360,640],[1065,714],[1366,620]]){
+       await page.setViewportSize({width,height});
+       for(const name of ['Single Player','Multiplayer']){
+         const box=await link(name).boundingBox();
+         assert(box && box.x>=0 && box.x+box.width<=width && box.y>=0 && box.y+box.height<=height);
+       }
+       if(process.env.HT_SCREENSHOTS)await page.screenshot({path:process.env.HT_SCREENSHOTS+'/menu-'+width+'.png'});
+     }
+     await link('Single Player').click();
+     await page.getByRole('button',{name:'Load game'}).click();
+     await page.getByRole('heading',{name:'Local saves'}).waitFor();
+     await page.keyboard.press('Escape');
+     await page.getByRole('button',{name:'New company'}).click();
+     await page.locator('#found input[name=name]').fill('Local Test');
+     await page.locator('#found input[name=guide]').uncheck();
+     await page.getByRole('button',{name:'Launch company'}).click();
+     await page.locator('#top').getByText('Local Test',{exact:true}).waitFor();
+     await page.locator('#rail').getByRole('button',{name:'Settings'}).click();
+     await page.getByRole('button',{name:'Main menu'}).click();
+     await link('Multiplayer').click();
+     await page.getByRole('link',{name:/Main menu/}).click();
+     await link('Single Player').click();
+     await page.getByRole('button',{name:/Continue · Day/}).click();
+     await page.locator('#top').getByText('Local Test',{exact:true}).waitFor();
+     await page.goto(url+'/');
+     assert.equal(n,0);
+   }
+   await link('Multiplayer').click();
    await page.getByRole('button',{name:'Create guest session'}).click();
    await page.getByRole('heading',{name:'Online headquarters'}).waitFor();
    await page.getByText('Connected.',{exact:true}).waitFor();

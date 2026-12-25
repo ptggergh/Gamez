@@ -5,6 +5,7 @@ const paths = {
  shop:'M4 10v11h16V10M2 10l2-7h16l2 7q-2 4-5 0-2 4-5 0-3 4-5 0-3 4-5 0M9 21v-5h6v5',
  box:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M8 5l9 5',
  car:'M3 18v-6l2-2 2-6h10l2 6 2 2v6z M5 10h14M5 18v2m14-2v2M6 14h2m8 0h2',
+ user:'M4 21v-1a8 6 0 0 1 16 0v1M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
  users:'M2 20v-2q0-5 7-5t7 5v2M9 10a3.5 3.5 0 1 0-.01 0M16 4q6 3 0 6M18 14q4 0 4 6',
  factory:'M2 21V10l6 4v-4l6 4 2-11h4l2 18zM6 17h1m4 0h1m4 0h1',
  truck:'M3 17H2V5h12v12H8m6-9h4l4 5v4h-2m-4 0h-2M8 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
@@ -50,3 +51,4 @@ export function chart(values,h=120){
  ${[.25,.5,.75].map(r=>`<path d="M0 ${h*r}H500" stroke="var(--line)" stroke-dasharray="4 5"/>`).join('')}<path d="M0 ${y(0)}H500" stroke="var(--line)"/>
  <g color="${v.at(-1)>=v[0]?'var(--accent)':'var(--red)'}"><polygon points="0,${h} ${points} 500,${h}" fill="url(#${id})"/><polyline points="${points}" stroke="currentColor" stroke-width="2.2" vector-effect="non-scaling-stroke" fill="none"/></g></svg>`
 }
+

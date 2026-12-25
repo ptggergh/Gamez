@@ -2,7 +2,9 @@
 
 [Play on Gamez](https://ptggergh.github.io/Gamez/games/hostile-takeover/)
 
-Hostile Takeover is a single-player economic sandbox. The browser runs the simulation locally. No account, subscription or build step is required. Every company, currency and security is fictional.
+Choose **Single Player** for a local economy with three browser saves, or **Multiplayer** to play with 2–8 friends in a shared world. Every company, currency and security is fictional.
+
+Single Player includes New company, Load game and Continue when a save exists. Multiplayer uses a guest session in this browser. Keep its site data to retain access to online worlds. The host uses a private access code to create a room, then shares only the 12-character invite code. Everyone joins before the host starts the world. Choose Main menu to switch modes.
 
 ## Start a company
 
@@ -29,7 +31,7 @@ Available agreements cover wholesale supply, freight, fleet maintenance and join
 
 Serve this directory over HTTP or HTTPS. Opening the HTML directly from disk can block native ES modules and workers. The player site requires no installed dependencies. Source is split across the UI (`app.js`, `operations.js`, `trading.js`, `reports.js`, `map.js`), command rules (`validation.js`, `exchange.js`, `development.js`, `surplus.js`), daily simulation (`engine.js`, `economy.js`, `city.js`, `markets.js`, `ai.js`) and storage (`provider.js`, `worker.js`, `session.js`, `storage.js`).
 
-See the [multiplayer setup guide](multiplayer/README.md) for trusted provisioning, validation, SQL policies, revision control, reconnects and remaining work. No Supabase service is connected. The public site does not load test code or the server entry points.
+See the [multiplayer setup guide](multiplayer/README.md) for trusted provisioning, validation, SQL policies, revision control, reconnects and remaining work. Only Multiplayer connects to Supabase. The public site does not load test code or the server entry points.
 
 Run the core tests with Node 24 from the game directory.
 
@@ -45,3 +47,4 @@ node --test tests/*.mjs tests/*.cjs
 ```
 
 Barlow Condensed is included under the [SIL Open Font License](barlow-license.txt).
+

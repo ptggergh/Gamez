@@ -1,5 +1,5 @@
 import { DAY_MS, OFFLINE_CAP } from './provider.js'
-import { icon,btn,nav,options,select,field,esc,num,money,pct,delta,chart,mark,meters,empty } from './ui.js'
+import { icon,btn,nav,options,select,field,esc,num,money,pct,delta,chart,mark,meters,empty } from './ui.js?v=4'
 import { industries,products } from './catalog.js'
 import { worth } from './economy.js'
 import { mapView,mount,unmount,resetMap,projectPlanner } from './map.js'
@@ -117,7 +117,7 @@ function settings(){
  </div><div class="stack">${local?`<form class="panel stack" data-act="time"><h2>Simulation clock</h2>${select('Speed','speed',speeds,provider.speed)}${check('offline','Run while away',provider.offline)}
  <p class="small">When enabled and running, the economy advances at 1× while away, up to ${OFFLINE_CAP} days. Pause before leaving to freeze time.</p><div><button>Save clock settings</button></div></form>
  <section class="panel stack"><h2>Local saves</h2><p>Slot ${provider.slot} · Saved ${tickLabel()}<br>Changes save in this browser. Export a copy before clearing site data.</p><div class="row">${btn('save','Save now','','primary')}${btn('export','Export save')}${btn('slots','Manage slots')}</div></section>`:''}
- <div class="panel stack"><h2>Session</h2><div class="row">${btn('return','Title screen')}<a class="button" href="../../">Back to Gamez</a></div></div></div></div>`
+ <div class="panel stack"><h2>Session</h2><div class="row">${btn('return',local?'Main menu':'Return to lobby')}<a class="button" href="../../">Back to Gamez</a></div></div></div></div>`
 }
 function guide(){
  if(!tour||!local)return ''
@@ -152,18 +152,32 @@ function go(next,id){
 async function refreshSlots(){
  try{slots=(await provider.list()).sort((a,b)=>b.savedAt-a.savedAt)}catch(e){toast('Local saves unavailable. '+e.message)}
 }
+function modeChoices(){
+ return `<nav class="start modes" aria-label="Choose a game mode">
+ <a class="button mode solo" href="?mode=single" aria-label="Single Player" aria-describedby="solo-hint">
+  ${icon('user')}<span>Single Player<small id="solo-hint">Local saves · Play at your pace</small></span>${icon('arrow')}
+ </a>
+ <a class="button mode multi" href="?mode=online" aria-label="Multiplayer" aria-describedby="online-hint">
+  ${icon('users')}<span>Multiplayer<small id="online-hint">Online · 2–8 players</small></span>${icon('arrow')}
+ </a></nav>`
+}
+function singleChoices(){
+ const last=slots[0]
+ return `<div class="start">
+ ${last?btn('load','Continue · Day '+last.day+icon('arrow'),last.slot,'primary','title="'+esc(last.name)+'"'):''}
+ ${btn('create','New company '+icon('plus'),'',last?'':'primary')}
+ ${btn('slots','Load game '+icon('save'))}</div>`
+}
 async function title(){
  active=false;clearInterval(timer);unmount();close()
  $('#game').hidden=true;$('#title').hidden=false
- await refreshSlots()
- const last=slots[0]
- $('#title').innerHTML=`<div class="titlebar"><a class="button" href="../../">${icon('back')} Gamez</a>${btn('help',icon('help')+' How to play')}</div>
- <div class="intro"><div class="eyebrow">Corporate strategy</div><h1 class="wordmark">Hostile<span>Takeover</span></h1>
- <p>Start with $10,000. Build your company, buy out your rivals and reshape the city.</p><div class="start">
- ${last?btn('load','Continue · Day '+last.day+icon('arrow'),last.slot,'primary','title="'+esc(last.name)+'"'):''}
- ${btn('create','New company '+icon('plus'),'',last?'':'primary')}
- ${btn('slots','Load game '+icon('save'))}</div>
- </div><div class="titlefoot"><span><i></i> Single-player · Local saves</span><span>Gamez　/　HT 1.0</span></div>`
+ const single=new URLSearchParams(location.search).get('mode')==='single'
+ if(single)await refreshSlots()
+ $('#title').innerHTML=`<div class="titlebar"><a class="button" href="${single?'./':'../../'}">${icon('back')} ${single?'Main menu':'Gamez'}</a>${btn('help',icon('help')+' How to play')}</div>
+ <div class="intro"><div class="eyebrow">${single?'Single Player':'Corporate strategy'}</div><h1 class="wordmark">Hostile<span>Takeover</span></h1>
+ <p>Start with $10,000. Build your company, buy out your rivals and reshape the city.</p>
+ ${single?singleChoices():modeChoices()}
+ </div><div class="titlefoot"><span><i></i> ${single?'Single Player · Local saves':'Gamez · Strategy'}</span><span>HT 1.0</span></div>`
 }
 const slotText=n=>{const x=slots.find(o=>o.slot===n);return 'Slot '+n+' · '+(x?x.name+' · Day '+x.day:'Empty')}
 async function newGame(){
@@ -218,11 +232,11 @@ async function configure(options){
 }
 const datas=f=>Object.fromEntries(new FormData(f))
 function help(){
- modal('How to play',`<div class="stack"><h3>Find a foothold</h3><p>Lease a shop from Start business or pick a specific building on the city map. Your first location gets one free worker. Keep enough cash to reorder inventory and cover rent.</p>
+ modal('How to play',`<div class="stack">${!active?`<h3>Choose a mode</h3><p>Single Player saves up to three companies in this browser. In Multiplayer, the host creates a room and shares the 12-character invite code. Friends join before the host starts the world. Keep the host access code private.</p>`:''}<h3>Find a foothold</h3><p>Lease a shop from Start business or pick a specific building on the city map. Your first location gets one free worker. Keep enough cash to reorder inventory and cover rent.</p>
  <h3>Follow the money</h3><p>Sales depend on prices, customer income, service, supply and competing stores. Profit counts goods sold. Cash also reflects inventory purchases, debt payments and investments. Use Finances to compare both.</p>
  <h3>Take on your rivals</h3><p>Compete for customers, negotiate supply contracts or acquire a listed division. Other paths include restoring vehicles, building rental property and connecting a factory to a store.</p>
- <h3>Control time</h3><p>${local?'Press Space to pause or resume. Use the step button to settle one day. The local clock waits while a dialog is open or a form field has focus. When away, a running clock can advance up to 30 days at 1×.':'The server advances one day per real minute while the room is active. Empty rooms pause.'}</p>
- <p class="small">All companies, markets and money are fictional. ${local?'This game uses local saves.':'Online worlds are invite-only; the server controls the clock.'}</p>${active?btn('tour','Start quick guide','','primary'):btn('dismiss','Got it','','primary')}</div>`)
+ <h3>Control time</h3><p>${local?'In Single Player, press Space to pause or resume. Use the step button to settle one day. The local clock waits while a dialog is open or a form field has focus. When away, a running clock can advance up to 30 days at 1×.':'The server advances one day per real minute while the room is active. Empty rooms pause.'}</p>
+ <p class="small">All companies, markets and money are fictional. ${!active?'Multiplayer saves online. Use the same browser to return to your guest account.':local?'This game uses local saves.':'Online worlds are invite-only. The server controls the clock.'}</p>${active?btn('tour','Start quick guide','','primary'):btn('dismiss','Got it','','primary')}</div>`)
 }
 async function handle(el){
  const action=el.dataset.act,key=el.dataset.id,id=Number(key)
@@ -264,7 +278,7 @@ async function handle(el){
  case 'save':await provider.save();header();toast('Saved in slot '+provider.slot);return
  case 'return':
    if(!local){active=false;await provider.close();return leaveWorld()}
-   await provider.save();return title()
+   await provider.save();history.replaceState(null,'','./');return title()
  case 'export':{
    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([await provider.exportSave()],{type:'application/json'}))
    a.href=url;a.download='Hostile-Takeover-slot-'+provider.slot+'-day-'+s.day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);return
@@ -321,4 +335,3 @@ export async function boot(dataProvider,worldId,onLeave=()=>location.assign('../
  if(!worldId)throw Error('Select a world from the authenticated lobby.')
  await loadGame(()=>provider.open(worldId))
 }
-

@@ -1,6 +1,6 @@
 import { OnlineClient } from './online-client.js?v=2';
 import { SupabaseProvider } from './provider.js';
-import { boot } from './app.js';
+import { boot } from './app.js?v=4';
 import { esc } from './ui.js';
 
 const client=new OnlineClient();
@@ -13,13 +13,13 @@ function message(text){const el=q('#online-status');if(el){el.textContent=text;d
 function disable(v){root.querySelectorAll('button').forEach(b=>b.disabled=v||(!hostingEnabled&&b.closest('#create-room')!==null)||b.dataset.needsPlayers==='true');}
 async function call(body){const data=await client.invoke('ht-world',body);if(data?.error)throw Error(data.error);return data;}
 function renderLogin(){
-  root.innerHTML=`<div class="titlebar"><a class="button" href="./">← Singleplayer</a><a class="button" href="../../">Gamez</a></div>
-  <div class="online-shell"><div class="online-intro"><div class="eyebrow">Private multiplayer beta</div><h1>Compete with friends.</h1><p>Join an invite-only economy. Guest progress is tied to this browser; use the same browser and don't clear site data. Choose fictional company names, not personal details.</p><button id="guest" class="primary">Create guest session</button><p id="online-status" role="status"></p></div></div>`;
+  root.innerHTML=`<div class="titlebar"><a class="button" href="./">← Main menu</a><a class="button" href="../../">Gamez</a></div>
+  <div class="online-shell"><div class="online-intro"><div class="eyebrow">Multiplayer · Beta</div><h1>Play with friends.</h1><p>Join an invite-only economy. Your worlds save online. Return in this browser and keep its site data to stay signed in. Choose fictional company names, not personal details.</p><button id="guest" class="primary">Create guest session</button><p id="online-status" role="status"></p></div></div>`;
   q('#guest').onclick=async()=>{disable(true);try{message('Connecting…');await client.signIn();renderLobby();await refresh();}catch(e){error(e);disable(false);}};
 }
 function renderLobby(){
-  root.innerHTML=`<div class="titlebar"><a class="button" href="./">← Singleplayer</a><a class="button" href="../../">Gamez</a></div>
-  <div class="online-shell"><div class="online-intro"><div class="eyebrow">Private multiplayer beta</div><h1>Online headquarters</h1><p>2–8 friends per room. All participants can inspect the shared fictional economy, including finances and offers. No private chat. The server pauses worlds when empty.</p></div>
+  root.innerHTML=`<div class="titlebar"><a class="button" href="./">← Main menu</a><a class="button" href="../../">Gamez</a></div>
+  <div class="online-shell"><div class="online-intro"><div class="eyebrow">Multiplayer · Beta</div><h1>Online headquarters</h1><p>2–8 friends per room. All participants can inspect the shared fictional economy, including finances and offers. No private chat. The server pauses worlds when empty.</p></div>
   <div class="online-grid"><form id="create-room" class="panel stack"><h2>Create a room</h2><label>World name<input name="world" maxlength="64" required placeholder="Port Sterling"></label><label>Your company<input name="company" maxlength="48" required placeholder="Northline Group"></label><label>Host access code<input name="hostCode" type="password" minlength="16" maxlength="128" required autocomplete="off" placeholder="Provided by the Gamez owner"></label><button class="primary" disabled>Create room</button><p class="small muted" id="hosting-note" role="status" hidden></p></form>
   <form id="join-room" class="panel stack"><h2>Join friends</h2><label>Invite code<input name="code" maxlength="12" required autocomplete="off" placeholder="12-character code"></label><label>Your company<input name="company" maxlength="48" required placeholder="Foundry"></label><button class="primary">Join room</button></form></div>
   <section class="panel stack"><div class="between"><h2>Your worlds</h2><button id="refresh-rooms">Refresh</button></div><div id="room-list">Loading your rooms…</div></section><p id="online-status" role="status"></p></div>`;
