@@ -75,9 +75,9 @@ export async function handle(store, subject, body) {
 
 // Only a trusted scheduler may call this. Repeated or parallel workers race on
 // revision and clock, so even simultaneous workers settle a day only once.
-export async function advanceWorld(store, world) {
+export async function advanceWorld(store, world, dayMs = DAY_MS) {
   const { state, clockAt, now, paused, empty } = await store.read(world, null, null);
-  const days = Math.max(0, Math.min(30, Math.floor((now - clockAt) / DAY_MS)));
+  const days = Math.max(0, Math.min(30, Math.floor((now - clockAt) / dayMs)));
   if (!days) return 0;
   const revision = state.revision;
   const idle = paused || empty;
@@ -86,7 +86,8 @@ export async function advanceWorld(store, world) {
     state.revision++;
   }
   const result = await store.commit({ world, subject: null, actor: null, requestId: null, action: null,
-    revision, state: idle ? null : state, clockAt: idle ? now : clockAt + days * DAY_MS,
+    revision, state: idle ? null : state, clockAt: idle ? now : clockAt + days * dayMs,
     priorClock: clockAt });
   return result.status === 'committed' && !idle ? days : 0;
 }
+

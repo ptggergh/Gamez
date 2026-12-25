@@ -1,6 +1,8 @@
 import { LocalProvider } from './provider.js'
 import { boot } from './app.js'
 
-// The local release has no multiplayer configuration or network dependency.
-// An authenticated lobby can instead inject a SupabaseProvider and a world ID.
-boot(new LocalProvider())
+if(new URLSearchParams(location.search).get('mode')==='online'){
+  import('./lobby.js').then(m=>m.showLobby()).catch(e=>{
+    document.querySelector('#title').textContent='Online connection unavailable. Return to the local game. '+e.message;
+  })
+}else boot(new LocalProvider())

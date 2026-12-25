@@ -162,7 +162,7 @@ async function title(){
  <p>Start with $10,000. Build your company, buy out your rivals and reshape the city.</p><div class="start">
  ${last?btn('load','Continue · Day '+last.day+icon('arrow'),last.slot,'primary','title="'+esc(last.name)+'"'):''}
  ${btn('create','New company '+icon('plus'),'',last?'':'primary')}
- ${btn('slots','Load game '+icon('save'))}</div>
+ ${btn('slots','Load game '+icon('save'))}<a class="button" href="?mode=online">Multiplayer beta</a></div>
  </div><div class="titlefoot"><span><i></i> Single-player · Local saves</span><span>Gamez　/　HT 1.0</span></div>`
 }
 const slotText=n=>{const x=slots.find(o=>o.slot===n);return 'Slot '+n+' · '+(x?x.name+' · Day '+x.day:'Empty')}
@@ -221,8 +221,8 @@ function help(){
  modal('How to play',`<div class="stack"><h3>Find a foothold</h3><p>Lease a shop from Start business or pick a specific building on the city map. Your first location gets one free worker. Keep enough cash to reorder inventory and cover rent.</p>
  <h3>Follow the money</h3><p>Sales depend on prices, customer income, service, supply and competing stores. Profit counts goods sold. Cash also reflects inventory purchases, debt payments and investments. Use Finances to compare both.</p>
  <h3>Take on your rivals</h3><p>Compete for customers, negotiate supply contracts or acquire a listed division. Other paths include restoring vehicles, building rental property and connecting a factory to a store.</p>
- <h3>Control time</h3><p>Press Space to pause or resume. Use the step button to settle one day. The local clock waits while a dialog is open or a form field has focus. When away, a running clock can advance up to 30 days at 1×.</p>
- <p class="small">All companies, markets and money are fictional. This release is single-player.</p>${active?btn('tour','Start quick guide','','primary'):btn('dismiss','Got it','','primary')}</div>`)
+ <h3>Control time</h3><p>${local?'Press Space to pause or resume. Use the step button to settle one day. The local clock waits while a dialog is open or a form field has focus. When away, a running clock can advance up to 30 days at 1×.':'The server advances one day per real minute while the room is active. Empty rooms pause.'}</p>
+ <p class="small">All companies, markets and money are fictional. ${local?'This game uses local saves.':'Online worlds are invite-only; the server controls the clock.'}</p>${active?btn('tour','Start quick guide','','primary'):btn('dismiss','Got it','','primary')}</div>`)
 }
 async function handle(el){
  const action=el.dataset.act,key=el.dataset.id,id=Number(key)
@@ -321,3 +321,4 @@ export async function boot(dataProvider,worldId,onLeave=()=>location.assign('../
  if(!worldId)throw Error('Select a world from the authenticated lobby.')
  await loadGame(()=>provider.open(worldId))
 }
+

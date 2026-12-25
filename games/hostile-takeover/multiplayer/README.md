@@ -59,3 +59,45 @@ Before a public launch, choose and disclose a visibility model. For confidential
 The migration supports pre-provisioned worlds. Login and lobby screens, invitation issuance and redemption, public discovery, friend lists, reconnecting unresolved orders across devices, member changes and scheduler hosting still require integration. Apply admission checks, rate limits, request size limits and retention rules on the server. Any administrative world or membership change must lock the world and advance its revision. Confirm account removal and stale membership behavior before inviting players.
 
 The local integration tests use disposable PostgreSQL and simulated identity tokens. They cover atomic provisioning and rollback, denied table access, command receipts, duplicate bids, concurrent purchases, counterpart approval, bulk stock and equipment quotes, failed impersonation, and concurrent clock settlement. They do not verify a hosted Auth or Realtime deployment. Before launch, repeat those checks with separate test accounts, reconnects and 2–20 clients on staging. Measure bandwidth and compute usage against the chosen hosting plan. Current changed revisions return a complete snapshot. Consider cached shared geography, smaller per-actor updates and batched notifications before running large worlds continuously.
+
+
+## Invite-only beta deployment
+
+This staging branch adds an online lobby. After the original schema migration,
+install `lobby.sql` once. Turn on Anonymous Sign-ins in Supabase Auth; browser
+guest accounts are bound to the browser profile and cannot be recovered after
+clearing its data. No email, real name, or password is needed from players.
+
+Deploy an Edge Function called `ht-world` with `onlineEndpoint` from
+`online-server.js`, an administrator Supabase client made in the Edge Function
+environment, the exact Gamez origin `https://ptggergh.github.io`, and the private
+`GAMEZ_HOST_CODE` environment variable (at least 16 random characters).
+Use the service key only inside the Edge Function. The browser receives only
+the publishable project key. The function verifies the user's bearer token
+using Supabase Auth on every non-preflight request; the legacy gateway JWT
+check can be disabled if incompatible with the project's signing keys.
+
+The host creates a waiting room with the private host access code. Anyone
+with its 12-character invite code can join before the host starts it, up to
+eight members. Starting creates the world atomically and locks membership.
+All participants may inspect the full fictional world snapshot. Only use
+fictional company names. There is no public discovery, chat, or account
+recovery. Unstarted rooms can be canceled or left. Started worlds persist
+until administratively removed. Limits: three hosted rooms per guest and 24
+rooms total. Review the project usage before expanding the beta.
+
+The clock uses server time only: a minute of active wall time advances a day.
+The next authenticated open/poll advances due days, with compare-and-swap
+protection, and empty worlds pause after a 60-second presence window. No
+paid scheduler is required; an online world does not accrue offline income.
+Commands continue to use the original server-authoritative engine.
+Singleplayer saves and clock settings are independent.
+
+Browser sessions use Auth's anonymous signup and refresh endpoints and a local
+browser session; the provider polls at 20 seconds. No CDN or external SDK is
+necessary in the frontend. Versioned server code should be pinned to a
+reviewed commit when deploying. Before releasing the branch to main, verify
+the migration, function startup, unauthenticated rejection, and two independent
+browser guests completing a transaction in the same remote world. The mock
+tests are not a hosted integration test. Free quotas, especially bandwidth from
+full snapshots, can limit playtime; do not upgrade to a paid plan automatically.

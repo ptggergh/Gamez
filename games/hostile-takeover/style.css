@@ -40,3 +40,14 @@ dialog{border-radius:15px;color:var(--text);border:1px solid #3b4958;background:
 #toast{pointer-events:none}
 
 
+
+
+/* Online lobby reuses the game's existing palette and type system. */
+.online-shell{width:min(960px,92vw);margin:auto;padding:32px 0 48px;display:grid;gap:18px}
+.online-intro{padding:20px 0;max-width:680px}.online-intro h1{font-size:clamp(2rem,5vw,3.4rem);margin:10px 0}.online-intro p{max-width:620px;color:#c2d0d8;line-height:1.5}
+.online-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.online-grid label{display:grid;gap:6px}.online-grid input{width:100%}
+.online-room{border-top:1px solid var(--line,#36434b);padding:13px 0;display:grid;gap:7px}
+.online-room:first-child{border-top:0}.online-pill{font-size:.83rem;color:var(--accent);white-space:nowrap}.room-code{letter-spacing:.1em}
+#online-status{padding:10px;background:#0a151cbd;border-radius:6px;min-height:36px}#online-status[data-error]{color:#ffb7b7}
+@media(max-width:700px){.online-grid{grid-template-columns:1fr}.online-shell{padding:15px 0}.online-intro{padding:0}}
