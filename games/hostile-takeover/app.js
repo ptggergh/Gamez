@@ -162,7 +162,7 @@ async function title(){
  <p>Start with $10,000. Build your company, buy out your rivals and reshape the city.</p><div class="start">
  ${last?btn('load','Continue · Day '+last.day+icon('arrow'),last.slot,'primary','title="'+esc(last.name)+'"'):''}
  ${btn('create','New company '+icon('plus'),'',last?'':'primary')}
- ${btn('slots','Load game '+icon('save'))}<a class="button" href="?mode=online">Multiplayer beta</a></div>
+ ${btn('slots','Load game '+icon('save'))}</div>
  </div><div class="titlefoot"><span><i></i> Single-player · Local saves</span><span>Gamez　/　HT 1.0</span></div>`
 }
 const slotText=n=>{const x=slots.find(o=>o.slot===n);return 'Slot '+n+' · '+(x?x.name+' · Day '+x.day:'Empty')}
