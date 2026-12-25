@@ -1,4 +1,4 @@
-import { OnlineClient } from './online-client.js';
+import { OnlineClient } from './online-client.js?v=2';
 import { SupabaseProvider } from './provider.js';
 import { boot } from './app.js';
 import { esc } from './ui.js';

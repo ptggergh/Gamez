@@ -4,7 +4,7 @@ const key='gamez.ht.online.guest.v1';
 // The small client uses Supabase Auth and Edge Functions over HTTPS without
 // a CDN dependency. Tokens live on this browser; never log or export them.
 export class OnlineClient {
-  constructor({url=projectURL,apikey=publishableKey,storage=localStorage,transport=fetch}={}) {
+  constructor({url=projectURL,apikey=publishableKey,storage=localStorage,transport=(...args)=>fetch(...args)}={}) {
     this.url=url.replace(/\/$/,'');this.apikey=apikey;this.storage=storage;this.transport=transport;
     this.functions={invoke:async (fn,{body})=>{
       try { return {data:await this.invoke(fn,body),error:null}; }
