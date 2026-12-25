@@ -22,7 +22,9 @@ function newCode() {
 }
 export function onlineEndpoint(service, siteOrigin, hostCode) {
   if (!siteOrigin || siteOrigin==='*') throw Error('Missing allowed site origin');
-  if (typeof hostCode!=='string'||hostCode.length<16) throw Error('Configure a private host access code.');
+  // Keep existing worlds available if the owner needs to reset the host code.
+  const hostingEnabled = typeof hostCode === 'string' && hostCode.trim().length >= 16 && hostCode.length <= 128;
+  if (!hostingEnabled) console.warn('Room creation disabled. Check GAMEZ_HOST_CODE (16–128 characters).');
   const store=supabaseStore(service);
   async function rpc(fn,args) {
     const {data,error}=await service.rpc(fn,args);
@@ -55,8 +57,9 @@ export function onlineEndpoint(service, siteOrigin, hostCode) {
     try {
       const actor={p_user:user};
       switch(b.op){
-        case 'rooms':return reply({rooms:await rpc('ht_rooms',actor)});
+        case 'rooms':return reply({rooms:await rpc('ht_rooms',actor),hostingEnabled});
         case 'create-room': {
+          if(!hostingEnabled)throw Error('Room creation is unavailable. Ask the Gamez owner to update the host code.');
           if(typeof b.hostCode!=='string'||b.hostCode!==hostCode)throw Error('Host access code required.');
           return reply({room:await rpc('ht_room_create',{...actor,p_code:newCode(),p_name:name(b.name),p_profile:profile(b.profile)})});
         }

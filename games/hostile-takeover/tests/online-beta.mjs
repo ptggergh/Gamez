@@ -56,3 +56,16 @@ test('guest access token refresh uses public key only',async()=>{
   assert.equal(requests[3].headers.apikey,'public_test');
   await c.signIn();assert.equal(requests.length,4);
 });
+
+test('unavailable host code keeps reads online and blocks all room creation',async()=>{
+  for(const code of [undefined, '', 'too-short', ' '.repeat(17), 'a'.repeat(129)]){
+    const serve=onlineEndpoint(service,origin,code);
+    const post=body=>serve(new Request('https://example.com/ht-world',{method:'POST',headers:{origin,authorization:'Bearer a'},body:JSON.stringify(body)}));
+    assert.equal((await serve(new Request('https://example.com/ht-world',{method:'OPTIONS',headers:{origin}}))).status,200);
+    assert.deepEqual(await (await post({op:'rooms'})).json(),{rooms:[],hostingEnabled:false});
+    const n=calls.length;
+    assert.match((await (await post({op:'create-room',name:'Test',profile:{name:'A'},hostCode:code})).json()).error,/unavailable/);
+    assert.equal(calls.length,n);
+  }
+  assert.deepEqual(await (await request('a',{op:'rooms'})).json(),{rooms:[],hostingEnabled:true});
+});
