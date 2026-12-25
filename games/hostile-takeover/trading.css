@@ -1,0 +1,29 @@
+.x-column{display:none}
+.x-car{width:75px;height:38px;flex:none;display:block}
+.x-listing,.x-hero{display:flex;align-items:center;gap:12px}
+.x-hero{justify-content:space-around;gap:10px;padding:6px 18px;border-radius:10px;background:radial-gradient(ellipse at 72% 62%,#34495c 0,transparent 55%),var(--bg);border:1px solid var(--line)}
+.x-hero strong{display:inline-block;font-size:1.6em;line-height:1.5}
+.x-show{width:52%;height:auto;max-width:255px}
+.x-spec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 9px;padding:14px 0;border-block:1px solid var(--line)}
+.x-spec strong{display:block;margin-top:6px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.x-board{align-items:start}
+.x-board .panel{min-width:0}
+.x-board .quiet,.x-board .active{white-space:normal;text-align:left}
+.x-log{font-variant-numeric:tabular-nums}
+.x-prices svg{height:144px;width:100%;display:block}
+.x-filters{align-items:end}
+.x-filters label{font-size:.9em}
+@media(max-width:1150px){.x-board.grid2{grid-template-columns:minmax(0,1fr)}.x-board>:nth-child(2){grid-row:1}}
+@media(max-width:700px){
+  .x-spec{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .x-hero{padding:12px}
+  .x-hero strong{font-size:1.2em}
+  .x-table thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+  .x-table tr{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:8px 10px;padding:14px 0;border-top:1px solid var(--line)}
+  .x-table td{white-space:normal;min-width:0;overflow-wrap:anywhere;border:0;padding:0}
+  .x-table td:first-child{grid-column:1/-1}
+  .x-table td button{width:100%}
+  .x-table td:not(:first-child) .x-column{display:block;margin-bottom:2px}
+  .x-table .table-wrap{scrollbar-gutter:auto}
+  .x-filters label{flex:1}
+}

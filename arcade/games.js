@@ -1,6 +1,16 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'hostile-takeover',
+    name: 'HOSTILE TAKEOVER',
+    genre: 'Simulation',
+    type: 'Corporate strategy',
+    desc: 'Start with $10,000 and build a company in a changing city. Run stores and factories, restore cars, negotiate deals and take on AI rivals.',
+    keywords: 'tycoon sandbox business management economy trading acquisitions simulation factory property automotive singleplayer',
+    url: 'games/hostile-takeover/',
+    cover: 'games/hostile-takeover/cover.webp',
+  },
+  {
     id: 'forgotten-earth',
     name: 'Forgotten Earth',
     genre: 'Simulation',
