@@ -3,6 +3,26 @@
 // Latest first. A release with only an id and date uses the standard minor-update line.
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
+  {
+    id: 'the-unrecorded',
+    date: '2026-12-25',
+    title: 'The last broadcast',
+    lines: [
+      'The phone is ringing in Reception. Nobody else is on shift.',
+      'Search 25 rooms for nine missing tapes. Compare the footage with what you see and solve 12 puzzles across six chapters.',
+      'Press Tab for the map, evidence and hints. What you uncover can lead to three different endings.',
+    ],
+  },
+  {
+    id: 'turbo-rivals',
+    date: '2026-12-25',
+    title: 'Lights out on nine circuits',
+    lines: [
+      'Save a drift boost for the last corner and steal the lead at the line.',
+      'Pair 16 drivers with 16 karts. Take on a full championship or try to stay off the bottom of the Elimination grid.',
+      'Race your own ghost in Time Trial or share a keyboard with a friend in Split Screen.',
+    ],
+  },
   {"id":"hostile-takeover","date":"2026-12-24","title":"Major release","lines":["— Build a corporate empire in a living, competitive economy. Own businesses, dominate industries, negotiate contracts, acquire competitors and reshape an entire city."]},
   {"id":"forgotten-earth","date":"2026-12-24","title":"The Restless","lines":["A runner can trip over the fallen. Watch what happens when a crowd hits a doorway.","Ten movement styles and three attacks give the infected different rhythms.","Look for sharper textures, contact shadows and flashlight shadows. Infected blood effects can be turned off in Settings."]},
   {"id":"forgotten-earth","date":"2026-12-24","title":"Field Armory","lines":["Pick your gear before you head back into the valley.","Open the Admin panel to preview 76 weapons, equip a charged projector or grab matching cells.","Choose supply quantities and collect overflow gear from your reserve."]},
@@ -74,6 +94,8 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
+  "the-unrecorded": "1a462b10fc96",
+  "turbo-rivals": "f29e7c8c57b6",
   "hostile-takeover": "5a8bcb95c4aa",
   "forgotten-earth": "253065a8e81a",
   "torque": "a852a83e0922",

@@ -1,6 +1,26 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'the-unrecorded',
+    name: 'The Unrecorded',
+    genre: 'Survival',
+    type: 'Analog horror',
+    desc: 'Take the last shift at an abandoned TV station. Recover nine VHS tapes and find out why they show rooms you haven’t visited yet.',
+    keywords: '3d first person analog horror psychological mystery eerie exploration puzzle vhs archive broadcast singleplayer',
+    url: 'games/the-unrecorded/',
+    cover: 'games/the-unrecorded/cover.jpg',
+  },
+  {
+    id: 'turbo-rivals',
+    name: 'Turbo Rivals',
+    genre: 'Racing',
+    type: 'Kart racing',
+    desc: 'Drift past a field of 16 karts on nine circuits. Chase your best ghost lap or challenge a friend in local split screen.',
+    keywords: '3d kart racing drift arcade championship grand prix multiplayer local two players split screen controller',
+    url: 'games/turbo-rivals/',
+    cover: 'games/turbo-rivals/cover.jpg',
+  },
+  {
     id: 'hostile-takeover',
     name: 'HOSTILE TAKEOVER',
     genre: 'Simulation',
