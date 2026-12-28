@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'nightfall-express',
     date: '2026-12-28',
+    title: 'Nine stops to daybreak',
+    lines: [
+      'Six empty chairs, five trains on one line and a torn manuscript. What happened on the last journey?',
+      'Explore three new carriages on the way to Lost Terminus. Visit the Dining Car, Signal Cabin and Archive.',
+      'Every carriage now has five clues and a hands-on puzzle before the main lock.',
+      'Pin two clues side by side and work through the evidence in your journal, solo or with a friend online.',
+    ],
+  },
+  {
+    id: 'nightfall-express',
+    date: '2026-12-28',
     title: 'A ticket for two',
     lines: [
       'Who will you bring aboard the Nightfall Express? All six carriages now support online co-op.',
@@ -125,7 +136,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "nightfall-express": "26862c7537c1",
+  "nightfall-express": "584705bc83ad",
   "the-unrecorded": "1a462b10fc96",
   "turbo-rivals": "f29e7c8c57b6",
   "hostile-takeover": "5a8bcb95c4aa",
