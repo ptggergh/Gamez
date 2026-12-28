@@ -6,6 +6,16 @@ const gameUpdates = [
   {
     id: 'nightfall-express',
     date: '2026-12-28',
+    title: 'Explore on foot',
+    lines: [
+      'What did the last passenger leave behind? You’ll have to get close to find out.',
+      'Walk with WASD and aim at nearby objects. Click or press E to open a drawer, then inspect what’s inside.',
+      'The journal keeps your discoveries. Travel shortcuts and full solutions are gone. Press H for a nudge.',
+    ],
+  },
+  {
+    id: 'nightfall-express',
+    date: '2026-12-28',
     title: 'A ticket for the missing train',
     lines: [
       'Your sister’s train vanished thirty years ago. Tonight, you have a ticket.',
@@ -104,7 +114,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "nightfall-express": "538570a76a3d",
+  "nightfall-express": "786ce61ed2c9",
   "the-unrecorded": "1a462b10fc96",
   "turbo-rivals": "f29e7c8c57b6",
   "hostile-takeover": "5a8bcb95c4aa",
