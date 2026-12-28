@@ -1,6 +1,16 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'boost-arena',
+    name: 'Boost Arena',
+    genre: 'Racing',
+    type: 'Car soccer',
+    desc: 'Carry the ball up the wall, launch into the air and finish the shot. Play 1v1 to 3v3 online, host a private lobby or take on the AI.',
+    keywords: '3d car soccer football sports racing physics driving rocket boost multiplayer ranked online 1v1 2v2 3v3 teams friends private rooms singleplayer offline bots training',
+    url: 'games/boost-arena/?v=24924a596f7e',
+    cover: 'games/boost-arena/cover.webp',
+  },
+  {
     id: 'nightfall-express',
     name: 'Nightfall Express',
     genre: 'Strategy',

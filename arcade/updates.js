@@ -4,6 +4,17 @@
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
   {
+    id: 'boost-arena',
+    date: '2026-12-28',
+    title: 'Kickoff on four wheels',
+    lines: [
+      'Can you take the ball up the wall and score before the wheels touch down?',
+      'Practice flicks and aerials, then play casual or ranked matches from 1v1 to 3v3.',
+      'Host a private lobby and share the invite link. Choose sides, watch from the stands or team up against AI.',
+      'Pick a car, tune its paint and take it to one of eight stadiums.',
+    ],
+  },
+  {
     id: 'nightfall-express',
     date: '2026-12-28',
     title: 'Nine stops to daybreak',
@@ -136,6 +147,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
+  "boost-arena": "24924a596f7e",
   "nightfall-express": "584705bc83ad",
   "the-unrecorded": "1a462b10fc96",
   "turbo-rivals": "f29e7c8c57b6",
