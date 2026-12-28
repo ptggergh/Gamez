@@ -4,6 +4,18 @@
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
   {
+    id: 'beatshift',
+    date: '2026-12-28',
+    title: 'Beatshift · One button, three forms',
+    lines: [
+      'Can you snag that last gold crystal while running on the ceiling?',
+      'Jump, fly and zigzag through 24 tracks across six worlds, each with its own original soundtrack.',
+      'Watch a preview, practice from checkpoints or switch on instant retry.',
+      'Collect 72 crystals on full runs to unlock all 12 pilots.',
+      'On the road to Vigil, something watches your every move.',
+    ],
+  },
+  {
     id: 'summit',
     date: '2026-12-28',
     title: 'Summit · A new ascent',
@@ -191,6 +203,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
+  "beatshift": "3ef1f4b42823",
   "below-zero": "fb1373073e55",
   "cold-wake": "6161ad675ecb",
   "boost-arena": "3446eb68e3a6",

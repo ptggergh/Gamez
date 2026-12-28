@@ -1,6 +1,16 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'beatshift',
+    name: 'Beatshift',
+    genre: 'Arcade',
+    type: 'Rhythm platformer',
+    desc: 'Jump, fly and zigzag to the beat with one button. Chase three gold crystals on each of 24 tracks, even when gravity flips.',
+    keywords: '2d rhythm platformer arcade music one button runner neon jump fly zigzag gravity spikes pilots crystals practice checkpoints touch singleplayer',
+    url: 'games/beatshift/?v=3ef1f4b42823',
+    cover: 'games/beatshift/cover.webp?v=3ef1f4b42823',
+  },
+  {
     id: 'below-zero',
     name: 'Below Zero',
     genre: 'Simulation',
