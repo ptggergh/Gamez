@@ -37,8 +37,8 @@ const games = [
     type: 'Car soccer',
     desc: 'Carry the ball up the wall, launch into the air and finish the shot. Climb the 1v1 to 3v3 ranked ladders, host a lobby or face the AI. Earn coins for new cars and goal effects.',
     keywords: '3d car soccer football sports racing physics driving rocket boost multiplayer ranked ranks divisions emblems coins unlocks garage online 1v1 2v2 3v3 teams friends private rooms singleplayer offline bots training',
-    url: 'games/boost-arena/?v=4b7299350413',
-    cover: 'games/boost-arena/cover.webp?v=4b7299350413',
+    url: 'games/boost-arena/?v=2ae1e8a10391',
+    cover: 'games/boost-arena/cover.webp?v=2ae1e8a10391',
   },
   {
     id: 'nightfall-express',

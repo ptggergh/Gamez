@@ -355,6 +355,27 @@ svg.crest{
 }
 @media(max-aspect-ratio:1/1){.splash{top:max(9vh,60px)}.tools{right:2vw;left:2vw;justify-content:flex-end;gap:.3rem}.tools .chip{padding-inline:.55rem}.tools .chip b{max-width:28vw}}
 @media(max-height:480px){#driverHud{font-size:.82rem}.stack{margin-top:3.1vh}}
+#aiQueue{margin:1rem 0 .35rem;padding:1rem 1.15rem;background:linear-gradient(105deg,#15457a91,#0a1e3b);border-left:3px solid var(--y)}
+#aiQueue .aiLine,#aiTarget,#aiQueue .aiLine>span{display:flex;align-items:center;gap:.5rem}
+#aiQueue .aiLine{justify-content:space-between;flex-wrap:wrap;font:1.16rem Sport;text-transform:uppercase;letter-spacing:.04em}
+#aiClock{color:var(--y);font:1.62rem Speed;min-width:2.1em;text-align:right;font-variant-numeric:tabular-nums}
+#aiQueue .rank-track{margin:.82rem 0 .6rem;--metal:var(--y)}
+#aiMeter{transform-origin:left;transform:scaleX(0)}
+#aiQueue .mini{line-height:1.35}
+#net.rankedAI{top:2.7vh;left:2.5vw;max-width:31vw;background:#061832e6;border-left:3px solid var(--y);padding:.38rem .7rem;text-shadow:none;font:1.08rem/1.2 Sport;letter-spacing:.04em}
+#net.rankedAI em{font:inherit;color:var(--y);font-size:.95rem;text-transform:uppercase}
+@media(max-width:650px){
+ #net.rankedAI{left:1vw;padding:.18rem .36rem;font-size:.9rem}
+ #net.rankedAI em{font-size:.8rem}
+}
+.panel:has(#finalScores tr:nth-child(6)){padding-block:1.2rem}
+.panel:has(#finalScores tr:nth-child(6))>.title{margin-bottom:.55rem}
+.panel:has(#finalScores tr:nth-child(6)) .line{min-height:2.3rem}
+#finalScores:has(tr:nth-child(6)) :is(td,th){padding-block:.28rem}
+.panel:has(#finalScores tr:nth-child(6)) :is(#endnote,#reward,.rank-result){margin-top:.58rem}
+@media(max-height:620px){
+ .panel:has(#finalScores)>.row:last-child{position:sticky;bottom:-1px;background:#06162f;box-shadow:0 .8rem 0 .81rem #06162f}
+}
 /* Admin screens live outside #menu. The drawer leaves the pitch interactive. */
 #pit{
   position:fixed;inset:0;z-index:12;pointer-events:none;color:#f6faff;

@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'boost-arena',
     date: '2026-12-28',
+    title: 'Boost Arena · Ranked AI',
+    lines: [
+      'Can you beat a Legend in a duel?',
+      'Ranked looks for a full human lobby first. After 60 seconds, take on AI at your playlist rating in 1v1, 2v2 or 3v3.',
+      'Higher ranks read rebounds, challenge aerials and recover faster. Watch for a dodge on kickoff.',
+      'AI matches count toward placements and can move your rating by up to 8 points.',
+    ],
+  },
+  {
+    id: 'boost-arena',
+    date: '2026-12-28',
     title: 'Boost Arena · Private match antics',
     lines: [
       'What happens when a tornado hits a car soccer match?',
@@ -228,7 +239,7 @@ const gameRevisions = {
   "beatshift": "3ef1f4b42823",
   "below-zero": "fb1373073e55",
   "cold-wake": "6161ad675ecb",
-  "boost-arena": "4b7299350413",
+  "boost-arena": "2ae1e8a10391",
   "nightfall-express": "584705bc83ad",
   "the-unrecorded": "1a462b10fc96",
   "turbo-rivals": "f29e7c8c57b6",
