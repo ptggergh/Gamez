@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#051922">
+<title>Below Zero · Deep Sea Recovery · Gamez</title>
+<link rel="stylesheet" href="below.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle fill='%23061a24' cx='16' cy='16' r='16'/%3E%3Cpath d='M5 12L16 19L27 12M5 18L16 25L27 18M16 6V18' stroke='%23ffb964' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+</head><body>
+<canvas id="screen" aria-label="Underwater expedition"></canvas>
+<div id="shade"></div>
+<section id="hud" hidden>
+ <div id="location"></div><div id="task"></div><div id="bearing"></div>
+ <canvas width="352" height="352" id="sonar"></canvas><div id="radarInfo"></div>
+ <div id="gauges"></div><div id="assist"></div><div id="center"></div><div id="targets"></div>
+ <button id="pause" data-a="pause" aria-label="Pause">Ⅱ</button>
+</section>
+<main id="ui"><div class="load"><div class="echo"></div><h2>Below Zero</h2><div class="tag" id="boot">Loading systems</div><progress id="progress" max="5" value="1"></progress></div></main>
+<div id="notice" role="status" hidden></div>
+<input type="file" id="import" accept=".json" hidden>
+<script defer src="below.js"></script></body></html>

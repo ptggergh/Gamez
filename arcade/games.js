@@ -1,6 +1,16 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'below-zero',
+    name: 'Below Zero',
+    genre: 'Simulation',
+    type: 'Deep sea salvage',
+    desc: 'Pilot a salvage sub, work the claw and send a drone inside lost wrecks. Dive solo or share a recovery mission with up to three other pilots.',
+    keywords: '3d ocean underwater submarine deep sea recovery salvage simulator explore wrecks wildlife marine sonar claw career co-op online 2 3 4 players drone sandbox photography multiplayer',
+    url: 'games/below-zero/?v=fb1373073e55',
+    cover: 'games/below-zero/cover.webp?v=fb1373073e55',
+  },
+  {
     id: 'cold-wake',
     name: 'Cold Wake',
     genre: 'Survival',

@@ -4,6 +4,17 @@
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
   {
+    id: 'below-zero',
+    date: '2026-12-28',
+    title: 'A signal from below',
+    lines: [
+      'Your sonar picked up two knocks. The recorder caught them eleven seconds earlier.',
+      'Pilot 18 submarines through eight regions, from a sunlit reef to an ancient seafloor.',
+      'Use the recovery arm to lift cargo or send a small drone through a wreck hatch.',
+      'Host a two-to-four-player expedition, trade finds and outfit your next dive.',
+    ],
+  },
+  {
     id: 'cold-wake',
     date: '2026-12-28',
     title: 'Something in the swell',
@@ -168,6 +179,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
+  "below-zero": "fb1373073e55",
   "cold-wake": "1c8cc8d95857",
   "boost-arena": "3446eb68e3a6",
   "nightfall-express": "584705bc83ad",
