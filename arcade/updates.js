@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'nightfall-express',
     date: '2026-12-28',
+    title: 'A ticket for two',
+    lines: [
+      'Who will you bring aboard the Nightfall Express? All six carriages now support online co-op.',
+      'Choose Multiplayer, create a room and send a friend the invite link or room code.',
+      'Search opposite ends of the carriage, compare clues in your shared journal and work the same controls.',
+      'When the lock opens, both passengers have to walk through the door.',
+    ],
+  },
+  {
+    id: 'nightfall-express',
+    date: '2026-12-28',
     title: 'Explore on foot',
     lines: [
       'What did the last passenger leave behind? You’ll have to get close to find out.',
@@ -114,7 +125,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "nightfall-express": "786ce61ed2c9",
+  "nightfall-express": "26862c7537c1",
   "the-unrecorded": "1a462b10fc96",
   "turbo-rivals": "f29e7c8c57b6",
   "hostile-takeover": "5a8bcb95c4aa",
