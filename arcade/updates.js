@@ -4,6 +4,17 @@
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
   {
+    id: 'horizon-drive',
+    date: '2026-12-28',
+    title: 'Horizon Drive · Crash Park',
+    lines: [
+      'How much of your hood will a steel pole take?',
+      'Take a coupe, sedan or SUV into a freshly generated city with traffic, deliveries and a nine-gate time trial.',
+      'Test a ramp, steel posts, a solid wall and movable crash drums. Hard hits can bend the frame and throw off your steering.',
+      'Press T for slow motion, X to see frame strain and V to replay the last eight seconds from another angle.',
+    ],
+  },
+  {
     id: 'boost-arena',
     date: '2026-12-28',
   },
@@ -261,7 +272,7 @@ const gameRevisions = {
   "tiny-fishing": "643fec475443",
   "donut-clicker": "2d47edacf94e",
   "egg-clicker": "bfc232f39427",
-  "horizon-drive": "464a2cd781b7",
+  "horizon-drive": "40437682d352",
   "highway-nights": "6cc6d20c8d6c",
   "garage-kings": "bc1b0fea8b26",
   "yolk-brawl": "4035a76ff73b",
