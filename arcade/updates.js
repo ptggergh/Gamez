@@ -6,6 +6,10 @@ const gameUpdates = [
   {
     id: 'boost-arena',
     date: '2026-12-28',
+  },
+  {
+    id: 'boost-arena',
+    date: '2026-12-28',
     title: 'Boost Arena · Ranked AI',
     lines: [
       'Can you beat a Legend in a duel?',
@@ -239,7 +243,7 @@ const gameRevisions = {
   "beatshift": "3ef1f4b42823",
   "below-zero": "fb1373073e55",
   "cold-wake": "6161ad675ecb",
-  "boost-arena": "2ae1e8a10391",
+  "boost-arena": "eee2ef6e7e0f",
   "nightfall-express": "584705bc83ad",
   "the-unrecorded": "1a462b10fc96",
   "turbo-rivals": "f29e7c8c57b6",
