@@ -6,6 +6,16 @@ const gameUpdates = [
   {
     id: 'boost-arena',
     date: '2026-12-28',
+    title: 'Open wheels and afterburners',
+    lines: [
+      'Which car would you take up the wall?',
+      'Try the open-wheel Rift RS, the low Selene R or the rugged Ridgeback in the Garage.',
+      'Hold your boost key to preview the exhaust flames. Watch the new panel markings and shot trails as the ball spins.',
+    ],
+  },
+  {
+    id: 'boost-arena',
+    date: '2026-12-28',
     title: 'Kickoff on four wheels',
     lines: [
       'Can you take the ball up the wall and score before the wheels touch down?',
@@ -147,7 +157,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "boost-arena": "24924a596f7e",
+  "boost-arena": "3446eb68e3a6",
   "nightfall-express": "584705bc83ad",
   "the-unrecorded": "1a462b10fc96",
   "turbo-rivals": "f29e7c8c57b6",
