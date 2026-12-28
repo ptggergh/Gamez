@@ -3,6 +3,17 @@
 // Latest first. A release with only an id and date uses the standard minor-update line.
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
+  {
+    id: 'summit',
+    date: '2026-12-28',
+    title: 'Summit · A new ascent',
+    lines: [
+      'That gold carabiner is just one jump off the main route. Do you have the grip to reach it?',
+      'Climb six pitches from red sandstone to glacial ice. Each flag saves your place.',
+      'Time your leaps, cross crumbling holds and clip your rope at teal ledges.',
+      'Earn up to 18 stars for speed, clean climbs and collecting carabiners. Unlock jackets and gear in the Outfitter.',
+    ],
+  },
   { id: 'cold-wake', date: '2026-12-28' },
   {
     id: 'below-zero',
@@ -213,7 +224,7 @@ const gameRevisions = {
   "abyss": "e4c289a79da2",
   "blockworld": "8707023ce805",
   "hollowwood": "afafbe264dd4",
-  "summit": "98cdb466012e",
+  "summit": "b59c89b53f2d",
   "bench": "0b188085f973",
   "deep-earth": "7ec8ca2858d9",
   "neon-royale": "340f399d3c8d",
