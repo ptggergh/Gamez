@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crownfire · Gamez</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101820">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=d608a7a6c60c">
+</head>
+<body data-screen="home">
+<svg style="display:none" aria-hidden="true">
+<symbol id="crown" viewBox="0 0 64 48"><path fill="currentColor" stroke="none" d="m4 8 16 13L32 3l12 18L60 8l-7 27H11Zm10 30h36v5H14Zm18-24-4 9 4 5 4-5Z" fill-rule="evenodd"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="m9.9 2-1 2.4-2 .9-2.3-.6-2 3.6 1.7 1.9v3.6l-1.7 1.9 2 3.6 2.3-.6 2 .9 1 2.4h4.2l1-2.4 2-.9 2.3.6 2-3.6-1.7-1.9v-3.6l1.7-1.9-2-3.6-2.3.6-2-.9-1-2.4Z"/></symbol>
+<symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm13 0 5 6m0-6-5 6"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 13-13 5 5L9 20l-6 1zm10-10 5 5"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m4 4 16 16M20 4 4 20"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m8 5 7 7-7 7"/></symbol>
+<symbol id="duo" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20v-1c0-7 14-7 14 0v1H2m14-16c5 0 5 8 0 8m2 2q4 1 4 6h-3"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1"/><path d="M2 12h5m10 0h5M12 2v5m0 10v5"/></symbol>
+<symbol id="swords" viewBox="0 0 24 24"><path d="M20 21 3 4V2h3l14 15m-5 3 6-6M4 21l6-6m4-5 7-7h-3l-6 6M9 20l-6-6"/></symbol>
+<symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3h12v5c0 5-3 8-6 8s-6-3-6-8ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7m-5 4v5m-5 0h10"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M4 22V4c5-5 11 4 16 0v11c-5 4-11-5-16 0"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H3V3h13v2"/></symbol>
+</svg>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+<div id="home">
+ <button data-action="profile" id="account">
+  <div class="crest" id="crest"></div><span><b id="username"></b><small id="tier"></small></span><svg><use href="#edit"/></svg>
+ </button>
+ <main>
+ <div id="title">
+ <div class="emblem"><i></i><svg viewBox="0 0 110 78"><circle cx="55" cy="41" r="29" stroke-width="1"/><circle cx="55" cy="41" r="35" stroke-width=".8" stroke-dasharray="33 6 8 6"/><path d="M2 41h24m58 0h24M55 0v13m0 52v12"/><use href="#crown" x="29" y="22" width="52" height="39"/></svg><i></i></div>
+ <h1>Crownfire</h1>
+ <div class="eyebrow">Chess<span>✦</span>First-person duels</div>
+ </div>
+ <nav>
+  <button class="gold" data-action="ranked"><svg><use href="#swords"/></svg>Ranked 1v1<svg><use href="#next"/></svg></button>
+  <button data-action="private"><svg><use href="#duo"/></svg>Private match<svg><use href="#next"/></svg></button>
+  <button data-action="practice"><svg><use href="#target"/></svg>Practice<svg><use href="#next"/></svg></button>
+ </nav>
+ <div class="links">
+ <button data-action="ladder"><svg><use href="#trophy"/></svg>Leaderboard</button><span>◆</span>
+ <button data-action="guide"><svg><use href="#book"/></svg>How to play</button>
+ </div>
+ </main>
+</div>
+<div id="tools"><button class="icon" title="Sound" aria-label="Sound" data-action="sound"><svg><use id="sound" href="#audio"/></svg></button><button class="icon" title="Settings" aria-label="Settings" data-action="settings"><svg><use href="#gear"/></svg></button></div>
+<div id="match" hidden>
+ <div id="opponent" class="player"></div>
+ <div id="turn"><small id="playlist"></small><b id="whose"></b></div>
+ <div id="timer"></div>
+ <div id="me" class="player"></div>
+ <div id="prompt"></div>
+ <div id="boardtools"><button class="icon" data-action="guide" title="Rules"><svg><use href="#book"/></svg></button><button class="icon" data-action="resign" title="Resign"><svg><use href="#flag"/></svg></button></div>
+</div>
+<div id="intro" hidden><div id="versus"></div></div>
+<div id="fps" hidden>
+ <button class="icon" aria-label="Leave practice" title="Leave practice" id="exitPractice" data-action="home"><svg><use href="#cross"/></svg></button>
+ <div id="hurt"></div>
+ <div id="enemy"><small id="enemyName"></small><div class="bar"><i id="enemyHP"></i></div></div>
+ <div id="clock"></div>
+ <div id="aim"><i></i></div><div id="confirmed"></div>
+ <div id="count"></div>
+ <div id="lockhint"></div>
+ <div id="health"><span id="class"></span><b id="hp"></b><div class="bar"><i id="hpbar"></i></div></div>
+ <div id="gun"><span id="weapon"></span><b id="ammo"></b><small id="reload"></small></div>
+ <div id="ability"><kbd>Shift</kbd> <span></span></div>
+ <div id="touch"><button data-combat="jump">Jump</button><button data-combat="cast">Skill</button><button data-combat="reload">Reload</button></div>
+</div>
+<div id="shade" hidden><section role="dialog" aria-modal="true" id="modal"></section></div>
+<div id="note" hidden></div>
+<div id="load"><svg><use href="#crown"/></svg><b>Crownfire</b><small id="loading">Setting the board…</small></div>
+<script src="game.js?v=255357f15d8b" defer></script>
+</body></html>

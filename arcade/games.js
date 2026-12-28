@@ -1,6 +1,16 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'crownfire',
+    name: 'Crownfire',
+    genre: 'Strategy',
+    type: 'Ranked chess shooter',
+    desc: 'Challenge a piece and fight for its square in a first-person duel. Take the enemy king in ranked 1v1, invite a friend or practice against a bot.',
+    keywords: 'chess fps first person 3d online multiplayer 1v1 arena ranked shooter duel king chessboard elo action strategy private two player',
+    url: 'games/crownfire/?v=c66f1602fd88',
+    cover: 'games/crownfire/cover.webp?v=c66f1602fd88',
+  },
+  {
     id: 'beatshift',
     name: 'Beatshift',
     genre: 'Arcade',
