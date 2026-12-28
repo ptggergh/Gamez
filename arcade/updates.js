@@ -3,6 +3,7 @@
 // Latest first. A release with only an id and date uses the standard minor-update line.
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
+  { id: 'cold-wake', date: '2026-12-28' },
   {
     id: 'below-zero',
     date: '2026-12-28',
@@ -180,7 +181,7 @@ const gameUpdates = [
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
   "below-zero": "fb1373073e55",
-  "cold-wake": "1c8cc8d95857",
+  "cold-wake": "6161ad675ecb",
   "boost-arena": "3446eb68e3a6",
   "nightfall-express": "584705bc83ad",
   "the-unrecorded": "1a462b10fc96",

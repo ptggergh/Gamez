@@ -17,8 +17,8 @@ const games = [
     type: 'Ocean horror',
     desc: 'Take the helm for 1.5 nautical miles of open water. Ride out the swell, watch for shapes below the surface and decide when to cut the engine.',
     keywords: '3d boat ship ocean sea survival horror monster leviathan waves storm weather water physics sailing simulator crossing free sail pilot trawler rib singleplayer offline',
-    url: 'games/cold-wake/?v=1c8cc8d95857',
-    cover: 'games/cold-wake/cover.webp?v=1c8cc8d95857',
+    url: 'games/cold-wake/?v=6161ad675ecb',
+    cover: 'games/cold-wake/cover.webp?v=6161ad675ecb',
   },
   {
     id: 'boost-arena',
