@@ -4,6 +4,17 @@
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
   {
+    id: 'boost-arena',
+    date: '2026-12-28',
+    title: 'Boost Arena · Ranks and rewards',
+    lines: [
+      'What badge will you earn after five ranked matches?',
+      'Climb separate 1v1, 2v2 and 3v3 ladders. See emblems beside driver names on the pitch and in the standings.',
+      'Earn coins for active play, wins, saves and goals. Check your rating change and coin breakdown after the match.',
+      'Preview 18 cars and 20 goal celebrations in the Garage. Unlock your favorites, from wheels to boost trails.',
+    ],
+  },
+  {
     id: 'beatshift',
     date: '2026-12-28',
     title: 'Beatshift · One button, three forms',
@@ -206,7 +217,7 @@ const gameRevisions = {
   "beatshift": "3ef1f4b42823",
   "below-zero": "fb1373073e55",
   "cold-wake": "6161ad675ecb",
-  "boost-arena": "3446eb68e3a6",
+  "boost-arena": "a08785b0fbc2",
   "nightfall-express": "584705bc83ad",
   "the-unrecorded": "1a462b10fc96",
   "turbo-rivals": "f29e7c8c57b6",
