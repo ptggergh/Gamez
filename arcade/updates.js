@@ -4,6 +4,16 @@
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
   {
+    id: 'nightfall-express',
+    date: '2026-12-28',
+    title: 'A ticket for the missing train',
+    lines: [
+      'Your sister’s train vanished thirty years ago. Tonight, you have a ticket.',
+      'Search six carriages for clues, from a punched ticket in the parlour to a letter in the last car.',
+      'Move your mouse to look around. Press Tab to free the cursor, J for your journal or H for a hint.',
+    ],
+  },
+  {
     id: 'the-unrecorded',
     date: '2026-12-25',
     title: 'The last broadcast',
@@ -94,6 +104,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
+  "nightfall-express": "538570a76a3d",
   "the-unrecorded": "1a462b10fc96",
   "turbo-rivals": "f29e7c8c57b6",
   "hostile-takeover": "5a8bcb95c4aa",

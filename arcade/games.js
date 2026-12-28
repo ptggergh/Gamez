@@ -1,6 +1,16 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'nightfall-express',
+    name: 'Nightfall Express',
+    genre: 'Strategy',
+    type: 'Escape room',
+    desc: 'A train that vanished thirty years ago just pulled in with a ticket in your name. Follow your sister’s clues and escape six carriages before daybreak.',
+    keywords: '3d puzzle mystery train railway escape room adventure exploration first person logic singleplayer nightfall express',
+    url: 'games/nightfall-express/',
+    cover: 'games/nightfall-express/cover.webp',
+  },
+  {
     id: 'the-unrecorded',
     name: 'The Unrecorded',
     genre: 'Survival',
