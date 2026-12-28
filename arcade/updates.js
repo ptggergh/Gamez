@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'boost-arena',
     date: '2026-12-28',
+    title: 'Boost Arena · Private match antics',
+    lines: [
+      'What happens when a tornado hits a car soccer match?',
+      'In special host sessions, watch for flying cars, surprise swaps and shots that bend in midair.',
+      'A label marks assisted rounds. They leave your career stats and match rewards unchanged.',
+      'Ranked matches and public queues keep their usual rules.',
+    ],
+  },
+  {
+    id: 'boost-arena',
+    date: '2026-12-28',
     title: 'Boost Arena · Ranks and rewards',
     lines: [
       'What badge will you earn after five ranked matches?',
@@ -217,7 +228,7 @@ const gameRevisions = {
   "beatshift": "3ef1f4b42823",
   "below-zero": "fb1373073e55",
   "cold-wake": "6161ad675ecb",
-  "boost-arena": "a08785b0fbc2",
+  "boost-arena": "4b7299350413",
   "nightfall-express": "584705bc83ad",
   "the-unrecorded": "1a462b10fc96",
   "turbo-rivals": "f29e7c8c57b6",
