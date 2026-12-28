@@ -4,6 +4,17 @@
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
   {
+    id: 'cold-wake',
+    date: '2026-12-28',
+    title: 'Something in the swell',
+    lines: [
+      'You’re the only boat out here. What’s making that second wake?',
+      'Take the Kestrel pilot boat, the Cormorant trawler or the Skua RIB on a 1.5-nautical-mile crossing.',
+      'Your engine and lights can draw the attention of rare creatures from the deep.',
+      'Set the weather and time of day in Free Sail, then chart your own course.',
+    ],
+  },
+  {
     id: 'boost-arena',
     date: '2026-12-28',
     title: 'Open wheels and afterburners',
@@ -157,6 +168,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
+  "cold-wake": "1c8cc8d95857",
   "boost-arena": "3446eb68e3a6",
   "nightfall-express": "584705bc83ad",
   "the-unrecorded": "1a462b10fc96",
