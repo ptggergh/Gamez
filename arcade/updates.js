@@ -6,6 +6,16 @@ const gameUpdates = [
   {
     id: 'rawframe',
     date: '2026-12-29',
+    title: 'RAWFRAME · A clearer view',
+    lines: [
+      'Turn fast. The view stops when your mouse does.',
+      'Motion blur is off on all six presets. If you turn it on, only the scenery near the edges blurs during turns.',
+      'Press F to inspect four rebuilt models with new sights, worn metal, textured grips and wood grain.',
+    ],
+  },
+  {
+    id: 'rawframe',
+    date: '2026-12-29',
     title: 'RAWFRAME · The Foundry',
     lines: [
       'The race is over. The Foundry is open for arena night.',
@@ -271,7 +281,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "rawframe": "0a67eea36db0",
+  "rawframe": "2bc192f28a7c",
   "crownfire": "c66f1602fd88",
   "beatshift": "3ef1f4b42823",
   "below-zero": "fb1373073e55",
