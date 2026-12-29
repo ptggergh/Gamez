@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'absolutely-unemployed',
     date: '2026-12-29',
+    title: 'Absolutely Unemployed · High Roads',
+    lines: [
+      'How fast can a shopping cart get down a mountain?',
+      'Climb winding roads through Questionable Falls and pick up speed on the way down.',
+      'Open Hill drives on the map for three timed routes, 32 hoops and a shot at a new best time.',
+      'Keep an eye on the skyline for a flying pig and a giant rubber duck.'
+    ],
+  },
+  {
+    id: 'absolutely-unemployed',
+    date: '2026-12-29',
     title: 'Absolutely Unemployed · Fender Benders',
     lines: [
       'Who taught the shopping carts to drive?',
@@ -359,7 +370,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "absolutely-unemployed": "6a7879d502cb",
+  "absolutely-unemployed": "d2c2300d7a97",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",
   "beatshift": "3ef1f4b42823",
