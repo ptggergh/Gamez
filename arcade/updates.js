@@ -6,6 +6,16 @@ const gameUpdates = [
   {
     id: 'absolutely-unemployed',
     date: '2026-12-29',
+    title: 'Absolutely Unemployed · Orbital Fetch',
+    lines: [
+      'How far would Deputy Biscuit go for a ball?',
+      'Meet him outside the apartments and press E to play fetch.',
+      'Try the bouncier walk, smoother turns and quicker stops.',
+    ],
+  },
+  {
+    id: 'absolutely-unemployed',
+    date: '2026-12-29',
     title: 'Absolutely Unemployed · The Playbook',
     lines: [
       'Can your passenger keep a shopping cart upright on spring wheels?',
@@ -324,7 +334,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "absolutely-unemployed": "26ddfd36fbde",
+  "absolutely-unemployed": "3a7b315e37ee",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",
   "beatshift": "3ef1f4b42823",
