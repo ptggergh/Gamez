@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'absolutely-unemployed',
     date: '2026-12-29',
+    title: 'Absolutely Unemployed · Chain Reaction',
+    lines: [
+      'What happens when you throw a magnet into a geyser?',
+      'Press F at a street fixture or T to throw a prop. Discover 16 combinations.',
+      'Recruit a flock, start a dance mob or hitch a ride on a parcel drone.',
+      'Ultra shows detailed streets and moving traffic up to 420 metres away.'
+    ],
+  },
+  {
+    id: 'absolutely-unemployed',
+    date: '2026-12-29',
   },
   {
     id: 'absolutely-unemployed',
@@ -374,7 +385,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "absolutely-unemployed": "5a80236cfb88",
+  "absolutely-unemployed": "970ea9c96630",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",
   "beatshift": "3ef1f4b42823",
