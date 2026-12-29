@@ -6,6 +6,10 @@ const gameUpdates = [
   {
     id: 'absolutely-unemployed',
     date: '2026-12-29',
+  },
+  {
+    id: 'absolutely-unemployed',
+    date: '2026-12-29',
     title: 'Absolutely Unemployed · Hill Trips',
     lines: [
       'How far can a shopping cart roll from the top of Mount Mild?',
@@ -396,7 +400,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "absolutely-unemployed": "dff3c7b1ca4f",
+  "absolutely-unemployed": "23f5fa440e60",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",
   "beatshift": "3ef1f4b42823",
