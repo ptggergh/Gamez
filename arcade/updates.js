@@ -3,6 +3,16 @@
 // Latest first. A release with only an id and date uses the standard minor-update line.
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
+  {
+    id: 'absolutely-unemployed',
+    date: '2026-12-29',
+    title: 'Absolutely Unemployed · Welcome to Questionable Falls',
+    lines: [
+      'You just got fired from a job you never applied for.',
+      'Bring friends to a 12-player town, take an odd job or start a shopping-cart race.',
+      'Follow a trail of suspicious paperwork, furnish your apartment and uncover 80 secrets.',
+    ],
+  },
   { id: 'rawframe', date: '2026-12-29' },
   {
     id: 'rawframe',
@@ -292,6 +302,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
+  "absolutely-unemployed": "3d173ba80078",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",
   "beatshift": "3ef1f4b42823",

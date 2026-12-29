@@ -1,6 +1,16 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'absolutely-unemployed',
+    name: 'Absolutely Unemployed',
+    genre: 'Simulation',
+    type: 'Multiplayer comedy sandbox',
+    desc: 'Fired before your first shift? Pick up odd jobs, move a sofa with friends or race shopping carts around Questionable Falls. Play solo or online with up to 12 players.',
+    keywords: 'physics open world multiplayer co-op friends ragdoll town exploration funny comedy sandbox minigames jobs party delivery building creative adventure 3d singleplayer',
+    url: 'games/absolutely-unemployed/?v=3d173ba80078',
+    cover: 'games/absolutely-unemployed/cover.webp?v=3d173ba80078',
+  },
+  {
     id: 'rawframe',
     name: 'RAWFRAME',
     genre: 'Action',
