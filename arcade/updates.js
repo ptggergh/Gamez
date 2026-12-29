@@ -6,6 +6,16 @@ const gameUpdates = [
   {
     id: 'rawframe',
     date: '2026-12-29',
+    title: 'RAWFRAME · Beneath the plaster',
+    lines: [
+      'Walk along the South Arcade wall and watch the broken plaster reveal the bricks underneath.',
+      'Graffiti follows the cracks. Wood, tiles, metal, gravel and concrete have depth of their own.',
+      'Try High or above for ray-traced bounce lighting and contact shadows. You can adjust Ray-traced lighting and Parallax occlusion separately in Graphics.',
+    ],
+  },
+  {
+    id: 'rawframe',
+    date: '2026-12-29',
     title: 'RAWFRAME · A clearer view',
     lines: [
       'Turn fast. The view stops when your mouse does.',
@@ -281,7 +291,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "rawframe": "2bc192f28a7c",
+  "rawframe": "f59849df3d77",
   "crownfire": "c66f1602fd88",
   "beatshift": "3ef1f4b42823",
   "below-zero": "fb1373073e55",
