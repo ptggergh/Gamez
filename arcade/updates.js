@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'absolutely-unemployed',
     date: '2026-12-29',
+    title: 'Absolutely Unemployed · World Tour & Mayhem',
+    lines: [
+      'How far can you get on a tandem bicycle with a professional complainer?',
+      'Explore 30 districts by road or rail, from Mount Mild to the Loop Coaster.',
+      'Take two-role jobs with friends, invite a local along or build a sofa relay.',
+      'Try the new Chromebook preset or set a frame limit up to 240 FPS.',
+    ],
+  },
+  {
+    id: 'absolutely-unemployed',
+    date: '2026-12-29',
     title: 'Absolutely Unemployed · Welcome to Questionable Falls',
     lines: [
       'You just got fired from a job you never applied for.',
@@ -302,7 +313,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "absolutely-unemployed": "3d173ba80078",
+  "absolutely-unemployed": "10724fbc8ccf",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",
   "beatshift": "3ef1f4b42823",
