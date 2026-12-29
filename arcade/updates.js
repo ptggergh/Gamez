@@ -6,6 +6,16 @@ const gameUpdates = [
   {
     id: 'absolutely-unemployed',
     date: '2026-12-29',
+    title: 'Absolutely Unemployed · Fender Benders',
+    lines: [
+      'Who taught the shopping carts to drive?',
+      'Bumpers now catch traffic head-on, from the side and in reverse.',
+      'Brush past a pedestrian and they’ll sidestep. Hit them faster and they’ll tumble, then get back up.'
+    ],
+  },
+  {
+    id: 'absolutely-unemployed',
+    date: '2026-12-29',
     title: 'Absolutely Unemployed · Big Sky',
     lines: [
       'Can you spot the Ferris wheel from the other side of town?',
@@ -349,7 +359,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "absolutely-unemployed": "f484f7e2df78",
+  "absolutely-unemployed": "6a7879d502cb",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",
   "beatshift": "3ef1f4b42823",
