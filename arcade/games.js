@@ -1,6 +1,16 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'rawframe',
+    name: 'RAWFRAME',
+    genre: 'Action',
+    type: 'Bodycam arena shooter',
+    desc: 'Step onto an abandoned indoor racetrack. Play free-for-all or team arena against bots, or chain moving targets in a timed challenge.',
+    keywords: 'fps first person shooter bodycam arena the foundry free for all team target challenge blasters 3d realistic bots singleplayer gamepad',
+    url: 'games/rawframe/?v=0a67eea36db0',
+    cover: 'games/rawframe/cover.webp?v=0a67eea36db0',
+  },
+  {
     id: 'crownfire',
     name: 'Crownfire',
     genre: 'Strategy',

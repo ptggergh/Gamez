@@ -4,6 +4,16 @@
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
   {
+    id: 'rawframe',
+    date: '2026-12-29',
+    title: 'RAWFRAME · The Foundry',
+    lines: [
+      'The race is over. The Foundry is open for arena night.',
+      'Cross the dirt track, take the stairs or slip through the old timing office in free-for-all and team matches with up to 12 bots.',
+      'Try four fictional blasters, chain moving orbs in Target Challenge and tune the body camera to your liking.',
+    ],
+  },
+  {
     id: 'crownfire',
     date: '2026-12-28',
     title: 'Crownfire · Ranked 1v1',
@@ -261,6 +271,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
+  "rawframe": "0a67eea36db0",
   "crownfire": "c66f1602fd88",
   "beatshift": "3ef1f4b42823",
   "below-zero": "fb1373073e55",
