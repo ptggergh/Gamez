@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'absolutely-unemployed',
     date: '2026-12-29',
+    title: 'Absolutely Unemployed · Big Sky',
+    lines: [
+      'Can you spot the Ferris wheel from the other side of town?',
+      'See 540 meters on High or set your own view up to 1,150 meters.',
+      'Look for drifting balloons, colorful rooftops and windows that light up after dark.',
+      'Adjust nearby detail separately to keep busy streets running smoothly.'
+    ],
+  },
+  {
+    id: 'absolutely-unemployed',
+    date: '2026-12-29',
   },
   {
     id: 'absolutely-unemployed',
@@ -338,7 +349,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "absolutely-unemployed": "c65bf2c10a3a",
+  "absolutely-unemployed": "f484f7e2df78",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",
   "beatshift": "3ef1f4b42823",
