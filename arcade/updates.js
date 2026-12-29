@@ -6,6 +6,10 @@ const gameUpdates = [
   {
     id: 'absolutely-unemployed',
     date: '2026-12-29',
+  },
+  {
+    id: 'absolutely-unemployed',
+    date: '2026-12-29',
     title: 'Absolutely Unemployed · High Roads',
     lines: [
       'How fast can a shopping cart get down a mountain?',
@@ -370,7 +374,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "absolutely-unemployed": "d2c2300d7a97",
+  "absolutely-unemployed": "5a80236cfb88",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",
   "beatshift": "3ef1f4b42823",

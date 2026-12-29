@@ -7,8 +7,8 @@ const games = [
     type: 'Multiplayer comedy sandbox',
     desc: 'Race a shopping cart, run a diner or play six arcade games. Press G for 21 events and attractions, or explore 30 districts with friends in rooms of up to 12.',
     keywords: 'physics open world multiplayer co-op friends ragdoll town exploration funny comedy sandbox minigames jobs party delivery building creative adventure 3d singleplayer mayhem amusement park co-op bus transit taxi escalator tandem bike racing arcade golf bowling cart grand prix diner dance fishing playbook',
-    url: 'games/absolutely-unemployed/?v=d2c2300d7a97',
-    cover: 'games/absolutely-unemployed/cover.webp?v=d2c2300d7a97',
+    url: 'games/absolutely-unemployed/?v=5a80236cfb88',
+    cover: 'games/absolutely-unemployed/cover.webp?v=5a80236cfb88',
   },
   {
     id: 'rawframe',
