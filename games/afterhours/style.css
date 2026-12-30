@@ -120,3 +120,4 @@ input[type=checkbox]:checked{background:var(--accent)}input[type=checkbox]:check
 .course{color:#aeb7c6}.sel .course{color:var(--accent)}
 @media(max-width:550px){.item .course{width:52px}.item:has(.course){gap:7px;padding:6px 0}.item:has(.course) .tag{font-size:9px;min-width:46px}.item:has(.course) small{font-size:10px}.item:has(.course) span:first-of-type{font-size:12px}}
 @media(max-width:390px){.body .segments button{font-size:11px;padding:0 2px}.rail .swatch{width:25px;height:25px}.ray .tag{font-size:9px}.ray button{font-size:11px;padding:5px}}
+@media(max-width:800px){#seat{flex-wrap:wrap;max-width:calc(100vw - 16px);row-gap:5px;right:auto;top:58px}#seat button{font-size:11px;padding:8px 9px}}

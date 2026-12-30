@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'afterhours',
     date: '2026-12-30',
+    title: 'AFTERHOURS · Riding shotgun',
+    lines: [
+      'Look over with Y and catch your passenger filming the next hairpin.',
+      'Press J in a shared car for a dashboard camera that frames both players.',
+      'Watch the other player turn their head, steer or raise the phone.',
+      'Trade seats at a stop and your helmet, gloves and suit go with you.'
+    ],
+  },
+  {
+    id: 'afterhours',
+    date: '2026-12-30',
     title: 'AFTERHOURS · Tracks in the snow',
     lines: [
       'Cut a set of tracks through fresh powder and feel the difference on your second pass.',
@@ -411,7 +422,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-    "afterhours": "fe17a0384a44",
+    "afterhours": "47ce304a7047",
   "absolutely-unemployed": "23f5fa440e60",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",
