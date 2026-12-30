@@ -1,0 +1,645 @@
+AFTERHOURS  /  Third-party notices
+
+three
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+@fontsource-variable/manrope
+Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+@fontsource/ibm-plex-mono
+Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
+This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+@fontsource/barlow-condensed
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+lucide
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+@supabase/supabase-js
+MIT License
+
+Copyright (c) 2020 Supabase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+@supabase/realtime-js
+MIT License
+
+Copyright (c) 2020 Supabase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+@supabase/auth-js
+MIT License
+
+Copyright (c) 2020 Supabase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+@supabase/functions-js
+MIT License
+
+Copyright (c) 2020 Supabase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+@supabase/postgrest-js
+MIT License
+
+Copyright (c) 2020 Supabase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+@supabase/storage-js
+MIT License
+
+Copyright (c) 2020 Supabase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+tslib
+Copyright (c) Microsoft Corporation.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+
+iceberg-js
+MIT License
+
+Copyright (c) 2025 Supabase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+# 2016 WRX STI model notes
+
+The full-detail Subaru uses original Three.js geometry in `vehicle.js`, `sti-body.js`, `sti-cabin.js` and `sti-trim.js`. The model uses the [U.S. specification sheet](https://subarumedia.iconicweb.com/mediasite/specs/2016_Subaru_WRX_STI_specs.pdf) for its main dimensions and wheel locations. The panels, instrument cluster, left-hand-drive dashboard, seats, steering wheel, hands, lamps and trim were shaped by eye. No manufacturer CAD, third-party car mesh or reference photograph is included. No manufacturer endorsement is implied.
+
+## Visual references
+
+- The [Subaru Canada model guide](https://www.pr.subaru.ca/Content/7907/Media/en-ca/Download/2016STI_PG_EN.pdf) and [2016 WRX STI photograph](https://commons.wikimedia.org/wiki/File:2016_Subaru_WRX_STI.jpg) by Per Johansson informed the exterior.
+- The [VAB cabin photograph](https://commons.wikimedia.org/wiki/File:Subaru_WRX_STI_%28VAB%29_interior.JPG) by Tokumeigakarinoaoshima shows a Japanese right-hand-drive car. The steering position and switch layout were adapted for this build.
+
+## Included texture
+
+`sti-nor_gl.webp` and `sti-arm.webp` are compressed normal and material maps derived from [Leather Red 03](https://polyhaven.com/a/leather_red_03) by Rob Tuytel, Poly Haven, [CC0](https://polyhaven.com/license). The game applies its own colors and roughness. Screens, grille, weave, perforations, markings and tire pattern are drawn at runtime.
+
+## Limits
+
+Sight lines, lens contours, trim fit, hand poses and tread flex are visual estimates. Instrument graphics and control labels are adapted for the game. Wheel position, camber, shaft angle, steering and contact compression come from the simulation. The visual sidewall deformation does not feed forces back into it. Lower-detail traffic and network vehicles retain simpler geometry. Small trim intersections or partially obscured instruments can occur with unusual camera positions and steering angles.
+
+## Phase 3 exterior coverage for all six cars
+
+Original, hand-authored surfaces in `coachwork.js`, `vehicle.js` and `sti-body.js` form the exteriors. The lighting and mechanical details are in `vehicle-finish.js` and `vehicle-gear.js`. No third-party vehicle model was integrated. I investigated matching files at BlendSwap and Sketchfab. The available download paths required sign-in or authentication and I could not establish a usable set with verified provenance. [The exterior audit](vehicle-assets.md) lists the model pages examined.
+
+| Reference car | Sources used for proportions and fit |
+| --- | --- |
+| Subaru WRX STI | [2016 U.S. specification sheet](https://subarumedia.iconicweb.com/mediasite/specs/2016_Subaru_WRX_STI_specs.pdf) and visual references above |
+| Nissan Skyline GT-R R34 | [Nissan Heritage V-spec II](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/280_skyline_gt-r_v-spec_ii.html) |
+| BMW M3 E46 | [BMW USA specification sheet](https://www.press.bmwgroup.com/usa/article/attachment/T0022127EN_US/41385) |
+| Toyota Supra A80 | [1998 product guide](https://xr793.com/wp-content/uploads/2025/12/1998-Toyota-Supra-Product-Source.pdf) |
+| Mazda RX-7 FD | [1993 U.S. brochure](https://www.auto-brochures.com/makes/Mazda/RX-7/Mazda_US%20RX-7_1993.pdf) |
+| Mitsubishi Lancer Evolution IX | [2006 technical specifications](https://www.theautochannel.com/news/2005/08/11/140100.html) |
+
+These sources anchor the overall dimensions, wheelbase, tracks and wheel sizes used by the simulation. Panel curves, badge designs, headlights, spokes, tire tread and the visible suspension hardware are visual estimates. I inspected renders of each car's front, rear and cockpit in headless Edge, checked wheel close-ups and steering, and used separate front snow and rear mud fixtures to inspect adhesion. I corrected wheel clearance at a lower dashboard support, grille intersections, sidewall texture orientation and Mazda headlight closure. This does not certify factory fit or photorealism. The sills and arch ends retain some stylization, and hard steering under compression can produce small overlaps. Network and traffic models use simplified geometry.
+
+
+# Six-car exterior and surface audit
+
+## Geometry sources
+
+The shipped full-detail car surfaces are original Three.js geometry. The authoring code defines cross sections, bevels, lens covers, reflectors, ribs, stamped wing supports and wheel assemblies. The dimensions and running gear start from the references in [vehicle specifications](spec-notes.md). The cabin material credits are in [STI model notes](sti-assets.md). Vehicle badges are graphic interpretations. These models have no manufacturer approval.
+
+I evaluated matching assets, including the [BMW E46 at BlendSwap](https://blendswap.com/blend/10588), [Subaru Impreza at BlendSwap](https://blendswap.com/blend/5738), [R34 V-Spec II](https://sketchfab.com/3d-models/free-nissan-skyline-r34-gtr-v-spec-ii-c5150de5f582474baeb079ac18f673be), [Evo IX](https://sketchfab.com/3d-models/2006-mitsubishi-lancer-evolution-ix-mr-f0509bed976d453c92dfcd83a5ac14e5), [RX-7](https://sketchfab.com/3d-models/mazda-rx-7-fd-d35ff630df614771b82e7b2f59035b1e) and [Supra A80](https://sketchfab.com/3d-models/toyota-supra-mk4-a80-61d402d6de904374bfe5a98907c85b1d). BlendSwap requested sign-in and [Sketchfab requires authenticated downloads](https://sketchfab.com/developers/download-api/downloading-models). I did not establish a compatible, retrievable set with reliable source provenance and independent moving parts. None of those models, thumbnails or textures are included.
+
+## What the model simulates
+
+- Body dimensions, axle positions, wheel travel, individual steering and camber, rolling speed and tire compression use the dynamics state. Eye-estimated trim, openings, wing shapes and suspension hardware vary in fidelity. The visible links and springs communicate the upright movement, with forces calculated separately in the dynamics module.
+- Each casing has modeled rubber shoulders and a circumferential sequence of beveled tread blocks. Sidewall lettering uses an original relief map. Its fictitious product name avoids implying a specific tire supplier. The wheel-load shader can show different snow, mud and wetness at each tire.
+- The full-detail vehicle uses separate per-corner arch deposits, local splatter, overall grime, body wetness and roof accumulation. Water beads perturb clear-coat normals under scene lighting. Their motion approximates flow over the panel. This is a shader approximation to individual liquid droplets. Rear and side spray on the glazing is more approximate than windshield accumulation.
+- A second player joining on Ultra or higher uses full geometry, moving tread and per-wheel contamination. Lower presets and AI traffic use reduced detail. Only the local player has full mirror and paint reflection passes.
+
+## Render checks
+
+Headless Edge rendered all six full-detail vehicles from front and rear three-quarter and cockpit views. Targeted inspections included extreme steering, the sidewalls, wet body panels, different front snow and rear mud loads, raised and closed Mazda lights, R34 tail-light spacing, and the Evolution's split grille. These checks exposed a wheel intersecting the lower dashboard support, discontinuities where the front grilles met the bumper, and tire sidewall UV orientation. The support, panel tessellation and sidewall UVs were corrected. The simplified models also rendered. The close-ups used selected load fixtures to isolate each visual response. Test timings in this setup are unsuitable as performance claims for the full world.
+
+Some panel and seam transitions remain stylized, including the meeting of the sills and front wheel openings. Strong compression and steering can produce small overlaps. There is no scanned body data, measured suspension linkage model, component damage, or tire-specific measured tread.
+
+
+# Road surfaces, Frozen Mountains and background traffic
+
+## Credits
+
+The following [Poly Haven textures](https://polyhaven.com/license) are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The game embeds repacked and resized versions for offline use.
+
+| Source | Creator | Local material | Use |
+| --- | --- | --- | --- |
+| [Snow 02](https://polyhaven.com/a/snow_02) | Rob Tuytel | powder | Fine, undisturbed snow |
+| [Snow 03](https://polyhaven.com/a/snow_03) | Rob Tuytel | granules | Coarser windrows and thrown grit |
+| [Snow 04](https://polyhaven.com/a/snow_04) | Rob Tuytel | ruts | Compaction and broken crust |
+| [Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | tar | Underlying pavement and aggregate |
+| [Pine Bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva | pine | Trunks and branches |
+| [Gravel](https://polyhaven.com/a/gravel) | Dimitrios Savva | soil | Stones, compacted fines and organic debris |
+| [Dry Mud Field 001](https://polyhaven.com/a/dry_mud_field_001) | Rob Tuytel and Rico Cilliers | soil | Uneven dirt and dried clumps |
+
+The packed WebP maps under **assets/alpine** use the XY components of the source OpenGL normals and an occlusion and height blend. Companion maps contain height, diffuse intensity and roughness. The pine material uses a separate bark color map. Individual maps range from 1,024 to 2,048 pixels per side. The two 1,280-pixel soil maps share a single atlas, including diffuse, height and occlusion information in their blue channel. The original spruce atlas contains eight procedurally drawn, snow-laden boughs. Tapered stems, curved branch meshes, shrubs, steel barriers, marker poles, street lamps, road and terrain geometry are generated locally.
+
+## What the simulation represents
+
+- The winter road mesh and the tire contact solver share the same sloped, crowned route, shallow wheel ruts and irregular shoulder height. Graphics quality controls mesh sampling. Contact calculations keep their full resolution.
+- Road shading combines the scanned surfaces with patchy wetness, glazing, salt, compacted tire paths and weather-driven snow cover. Scattering uses an approximation based on indirect diffuse light.
+- Each tire contact can modify a sparse history of 32 × 32 sample tiles. Up to 6,144 tiles hold recent changes anywhere along the route. A 512 × 1,536 texture shows the nearby region, roughly 25.6 metres across and 77 metres along the road. The wheel probes use the same data to sample snow packing, loose layer depth and displaced water. The solid support grade stays fixed. The soft layer changes vertex height, shading normals and roughness.
+- The track history includes nearby traffic and remote wheel paths. Clients regenerate tracks from vehicle motion. Differences in timing or graphics detail can produce small differences in the visual result. Track history is local to a drive. Newly joining players can receive recent bank impacts through the session's event history.
+- Puddle depth follows the same basin equation in physics and shading. Tire contact excites local rings, removes part of the water film and darkens a path. The shader estimates ripples and optical effects. This is a shallow-film approximation.
+- The unguarded snowbanks on Frozen Mountains deform at contact. The bumper first encounters the soft face at 14 cm above the local road support. Snow can give way up to 77 cm before the solid backing engages, with a smaller allowance around lamp bases. The impact changes mesh heights, vertex normals, exposed snow color and subsequent contact depth. Precipitation gradually restores the profile. Guardrails, bridges, structures and other maps retain firm edges.
+- The initial snowbank profile varies with road edges, barriers and turnouts. Ground shading includes contact darkening near posts and roots. Snow on the branches uses textured geometry and a weather-controlled tint. Nearby trees use denser branch geometry. Distant foliage uses reduced mesh detail and fog culling.
+- The WebP files are compressed for delivery and decoded for the GPU. The renderer uses ordinary texture sampling with mipmaps. It does not require external texture requests during a drive.
+
+## Route validation
+
+On Frozen Mountains the wheel probes recover the same longitudinal and lateral coordinates used to place the mesh. Solving for the interpolated road normal removed a projection error of up to 33.7 mm near a tight bend. An offline check sampled 52,380 positions across five lateral offsets around the full loop. The maximum height error in that round trip was below one micrometre. This checks the mathematical surface independently of its rendering.
+
+At the High preset a separate check sampled the center of each base pavement triangle before soft-layer shading. Across 460,944 samples within the two lanes, the median vertical difference from the tire probe was 0.51 mm. The 95th percentile was 1.98 mm or less. The maximum measured difference including the wider turnout and wash bay was 5.4 mm. Coarser presets can have larger interpolation errors.
+
+The two road edges were also tested at 18,624 stations and sides. At each one, a point 5 cm inside cleared the edge and a point 5 cm outside gave an inward contact normal. These are geometry tests. They do not establish a physical tire model’s accuracy in real snow.
+
+
+## Background traffic
+
+Three original body profiles share geometry across the traffic pool. Their rolling wheels use four instances per car. The shared body shader handles lamps, glass, paint and simplified weather residue. Arithmetic steering follows the road curvature. Nearby traffic samples road height and material at all four wheels, leaves impressions and emits spray through the same particle system as the player. These cars follow the traffic planner with simplified contact response. They do not run a full drivetrain and suspension solver.
+
+## Interaction checks
+
+- A loaded wheel on a powder patch reduced the local loose layer from 41.9 mm to 14.1 mm. Airborne wheels left no trace. Previously visited areas, a remote wheel path, the start line and the wide skid pad retained marks in the test.
+- On the wet test track, the simulated water film at station 18 m fell from 5.08 mm to 2.98 mm after a wheel passed. Rain replenished the film.
+- A controlled Subaru test at 3.4 m/s hit the right shoulder near station 8 m. The solver stopped the car with under 2 mm of residual hard overlap. Forwarding the resulting bank history restored the deformation at a different detail level in a second world.
+- A 6,000-step four-wheel stress run stayed under the tile budget. These checks measure implementation consistency. They do not validate real-world braking distances, snow strength or GPU frame rates.

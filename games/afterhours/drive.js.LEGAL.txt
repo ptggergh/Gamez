@@ -1,0 +1,67 @@
+Bundled license information:
+
+three/build/three.core.js:
+three/build/three.module.js:
+  /**
+   * @license
+   * Copyright 2010-2025 Three.js Authors
+   * SPDX-License-Identifier: MIT
+   */
+
+lucide/dist/esm/defaultAttributes.mjs:
+lucide/dist/esm/createElement.mjs:
+lucide/dist/esm/icons/arrow-left-right.mjs:
+lucide/dist/esm/icons/arrow-left.mjs:
+lucide/dist/esm/icons/arrow-right.mjs:
+lucide/dist/esm/icons/audio-lines.mjs:
+lucide/dist/esm/icons/building-complex.mjs:
+lucide/dist/esm/icons/camera.mjs:
+lucide/dist/esm/icons/car-front.mjs:
+lucide/dist/esm/icons/check.mjs:
+lucide/dist/esm/icons/chevron-down.mjs:
+lucide/dist/esm/icons/chevron-right.mjs:
+lucide/dist/esm/icons/circle-question-mark.mjs:
+lucide/dist/esm/icons/clapperboard.mjs:
+lucide/dist/esm/icons/cloud-fog.mjs:
+lucide/dist/esm/icons/cloud-rain.mjs:
+lucide/dist/esm/icons/copy.mjs:
+lucide/dist/esm/icons/eye-off.mjs:
+lucide/dist/esm/icons/flag.mjs:
+lucide/dist/esm/icons/gamepad-2.mjs:
+lucide/dist/esm/icons/keyboard.mjs:
+lucide/dist/esm/icons/log-out.mjs:
+lucide/dist/esm/icons/map-pin.mjs:
+lucide/dist/esm/icons/maximize.mjs:
+lucide/dist/esm/icons/menu.mjs:
+lucide/dist/esm/icons/monitor.mjs:
+lucide/dist/esm/icons/moon.mjs:
+lucide/dist/esm/icons/mountain.mjs:
+lucide/dist/esm/icons/pause.mjs:
+lucide/dist/esm/icons/play.mjs:
+lucide/dist/esm/icons/power.mjs:
+lucide/dist/esm/icons/radio.mjs:
+lucide/dist/esm/icons/refresh-ccw.mjs:
+lucide/dist/esm/icons/rotate-cw.mjs:
+lucide/dist/esm/icons/save.mjs:
+lucide/dist/esm/icons/settings-2.mjs:
+lucide/dist/esm/icons/skip-back.mjs:
+lucide/dist/esm/icons/skip-forward.mjs:
+lucide/dist/esm/icons/sliders-horizontal.mjs:
+lucide/dist/esm/icons/smartphone.mjs:
+lucide/dist/esm/icons/snowflake.mjs:
+lucide/dist/esm/icons/sun.mjs:
+lucide/dist/esm/icons/sunset.mjs:
+lucide/dist/esm/icons/trees.mjs:
+lucide/dist/esm/icons/upload.mjs:
+lucide/dist/esm/icons/user-round.mjs:
+lucide/dist/esm/icons/users-round.mjs:
+lucide/dist/esm/icons/video.mjs:
+lucide/dist/esm/icons/volume-2.mjs:
+lucide/dist/esm/icons/x.mjs:
+lucide/dist/esm/lucide.mjs:
+  /**
+   * @license lucide v1.96.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */

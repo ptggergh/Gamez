@@ -4,6 +4,17 @@
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
   {
+    id: 'afterhours',
+    date: '2026-12-30',
+    title: 'AFTERHOURS · Tracks in the snow',
+    lines: [
+      'Cut a set of tracks through fresh powder and feel the difference on your second pass.',
+      'Tap the handbrake to slide the rear tires, then feel them pick up grip as you release it.',
+      'Share a car with a friend, film from the passenger seat and trade places at a stop.',
+      'Drag to orbit in Chase, then click a wheel and zoom in to watch snow build up.'
+    ],
+  },
+  {
     id: 'absolutely-unemployed',
     date: '2026-12-29',
   },
@@ -400,6 +411,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
+    "afterhours": "fe17a0384a44",
   "absolutely-unemployed": "23f5fa440e60",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AFTERHOURS · Gamez</title>
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M1 26L12 6h7L8 26zm11 0L23 6h7L19 26z' fill='%23ff673e'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/winter.webp" as="image"><link rel="stylesheet" href="style.css">
+<script defer src="drive.js"></script>
+</head>
+<body>
+<main id="stage" hidden><canvas id="road" tabindex="0" aria-label="Driving view"></canvas>
+<div id="overlay">
+<div id="gamebar"><button data-act="pause" aria-label="Pause and settings"><i data-i="Menu"></i></button><span id="location"></span><button id="session" hidden data-act="copy"></button></div>
+<div id="telemetry"></div><div id="instruments"><span id="gear"></span><b id="speed"></b><span id="units">KM/H</span><div id="tach"><i></i></div><div id="status"></div></div>
+<div id="tips"></div></div>
+<div id="phone" hidden><div class="phonebar"><span><i data-i="Video"></i> <span id="rectime">00:00</span></span><span id="battery"></span></div>
+<div class="cross"></div>
+<div class="phonecontrols"><button data-act="phone" title="Lower phone"><i data-i="ChevronDown"></i></button><button data-act="orient" title="Rotate"><i data-i="RotateCw"></i></button><button data-act="record" title="Record" id="record"></button><button data-act="zoom" id="zoom">1×</button><button data-act="clean" title="Hide phone controls"><i data-i="EyeOff"></i></button></div></div>
+<div id="seat" hidden></div>
+<div id="replaybar" hidden></div>
+<pre id="stats" hidden></pre>
+</main>
+<main id="home">
+<canvas id="flurry"></canvas>
+<header><div class="brand"><svg width="38" height="24" viewBox="0 0 38 24"><path d="M0 23L11 1h7L7 23zm10 0L21 1h7L17 23zm10 0L31 1h7L27 23z" fill="currentColor"/></svg>GAMEZ</div>
+<nav><button data-act="replays"><i data-i="Clapperboard"></i><span>Replays</span></button>
+<button data-act="controls"><i data-i="Gamepad2"></i><span>Controls</span></button>
+<button data-act="settings"><i data-i="Settings2"></i><span>Settings</span></button>
+<button data-act="fullscreen" title="Fullscreen"><i data-i="Maximize"></i></button></nav></header>
+<section id="config">
+<h1>AFTER<em>HOURS</em></h1>
+<div id="setup"></div>
+</section>
+<footer>
+<div class="keyhelp"><kbd>↵</kbd> Select <kbd>↑</kbd><kbd>↓</kbd> Navigate</div>
+<div id="station"><button data-act="radioPanel" class="song"><i data-i="AudioLines"></i><span id="musicLabel">Radio</span></button>
+<button data-act="radio" id="musicBtn" title="Play or pause"></button><button data-act="next" title="Next track"><i data-i="SkipForward"></i></button></div>
+</footer>
+</main>
+<div id="shade" hidden><section role="dialog" aria-modal="true" id="panel" aria-labelledby="heading"></section></div>
+<div id="busy" hidden><div><h1>AFTER<em>HOURS</em></h1><span id="loading">Starting engine</span><div class="progress"></div></div></div>
+<div id="toast" role="status" hidden></div>
+<input id="files" type="file" accept="audio/*" multiple hidden>
+</body></html>

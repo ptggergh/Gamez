@@ -1,6 +1,16 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'afterhours',
+    name: 'AFTERHOURS',
+    genre: 'Simulation',
+    type: 'Two-player driving simulator',
+    desc: 'Take six cars through five routes, from a mountain snowstorm to rain-slick Tokyo streets. Meet a friend on the road or share a car and film the drive from the passenger seat.',
+    keywords: '3d night driving car simulation multiplayer friends passenger camera coop racing snow drifting skidpad weather cockpit controller wheel subaru skyline bmw supra mazda lancer garage',
+    url: 'games/afterhours/?v=fe17a0384a44',
+    cover: 'games/afterhours/cover.webp?v=fe17a0384a44',
+  },
+  {
     id: 'absolutely-unemployed',
     name: 'Absolutely Unemployed',
     genre: 'Simulation',
