@@ -1,6 +1,16 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'abyss-ocean',
+    name: 'ABYSS · Ocean Survey',
+    genre: 'Simulation',
+    type: 'Deep-sea exploration simulator',
+    desc: 'Pilot a submarine from coral reefs to an 11,000 m trench. Launch a camera drone, look up wildlife in the field guide and chart a course to its habitat.',
+    keywords: 'underwater submarine ocean deep sea exploration simulation wildlife reef whales sharks fish biology marine science expedition submersible drone rov camera 3d sandbox abyssal abyss',
+    url: 'games/abyss-ocean/?v=ed225c3cc596',
+    cover: 'games/abyss-ocean/cover.jpg?v=ed225c3cc596',
+  },
+  {
     id: 'afterhours',
     name: 'AFTERHOURS',
     genre: 'Simulation',

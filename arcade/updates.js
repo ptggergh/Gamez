@@ -4,6 +4,17 @@
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
   {
+    id: 'abyss-ocean',
+    date: '2026-12-31',
+    title: 'ABYSS · Ocean Survey',
+    lines: [
+      'How far down can you follow a whale before you lose sight of it?',
+      'Choose from 11 dive sites and pilot your submarine from tropical reefs to the hadal trench.',
+      'Press B to browse 3,378 named species and set a course for their habitats.',
+      'Send a camera drone in for a closer look, or press F2 to try the sandbox without changing your save.'
+    ],
+  },
+  {
     id: 'afterhours',
     date: '2026-12-30',
   },
@@ -449,6 +460,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
+  "abyss-ocean": "ed225c3cc596",
     "afterhours": "0e28ac035ccd",
   "absolutely-unemployed": "23f5fa440e60",
   "rawframe": "679f1bd6eb71",
