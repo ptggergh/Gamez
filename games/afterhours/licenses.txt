@@ -719,6 +719,10 @@ These are reference configurations for the game. Real cars varied by event, year
 
 Some figures depend on the source. The Impreza uses the JUWRA peak above. [Ultimatecarpage lists 471 Nm](https://www.ultimatecarpage.com/spec/944/Subaru-Impreza-WRC.html) for its example. Citroën values apply to the C4 WRC family. The [Polo dimensional record](https://www.ultimatecarpage.com/spec/6087/Volkswagen-Polo-R-WRC.html) supplements its engine and brake sheet. The game's catalogue field uses rounded published power labels, including 318 metric horsepower for the Polo. The Toyota label of 510 is an estimate of combined metric horsepower at a favourable operating point. The energy available from its hybrid system varies throughout a stage.
 
+### Body proportions
+
+The shell leaves room for projecting trim, bumpers and aero within the overall lengths above. The split between front and rear overhang is estimated from the reference profiles. Relative to the axle midpoint, the centre of the body sits 95 mm forward on the Focus, 84 mm on the C4, 75 mm on the Polo and 93 mm on the GR Yaris. The two saloons retain equal overhangs. The contact hull and bumper camera use the same offsets. Wheel positions, centre of mass, suspension and steering remain unchanged.
+
 ## What is modelled?
 
 The browser integrates the rigid chassis, suspension, tyres and driveline at 480 substeps per simulated second. The game samples controls at 120 Hz between render updates. Each wheel has unsprung mass, tyre deflection, compression and rebound damping, a travel stop, static alignment and compression-dependent camber. Tyre forces use contact load, local surface, combined longitudinal and lateral slip, and temperature. Tread strain relaxes with travel. Large slides approach the dissipative direction on the friction ellipse. A stopped rear wheel still generates sliding friction along its actual motion over the road.
@@ -778,6 +782,8 @@ Contact work heats tyres, and surface abrasiveness and sliding consume tread. Br
 Each car uses an original synthesised four-cylinder pressure waveform with separate intake and exhaust pulse spacing, burn envelope, resonance and reflected waves. Crank speed controls firing frequency. Turbine state, throttle lift, gear engagement, transmission shaft speed, motor torque, suspension movement and contact impulses drive the other layers. The acoustic and mechanical calibrations are estimates. No telemetry or engine recordings from the works teams were available.
 
 ## Reproducible local checks
+
+- `node rally-dimensions.cjs` measures the six rendered bodies and wheel centres and compares both collision probes with the mesh at three headings. Add `--diagnostic` to identify the vertices at the nose and tail.
 
 - `node rally-grip.mjs` checks straight launches, steering corrections and partial throttle over seven surfaces for six cars.
 - `node rally-clearance.mjs` checks 5 m of run-off on both sides, including angled cars on the tightest bends.
