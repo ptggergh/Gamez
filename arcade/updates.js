@@ -6,6 +6,10 @@ const gameUpdates = [
   {
     id: 'afterhours',
     date: '2026-12-30',
+  },
+  {
+    id: 'afterhours',
+    date: '2026-12-30',
     title: 'AFTERHOURS · Rally',
     lines: [
       'One of you drives. The other calls the next blind corner.',
@@ -433,7 +437,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-    "afterhours": "c831e7c52cd1",
+    "afterhours": "8bb7d6544346",
   "absolutely-unemployed": "23f5fa440e60",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",

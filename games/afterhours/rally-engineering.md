@@ -37,6 +37,12 @@ The former 63 mm shoulder drop and abrupt grass transition could put all four wh
 
 In a keyboard test on the first left bend at Kalliojärvi, the Impreza hit the outside boundary, then received one second of opposite steering after a 300 ms delay. It crossed back inside the road in 1.52 s with the throttle released and 2.00 s at full throttle. In both trials it then sustained less than 3° of sideslip and 7°/s of yaw for 200 ms above 12 m/s. On the earlier build it was still outside the road after 3 s. The tests compare the same driver commands. Entry angles can change as steering changes. Results do not predict recovery from every crash.
 
+### Wider rally run-off
+
+Rally stages now have 5 m of run-off on each side. The road surface, centreline, timing gates and ranked course limits stay in place. The last 1.5 m rises to the boundary. Roadside poles, gates, rails and snowbanks follow the new edge. The vehicle contact solver still uses the full body footprint, including the corners of the bumpers.
+
+The preceding comparison uses the old 1.8 m shoulder as a test fixture. To reach the wider boundary on the same bend, the additional test starts turning at 18 m/s and holds the steering key for 700 ms. The car returns to the road in about two seconds in both throttle cases. Two separate browser runs crossed the old edge without making contact. The more extreme run left the timed corridor.
+
 ### Handbrake and transmission
 
 The earlier road clutch routine could catch a locked axle on ice, with throttle added on brake release and recovery gated by a timer. The automatic road clutch now waits for measured wheel rotation to return. The player's throttle remains authoritative outside gear synchronisation and launch control.
@@ -56,8 +62,8 @@ Each car uses an original synthesised four-cylinder pressure waveform with separ
 ## Reproducible local checks
 
 - `node rally-grip.mjs` checks straight launches, steering corrections and partial throttle over seven surfaces for six cars.
-- `node rally-clearance.mjs` checks the new 1.80 m shoulder at the road edge and verifies both sides with all six chassis.
-- `node rally-recovery.mjs` covers 360 uniform-surface turns and two barrier scrapes on the Finland layout. Each turn starts at 22 m/s. Recovery measurements stop at four seconds. Long slides remain possible, especially on packed snow.
+- `node rally-clearance.mjs` checks 5 m of run-off on both sides, including angled cars on the tightest bends.
+- `node rally-recovery.mjs` covers 360 uniform-surface turns and four barrier scrapes on the Finland layout. Each uniform-surface turn starts at 22 m/s. Recovery measurements stop at four seconds. Long slides remain possible, especially on packed snow.
 - `node rally-dynamics.mjs` runs the Motorsport Complex test with individual surface probes, rear lock, release, opposite steering inputs and a cloned driver transfer state.
 - `node rally-audio.cjs` renders six 5.5 second stereo acceleration, lift and braking runs with Edge Web Audio. `--wav` enables listening exports.
 - `node rally-drive.cjs all` runs local browser driving checks for all stages. `node rally-drive.cjs fleet` runs one stage with each car. Both require the local test build on port 4185. A test-only controller supplies steering and pedals. These checks skip presentation frames during measurement and never submit a result.
