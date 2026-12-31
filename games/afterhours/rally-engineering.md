@@ -43,6 +43,12 @@ Rally stages now have 5 m of run-off on each side. The road surface, centreline,
 
 The preceding comparison uses the old 1.8 m shoulder as a test fixture. To reach the wider boundary on the same bend, the additional test starts turning at 18 m/s and holds the steering key for 700 ms. The car returns to the road in about two seconds in both throttle cases. Two separate browser runs crossed the old edge without making contact. The more extreme run left the timed corridor.
 
+### Cockpit sight lines
+
+The driver and co-driver cameras use the windshield sill and roof to set their eye height and limit seat travel. The column, instruments and crew keep their original mounting points. The Polo and Yaris have lower window sills, the rally mirror and front cage crossbar sit higher, and the parked wipers sit closer to the glass. The blade geometry and clearing mask share their start and stop angles.
+
+Run `node sightlines.cjs` for both seats in all 12 cars. The test intersects the opaque meshes at three lateral positions and checks nine seat adjustments on level ground with the wipers parked. At the default driver position the nearest clear ground straight ahead is 7.6–8.3 m from the eye in the rally fleet. These are measurements of the game models. Actual visibility changes with terrain, pitch and weather.
+
 ### Handbrake and transmission
 
 The earlier road clutch routine could catch a locked axle on ice, with throttle added on brake release and recovery gated by a timer. The automatic road clutch now waits for measured wheel rotation to return. The player's throttle remains authoritative outside gear synchronisation and launch control.
