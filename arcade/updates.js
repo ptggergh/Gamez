@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'afterhours',
     date: '2026-12-30',
+    title: 'AFTERHOURS · Rally',
+    lines: [
+      'One of you drives. The other calls the next blind corner.',
+      'Pick one of six rally cars and tackle 30 stages across ten regions.',
+      'Chase a time solo or run a championship with repairs between events.',
+      'Catch a gravel slide with finer steering and more room on the shoulders.'
+    ],
+  },
+  {
+    id: 'afterhours',
+    date: '2026-12-30',
     title: 'AFTERHOURS · Riding shotgun',
     lines: [
       'Look over with Y and catch your passenger filming the next hairpin.',
@@ -422,7 +433,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-    "afterhours": "47ce304a7047",
+    "afterhours": "c831e7c52cd1",
   "absolutely-unemployed": "23f5fa440e60",
   "rawframe": "679f1bd6eb71",
   "crownfire": "c66f1602fd88",
