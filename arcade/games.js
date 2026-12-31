@@ -6,9 +6,9 @@ const games = [
     genre: 'Simulation',
     type: 'Deep-sea exploration simulator',
     desc: 'Pilot a submarine from coral reefs to an 11,000 m trench. Launch a camera drone, look up wildlife in the field guide and chart a course to its habitat.',
-    keywords: 'underwater submarine ocean deep sea exploration simulation wildlife reef whales sharks fish biology marine science expedition submersible drone rov camera 3d sandbox abyssal abyss',
-    url: 'games/abyss-ocean/?v=ed225c3cc596',
-    cover: 'games/abyss-ocean/cover.jpg?v=ed225c3cc596',
+    keywords: 'underwater submarine ocean deep sea exploration simulation wildlife reef whales sharks fish biology marine science expedition submersible drone rov camera 3d sandbox abyssal abyss legends megalodon kraken leviathan extinct prehistoric giants',
+    url: 'games/abyss-ocean/?v=ecb3152e8f21',
+    cover: 'games/abyss-ocean/cover.jpg?v=ecb3152e8f21',
   },
   {
     id: 'afterhours',

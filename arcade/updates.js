@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'abyss-ocean',
     date: '2026-12-31',
+    title: 'ABYSS · Legends of the Deep',
+    lines: [
+      'What could be big enough to fill your entire headlight beam with one eye?',
+      'Six rare giants now roam open water, each with its own depth range and way of moving.',
+      'Watch for scattering fish and listen for a low rumble as something passes the hull.',
+      'Press F2 and choose Wildlife, then Legends, to stage a pass or inspect each model in 3D.'
+    ],
+  },
+  {
+    id: 'abyss-ocean',
+    date: '2026-12-31',
     title: 'ABYSS · Ocean Survey',
     lines: [
       'How far down can you follow a whale before you lose sight of it?',
@@ -460,7 +471,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "abyss-ocean": "ed225c3cc596",
+  "abyss-ocean": "ecb3152e8f21",
     "afterhours": "0e28ac035ccd",
   "absolutely-unemployed": "23f5fa440e60",
   "rawframe": "679f1bd6eb71",
