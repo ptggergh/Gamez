@@ -49,6 +49,14 @@ The driver and co-driver cameras use the windshield sill and roof to set their e
 
 Run `node sightlines.cjs` for both seats in all 12 cars. The test intersects the opaque meshes at three lateral positions and checks nine seat adjustments on level ground with the wipers parked. At the default driver position the nearest clear ground straight ahead is 7.6–8.3 m from the eye in the rally fleet. These are measurements of the game models. Actual visibility changes with terrain, pitch and weather.
 
+### Rally response
+
+This revision keeps each car's mass, inertias, driveline, power curve, steering travel and friction limits. The estimated tyre calibrations use about 6% more lateral stiffness at the front and 11% more at the rear, with 8% shorter lateral relaxation lengths. Force builds in less rolling distance. The rear tyres need slightly less slip angle to support a turn. Lateral force still shares the contact patch with acceleration and braking.
+
+Keyboard inputs pick up sooner near centre, unwind faster and enter the fine adjustment range a little earlier at speed. At the default pedal rate the keyboard throttle takes 0.23 s to reach full pedal travel, previously 0.26 s. An idle gamepad no longer overrides the keyboard ramp. Analogue steering retains proportional travel. The competition rules and hydraulic handbrake are unchanged.
+
+Run `node rally-response.mjs` for the six-car direction changes on four surfaces. At a 22 m/s entry on gravel, mean time to reverse yaw following a keyboard reversal fell from 274 to 249 ms. With analogue inputs it fell from 142 to 128 ms. Each comparison uses the same inputs before and after. In the separate 72 gravel trials in `node rally-recovery.mjs`, mean peak sideslip fell from 11.07° to 9.85° and mean settling time from 1.25 s to 1.15 s. On packed snow, nine of 72 severe turns still exceeded the four-second observation window, down from 15. These are level-pad simulation results.
+
 ### Handbrake and transmission
 
 The earlier road clutch routine could catch a locked axle on ice, with throttle added on brake release and recovery gated by a timer. The automatic road clutch now waits for measured wheel rotation to return. The player's throttle remains authoritative outside gear synchronisation and launch control.

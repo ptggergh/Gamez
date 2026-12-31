@@ -7,8 +7,8 @@ const games = [
     type: 'Driving and rally simulator',
     desc: 'Race 30 rally stages solo or with a friend calling the turns. Choose from six rally cars, or take the original six road cars out for a shared drive.',
     keywords: 'rally championship stages gravel dirt pacenotes co-driver impreza yaris polo focus c4 3d night driving car simulation multiplayer friends passenger camera coop racing snow drifting skidpad weather cockpit controller wheel subaru skyline bmw supra mazda lancer garage',
-    url: 'games/afterhours/?v=d0bc8ef9c9de',
-    cover: 'games/afterhours/cover.webp?v=d0bc8ef9c9de',
+    url: 'games/afterhours/?v=618d58dc8694',
+    cover: 'games/afterhours/cover.webp?v=618d58dc8694',
   },
   {
     id: 'absolutely-unemployed',
