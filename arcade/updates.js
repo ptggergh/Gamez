@@ -4,6 +4,17 @@
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
   {
+    id: 'deepcore',
+    date: '2026-12-31',
+    title: 'DEEPCORE · First descent',
+    lines: [
+      'What lies behind the next wall of stone?',
+      'Cut a tunnel of your own or ride the lift into 19 underground regions.',
+      'Inspect your finds in 3D, trade them in town or save a favorite for the museum.',
+      'Invite a friend to explore and mine together in a private two-player expedition.'
+    ],
+  },
+  {
     id: 'abyss-ocean',
     date: '2026-12-31',
     title: 'ABYSS · Legends of the Deep',
@@ -471,6 +482,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
+  "deepcore": "ee8852d7c066",
   "abyss-ocean": "ecb3152e8f21",
     "afterhours": "0e28ac035ccd",
   "absolutely-unemployed": "23f5fa440e60",

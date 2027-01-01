@@ -1,6 +1,16 @@
 // Keep the newest games first. A numeric cover references a tile in one of the two cover sheets.
 const games = [
   {
+    id: 'deepcore',
+    name: 'DEEPCORE',
+    genre: 'Simulation',
+    type: 'Underground exploration & mining',
+    desc: 'Carve your own tunnels through 19 underground regions. Inspect crystals, build a field station and bring your finds to town. Mine solo or invite a friend.',
+    keywords: 'cave mining miner pickaxe drill crystals minerals mining simulator underground 3d first person exploration geology co-op multiplayer deep core collection museum sandbox',
+    url: 'games/deepcore/?v=ee8852d7c066',
+    cover: 'games/deepcore/cover.jpg?v=ee8852d7c066',
+  },
+  {
     id: 'abyss-ocean',
     name: 'ABYSS · Ocean Survey',
     genre: 'Simulation',
