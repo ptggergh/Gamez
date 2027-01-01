@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'deepcore',
     date: '2026-12-31',
+    title: 'DEEPCORE · Field training',
+    lines: [
+      'Can you bring your first crystal back to town?',
+      'Follow four quick steps from the first strike to the surface. Skip or replay the tutorial from the expedition menu.',
+      'Earn your first upgrade over several finds. New tools and deeper lift stops unlock at a slower pace.',
+      'Returning miners keep their levels, equipment and previously visited lift stops.'
+    ],
+  },
+  {
+    id: 'deepcore',
+    date: '2026-12-31',
     title: 'DEEPCORE · On the mark',
     lines: [
       'Watch the tip of your pick meet the rock on every swing.',
@@ -493,7 +504,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "deepcore": "3ccf6064e802",
+  "deepcore": "6ab922a7fbe9",
   "abyss-ocean": "ecb3152e8f21",
     "afterhours": "0e28ac035ccd",
   "absolutely-unemployed": "23f5fa440e60",
