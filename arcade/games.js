@@ -7,8 +7,8 @@ const games = [
     type: 'Underground exploration & mining',
     desc: 'Carve your own tunnels through 19 underground regions. Inspect crystals, build a field station and bring your finds to town. Mine solo or invite a friend.',
     keywords: 'cave mining miner pickaxe drill crystals minerals mining simulator underground 3d first person exploration geology co-op multiplayer deep core collection museum sandbox',
-    url: 'games/deepcore/?v=3cf1750833f6',
-    cover: 'games/deepcore/cover.jpg?v=3cf1750833f6',
+    url: 'games/deepcore/?v=1056a1b64986',
+    cover: 'games/deepcore/cover.jpg?v=1056a1b64986',
   },
   {
     id: 'abyss-ocean',

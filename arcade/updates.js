@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'deepcore',
     date: '2026-12-31',
+    title: 'DEEPCORE · Field Lab',
+    lines: [
+      'Leave a mystery at the lab and come back to a discovery.',
+      'Rarer minerals take longer to identify. Start several analyses at once and check their timers under Research.',
+      'Analysis keeps running while the game is closed. Reopen your saved world to collect the results automatically.',
+      'Spectroscopy lets you send samples from the mine. Friends on different devices can now pair directly with an invite and reply.'
+    ],
+  },
+  {
+    id: 'deepcore',
+    date: '2026-12-31',
     title: 'DEEPCORE · Breaking the bank',
     lines: [
       'What happens if you dig underneath a lake?',
@@ -515,7 +526,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "deepcore": "3cf1750833f6",
+  "deepcore": "1056a1b64986",
   "abyss-ocean": "ecb3152e8f21",
     "afterhours": "0e28ac035ccd",
   "absolutely-unemployed": "23f5fa440e60",
