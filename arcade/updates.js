@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'deepcore',
     date: '2026-12-31',
+    title: 'DEEPCORE · On the mark',
+    lines: [
+      'Watch the tip of your pick meet the rock on every swing.',
+      'A new grip and a timed backswing line up each hit with the crosshair.',
+      'Follow the compass and track mining progress without losing sight of the vein.',
+      'Browse 3D finds in your pack, pin a route on the new survey map and preview builds before placing them.'
+    ],
+  },
+  {
+    id: 'deepcore',
+    date: '2026-12-31',
     title: 'DEEPCORE · First descent',
     lines: [
       'What lies behind the next wall of stone?',
@@ -482,7 +493,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "deepcore": "ee8852d7c066",
+  "deepcore": "3ccf6064e802",
   "abyss-ocean": "ecb3152e8f21",
     "afterhours": "0e28ac035ccd",
   "absolutely-unemployed": "23f5fa440e60",
