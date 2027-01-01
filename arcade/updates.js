@@ -6,6 +6,17 @@ const gameUpdates = [
   {
     id: 'deepcore',
     date: '2026-12-31',
+    title: 'DEEPCORE · Breaking the bank',
+    lines: [
+      'What happens if you dig underneath a lake?',
+      'Cut a channel through the bank and watch water spill into lower tunnels and collect in hollows.',
+      'Springs feed the pools. Wade through the shallows or hold Space to swim up in deeper water.',
+      'Save your expedition and come back to the pools you made.'
+    ],
+  },
+  {
+    id: 'deepcore',
+    date: '2026-12-31',
     title: 'DEEPCORE · Field training',
     lines: [
       'Can you bring your first crystal back to town?',
@@ -504,7 +515,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "deepcore": "6ab922a7fbe9",
+  "deepcore": "3cf1750833f6",
   "abyss-ocean": "ecb3152e8f21",
     "afterhours": "0e28ac035ccd",
   "absolutely-unemployed": "23f5fa440e60",
