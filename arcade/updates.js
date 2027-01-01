@@ -3,6 +3,7 @@
 // Latest first. A release with only an id and date uses the standard minor-update line.
 // Each line also appears in the scrolling strip, one pass through the games at a time.
 const gameUpdates = [
+  { id: 'deepcore', date: '2027-01-01' },
   {
     id: 'deepcore',
     date: '2026-12-31',
@@ -526,7 +527,7 @@ const gameUpdates = [
 // Published game folder or standalone HTML revision. The homepage checks these
 // against the public repository so even a patch without a written note appears.
 const gameRevisions = {
-  "deepcore": "1056a1b64986",
+  "deepcore": "5ececa81721d",
   "abyss-ocean": "ecb3152e8f21",
     "afterhours": "0e28ac035ccd",
   "absolutely-unemployed": "23f5fa440e60",
